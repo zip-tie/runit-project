@@ -16,7 +16,7 @@ Non-obvious platform/hardware pitfalls: `GOTCHAS.md` (max 15 bullets; remove an 
 - **Branches:** `main` is verified known-good (merged rarely). `dev` is the integration branch. Never commit directly to `main`.
 - **Small testable tasks:** one task = one branch off `dev` (`feature/<name>`, `fix/<name>`, `refactor/<name>`) + one clean commit in the relevant submodule + tests in the same commit. Keep follow-up fixes to the same task in that single commit (do not commit per prompt).
 - **Task checklists (`tasks/<branch-slug>.md`):** for multi-step tasks, create `tasks/<branch-slug>.md` (replace `/` with `-`, e.g. `tasks/feature-elf-loader.md`) with `- [ ]` acceptance and verification steps. Check off `- [x]` only after verification. Hooks block commits/completion while `- [ ]` items remain or while a 100% `[x]` file still exists — **delete the task file once the task is done** (history stays in git, no `archived/`).
-- **Hooks enforce checks:** enable once after clone with `tools/setup-hooks.ps1` (Windows) or `tools/setup-hooks.sh` (Linux/macOS). Never bypass git hooks with `--no-verify`.
+- **Hooks enforce checks:** enable once after clone with `tools/setup-hooks.ps1` (Windows) or `tools/setup-hooks.sh` (Linux/macOS); it also makes `runit-esp/.venv`, the Python of the hooks and of `sync`. Never bypass git hooks with `--no-verify`.
 - **Everything in English:** code, comments, docs, descriptors and commit messages.
 
 ## Navigation and tools

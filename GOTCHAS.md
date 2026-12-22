@@ -10,4 +10,4 @@ Short list (max 15 bullets) of non-obvious hardware, OS and toolchain traps that
 - **Two boards over UART:** a devkit's onboard USB-UART bridge (CH343/CP210x) drives UART0 RX; unplug its UART USB (power it another way) when wiring UART0 to another board.
 - **Electron from a VS Code terminal:** VS Code sets `ELECTRON_RUN_AS_NODE=1`, which makes bare `electron .` start as Node; always launch via `npm run app` (`electron/start.mjs` strips it).
 - **Vite cache on `generated/`:** after `tools/descriptors/sync.*` updates descriptors, Vite may keep serving cached JSON until changed files are touched or `npm run dev` is restarted.
-- **Windows Git hooks & Python:** Windows ships a broken `python3` Microsoft Store stub; shell hooks must test `python3 -c "import sys"` before falling back to `python` and always use LF line endings.
+- **Windows `python3`:** it is the Microsoft Store's, a stub or a Python without `jsonschema`; scripts and hooks take `runit-esp/.venv` through `runit-esp/tools/find-python.sh` (made by `tools/setup-hooks.*`), never `python3` by name. Shell hooks always use LF line endings.
