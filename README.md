@@ -28,7 +28,7 @@ project? **runIT has you covered.**
 
 | | |
 |---|---|
-| **[runit-esp](runit-esp)** | **One firmware, one project, many boards.** A ready-to-use framework for the ESP32, with the most common drivers built in and a simple block language for your logic. |
+| **[runit-esp](runit-esp)** | **One firmware, one project, many boards.** A ready-to-use framework for the ESP32, with the most common drivers built in, more installed as packages from a library, and a simple block language for your logic. |
 | **[runit-app](runit-app)** | **From idea to working project in minutes.** Set up your boards, build the logic, test it live, debug it and steer it, straight from the app. |
 | **[runit-board](runit-board)** | **The demo board: an Arduino on steroids.** Ready to power your motors and sensors, it measures what they draw and handles far more than 5 V out of the box. |
 
