@@ -4,15 +4,368 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>vm · runIT architecture</title>
-<meta name="description" content="runit-esp: vm.">
+<meta name="description" content="How the board runs a program: objects, accessors, blocks and passes.">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../tree.js"></script>
+<script src="../code.js"></script>
 </head>
 <body>
 <main>
 <h1>vm</h1>
-<p class="empty">Not written yet.</p>
+<p>The virtual machine runs the user's <a class="term" href="words.html#program">program</a> on the board. The program is not machine code but data: lists the VM reads and follows. So a new one is loaded in a moment, with no new firmware, and a wrong one is refused instead of breaking the board.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 240" role="group" aria-label="From the project to a running program">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M170 109H220" marker-end="url(#tip)"/>
+  <path class="flow" d="M390 109H420V29H450" marker-end="url(#tip)"/>
+  <path class="flow" d="M390 109H450" marker-end="url(#tip)"/>
+  <path class="flow" d="M390 109H420V189H450" marker-end="url(#tip)"/>
+  <path class="flow" d="M650 29H680V109H710" marker-end="url(#tip)"/>
+  <path class="flow" d="M650 109H710" marker-end="url(#tip)"/>
+  <path class="flow" d="M650 189H680V109H710" marker-end="url(#tip)"/>
+  <g class="l-app"><rect x="0" y="80" width="170" height="58" rx="8"/><text class="name" x="85" y="106">Project in the app</text><text class="sub" x="85" y="125">variables and blocks</text></g>
+  <g class="l-app"><rect x="220" y="80" width="170" height="58" rx="8"/><text class="name" x="305" y="106">App</text><text class="sub" x="305" y="125">turns it into lists</text></g>
+  <a href="#objects" class="l-vm"><rect x="450" y="0" width="200" height="58" rx="8"/><text class="name" x="550" y="26">Objects</text><text class="sub" x="550" y="45">the values</text></a>
+  <a href="#accessors" class="l-vm"><rect x="450" y="80" width="200" height="58" rx="8"/><text class="name" x="550" y="106">Accessors</text><text class="sub" x="550" y="125">the ways to them</text></a>
+  <a href="#blocks" class="l-vm"><rect x="450" y="160" width="200" height="58" rx="8"/><text class="name" x="550" y="186">Blocks</text><text class="sub" x="550" y="205">what to do</text></a>
+  <a href="#pass" class="l-vm"><rect x="710" y="80" width="190" height="58" rx="8"/><text class="name" x="805" y="106">Pass</text><text class="sub" x="805" y="125">all blocks, again and again</text></a>
+</svg>
+</figure>
+<p>Everything on this page follows one small program. A room has a temperature and two limits. One block, <strong>Threshold</strong>, turns a fan on when it gets warmer than the upper limit, and off again below the lower one.</p>
+<h2 id="objects">Objects</h2>
+<p>An <em>object</em> is a value with a type and, if wanted, a name. It holds one value or a row of values of the same type. An object of the type "reference" holds other objects, and so a tree grows, the same as in <a class="term" href="words.html#json">JSON</a>:</p>
+<pre><code>{
+  "temp": 24.5,
+  "limits": [27, 30],
+  "name": "Kitchen"
+}</code></pre>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 150" role="group" aria-label="The same data as objects">
+  <path class="flow" d="M450 58V74H120V90" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58V90" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58V74H780V90" marker-end="url(#tip)"/>
+  <g class="l-vm"><rect x="330" y="0" width="240" height="58" rx="8"/><text class="name" x="450" y="26">room</text><text class="sub" x="450" y="45">references: three objects</text></g>
+  <g class="l-vm"><rect x="0" y="90" width="240" height="58" rx="8"/><text class="name" x="120" y="116">temp</text><text class="sub" x="120" y="135">float: 24.5</text></g>
+  <g class="l-vm"><rect x="330" y="90" width="240" height="58" rx="8"/><text class="name" x="450" y="116">limits</text><text class="sub" x="450" y="135">float: 27, 30</text></g>
+  <g class="l-vm"><rect x="660" y="90" width="240" height="58" rx="8"/><text class="name" x="780" y="116">name</text><text class="sub" x="780" y="135">text: Kitchen</text></g>
+</svg>
+</figure>
+<div class="table">
+<table>
+<thead><tr><th>In JSON</th><th>On the board</th></tr></thead>
+<tbody>
+<tr><td>a number</td><td>a float or a whole number</td></tr>
+<tr><td>true, false</td><td>a boolean</td></tr>
+<tr><td>a text in quotes</td><td>a text</td></tr>
+<tr><td>[ ] with numbers</td><td>one object with a row of values</td></tr>
+<tr><td>{ } with names</td><td>an object of references to objects with names</td></tr>
+<tr><td>[ ] with anything else</td><td>an object of references to objects without names</td></tr>
+</tbody>
+</table>
+</div>
+<p>JSON itself is only used on the way out and in, for example in a message to an <a href="mqtt.html">MQTT</a> broker. Inside the board there is no text to search through: an object is a few bytes, one after the other.</p>
+<div class="table">
+<table class="words">
+<tbody>
+<tr><td><strong>Head</strong></td><td>The type, the size, the length of the name and what is allowed: may the program change it, is it kept after a restart, is it protected from the user.</td></tr>
+<tr><td><strong>Mark</strong></td><td>When the value last changed. Whoever shows or sends values looks here and takes only what is new.</td></tr>
+<tr><td><strong>Values</strong></td><td>One or a row of them.</td></tr>
+<tr><td><strong>Name</strong></td><td>May be missing.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The app gives every object a number, and everything else calls it by that. Here is <code>temp</code> on its way to the board. Two commands: what the object is, then what is in it.</p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=30"><code>number</code><b>1E 00</b>30</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_ADD_OBJECTS"><code>command</code><b>03</b>add objects</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_obj_t.id=1"><code>object</code><b>01 00</b>number 1</span><span class="read" data-wire="vm_wire_head_t.payload_size=4"><code>size</code><b>04 00</b>of the value</span><span class="read" data-wire="vm_wire_head_t.type_name=VM_OBJ_F | (4 << VM_WIRE_HEAD_NAME_SHIFT)"><code>type, name</code><b>45</b>float, 4 letters</span><span class="read" data-wire="vm_wire_head_t.flags=VM_OBJ_F_MUTABLE"><code>allowed</code><b>01</b>may change</span><span class="read" data-wire="text='temp'"><code>name</code><b>74 65 6D 70</b>temp</span></div>
+<p class="whole">18 bytes: <code>00 F0 34 1E 00 01 03 01 01 00 04 00 45 01 74 65 6D 70</code></p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=31"><code>number</code><b>1F 00</b>31</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_DATA"><code>command</code><b>04</b>set values</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_data_t.id=1"><code>object</code><b>01 00</b>number 1</span><span class="read" data-wire="vm_wire_data_t.start_idx=0"><code>from</code><b>00 00</b>the first value</span><span class="read" data-wire="vm_wire_data_t.byte_len=bytes of 1"><code>length</code><b>04 00</b>of the data</span><span class="read" data-wire="f32=24.5"><code>data</code><b>00 00 C4 41</b>24.5</span></div>
+<p class="whole">18 bytes: <code>00 F0 34 1F 00 01 04 01 01 00 00 00 04 00 00 00 C4 41</code></p>
+<p>The tree is made by the same command: the values of <code>room</code> are the numbers of its three objects.</p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=32"><code>number</code><b>20 00</b>32</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_DATA"><code>command</code><b>04</b>set values</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_data_t.id=0"><code>object</code><b>00 00</b>number 0, room</span><span class="read" data-wire="vm_wire_data_t.start_idx=0"><code>from</code><b>00 00</b>the first value</span><span class="read" data-wire="vm_wire_data_t.byte_len=bytes of 1"><code>length</code><b>06 00</b>of the data</span><span class="read" data-wire="u16=1; u16=2; u16=3"><code>data</code><b>01 00 02 00 03 00</b>temp, limits, name</span></div>
+<p class="whole">20 bytes: <code>00 F0 34 20 00 01 04 01 00 00 00 00 06 00 01 00 02 00 03 00</code></p>
+<h2 id="accessors">Accessors</h2>
+<p>A block does not hold a value, it has to know where the value is. An <em>accessor</em> is that: an object to start at and the steps from there. <code>room.limits[1]</code> is the second value of <code>limits</code> in <code>room</code>.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 60" role="group" aria-label="An accessor is a way through the tree">
+  <path class="flow" d="M200 29H240" marker-end="url(#tip)"/>
+  <path class="flow" d="M440 29H480" marker-end="url(#tip)"/>
+  <path class="flow" d="M680 29H720" marker-end="url(#tip)"/>
+  <g class="l-vm"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Start: room</text><text class="sub" x="100" y="45">an object</text></g>
+  <g class="l-vm"><rect x="240" y="0" width="200" height="58" rx="8"/><text class="name" x="340" y="26">Step: limits</text><text class="sub" x="340" y="45">by its name</text></g>
+  <g class="l-vm"><rect x="480" y="0" width="200" height="58" rx="8"/><text class="name" x="580" y="26">Step: 1</text><text class="sub" x="580" y="45">by its place, from 0</text></g>
+  <g class="outside"><rect x="720" y="0" width="180" height="58" rx="8"/><text class="name" x="810" y="26">30</text><text class="sub" x="810" y="45">the value</text></g>
+</svg>
+</figure>
+<div class="table">
+<table>
+<thead><tr><th>A step says</th><th>Example</th><th>When it is worked out</th></tr></thead>
+<tbody>
+<tr><td>a fixed place</td><td><code>limits[1]</code></td><td>once, while the program is loaded, if it is the only step</td></tr>
+<tr><td>a name</td><td><code>room.limits</code></td><td>every time it is used</td></tr>
+<tr><td>a place that another accessor gives</td><td><code>limits[i]</code></td><td>every time: <code>i</code> may have changed</td></tr>
+</tbody>
+</table>
+</div>
+<p>The app makes the way as short as it can. Nobody will put another object in the place of <code>limits</code>, so it starts right there and one step is left. The board works that one out while loading and then only reads.</p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=33"><code>number</code><b>21 00</b>33</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_ADD_ACCESSORS"><code>command</code><b>05</b>add accessors</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_acc_t.acc_id=1"><code>accessor</code><b>01 00</b>number 1</span><span class="read" data-wire="vm_wire_acc_t.root_obj_id=2"><code>start</code><b>02 00</b>object 2, limits</span><span class="read" data-wire="vm_wire_acc_t.idx_count=1"><code>steps</code><b>01</b>one</span><span class="read" data-wire="vm_wire_acc_t.idx_len=bytes of 1"><code>length</code><b>05</b>of the steps</span><span class="read" data-wire="vm_wire_idx_literal_t.kind=VM_IDX_LITERAL; vm_wire_idx_literal_t.value=1"><code>step</code><b>00 01 00 00 00</b>fixed place, 1</span></div>
+<p class="whole">19 bytes: <code>00 F0 34 21 00 01 05 01 01 00 02 00 01 05 00 01 00 00 00</code></p>
+<p>A way that leads nowhere is an error. While loading, it stops the load; while running, the block that uses it reports it.</p>
+<h2 id="blocks">Blocks</h2>
+<p>A <em>block</em> is one step of the program. It has a type, which says what it does, and it is wired to objects:</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 240" role="group" aria-label="The block Threshold and its wires">
+  <path class="flow" d="M200 29H310V79H350" marker-end="url(#tip)"/>
+  <path class="flow" d="M200 109H350" marker-end="url(#tip)"/>
+  <path class="flow" d="M200 189H310V139H350" marker-end="url(#tip)"/>
+  <path class="flow" d="M570 109H650" marker-end="url(#tip)"/>
+  <g class="l-vm"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">temp</text><text class="sub" x="100" y="45">input: the signal</text></g>
+  <g class="l-vm"><rect x="0" y="80" width="200" height="58" rx="8"/><text class="name" x="100" y="106">limits[1]</text><text class="sub" x="100" y="125">input: turns on at</text></g>
+  <g class="l-vm"><rect x="0" y="160" width="200" height="58" rx="8"/><text class="name" x="100" y="186">limits[0]</text><text class="sub" x="100" y="205">input: turns off at</text></g>
+  <g class="l-vm"><rect x="350" y="50" width="220" height="118" rx="8"/><text class="name" x="460" y="105">Threshold</text><text class="sub" x="460" y="124">remembers: on or off</text></g>
+  <g class="l-vm"><rect x="650" y="80" width="200" height="58" rx="8"/><text class="name" x="750" y="106">fan on</text><text class="sub" x="750" y="125">ENO: true or false</text></g>
+</svg>
+</figure>
+<div class="table">
+<table class="words">
+<tbody>
+<tr><td><strong>Inputs</strong></td><td>Accessors. One that is not wired takes a fixed value from the block itself.</td></tr>
+<tr><td><strong>Outputs</strong></td><td>Objects the block writes. Threshold has none, its result is ENO.</td></tr>
+<tr><td><strong>EN</strong></td><td>"Enable": accessors that say whether the block acts. With none it always does. With several, one or all have to be true, as chosen.</td></tr>
+<tr><td><strong>ENO</strong></td><td>"Enable out": an object that is true when the block has acted. Wired to EN of the next block, it makes one follow the other. For some blocks, such as Threshold, it is the result.</td></tr>
+<tr><td><strong>Own data</strong></td><td>Its settings, and what it has to remember until the next time.</td></tr>
+</tbody>
+</table>
+</div>
+<p>All blocks have the same frame. Only the own data at the end is different for every type:</p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=34"><code>number</code><b>22 00</b>34</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_ADD_BLOCK"><code>command</code><b>06</b>add a block</span><span class="read" data-wire="vm_wire_block_t.blk_id=0"><code>block</code><b>00 00</b>number 0</span><span class="read" data-wire="vm_wire_block_t.block_idx=0"><code>shown as</code><b>00 00</b>0 in errors</span><span class="read" data-wire="vm_wire_block_t.block_type=VM_BLK_THRESHOLD"><code>type</code><b>1C</b>Threshold</span><span class="read" data-wire="vm_wire_block_t.in_cnt=3"><code>inputs</code><b>03</b>three</span><span class="read" data-wire="vm_wire_block_t.q_cnt=0"><code>outputs</code><b>00</b>none</span><span class="read" data-wire="vm_wire_block_t.en_cnt=0"><code>EN</code><b>00</b>none, always acts</span><span class="read" data-wire="vm_wire_block_t.en_mode=VM_BLK_EN_ANY"><code>EN needs</code><b>00</b>any of them</span><span class="read" data-wire="vm_wire_block_t.on_error=VM_BLK_ERR_STOP"><code>on error</code><b>00</b>ENO goes off</span><span class="read" data-wire="vm_wire_block_t.custom_len=bytes of 2 after 2"><code>length</code><b>0C 00</b>of the own data</span><span class="read" data-wire="vm_wire_block_t.eno_obj_id=4"><code>ENO</code><b>04 00</b>object 4, fan on</span><span class="read" data-wire="u16=0; u16=1; u16=2"><code>input wires</code><b>00 00 01 00 02 00</b>accessors 0, 1, 2</span><span class="read" data-wire="f32=0; f32=0"><code>own data</code><b>00×6 …</b>fixed limits, not used</span><span class="read" data-wire="u32=0"><code>own data</code><b>00 00 00 00</b>remembers: off</span></div>
+<p class="whole">39 bytes: <code>00 F0 34 22 00 01 06 00 00 00 00 1C 03 00 00 00 00 0C 00 04 00 00 00 01 00 02 00×13</code></p>
+<p>If there were outputs and EN wires, their numbers would stand after those of the inputs. On the board the numbers become direct addresses, so nothing has to be looked up while the program runs. All types are on the page <a href="blocks.html">Blocks</a>.</p>
+<h2 id="pass">A pass</h2>
+<p>The VM calls all blocks one after the other, then waits for the next beat and begins again. One such round is a <em>pass</em>. The beat is fixed and many times a second, as in the controllers of machines (PLC).</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 150" role="group" aria-label="What happens in a pass">
+  <path class="flow" d="M170 29H183" marker-end="url(#tip)"/>
+  <path class="flow" d="M353 29H366" marker-end="url(#tip)"/>
+  <path class="flow" d="M536 29H549" marker-end="url(#tip)"/>
+  <path class="flow" d="M719 29H732" marker-end="url(#tip)"/>
+  <path class="flow" d="M815 58V120H85V58" marker-end="url(#tip)"/>
+  <g class="l-vm"><rect x="0" y="0" width="170" height="58" rx="8"/><text class="name" x="85" y="26">Clock and events</text><text class="sub" x="85" y="45">taken once</text></g>
+  <g class="l-vm"><rect x="183" y="0" width="170" height="58" rx="8"/><text class="name" x="268" y="26">Writes</text><text class="sub" x="268" y="45">from the app</text></g>
+  <g class="l-vm"><rect x="366" y="0" width="170" height="58" rx="8"/><text class="name" x="451" y="26">Blocks</text><text class="sub" x="451" y="45">in their order</text></g>
+  <g class="l-vm"><rect x="549" y="0" width="170" height="58" rx="8"/><text class="name" x="634" y="26">What is new</text><text class="sub" x="634" y="45">to app and screens</text></g>
+  <g class="l-vm"><rect x="732" y="0" width="168" height="58" rx="8"/><text class="name" x="816" y="26">Keep</text><text class="sub" x="816" y="45">values to be kept</text></g>
+  <text class="case" x="450" y="142" text-anchor="middle">wait for the next beat</text>
+</svg>
+</figure>
+<ul>
+<li><strong>The app decides the order.</strong> A block that needs a result stands after the one that makes it. The board does not sort.</li>
+<li><strong>All see the same moment.</strong> The time and the <a class="term" href="words.html#event">events</a> are taken at the start and stay the same for the whole pass.</li>
+<li><strong>Every block is called in every pass.</strong> One whose EN is off does nothing, keeps its outputs and turns ENO off.</li>
+<li><strong>A loop</strong> is a block that owns the blocks after it and runs them several times in one pass.</li>
+<li><strong>An error stops only what depends on it.</strong> The block turns its ENO off, or goes on if it is set so. The error is reported once, not in every pass.</li>
+</ul>
+<h2 id="load">Loading and running</h2>
+<ol>
+<li><strong>Open.</strong> The app says how many objects, accessors and blocks will come and how much memory they need. The old program is gone from here on.</li>
+<li><strong>Objects, their values, accessors, blocks</strong> come in this order, because each needs the ones before.</li>
+<li><strong>Start.</strong> The board checks that nothing is missing, puts back the values kept from before the restart and begins.</li>
+</ol>
+<p>Everything is checked on the way: numbers, sizes, types. One mistake and the whole program is thrown away. A half-loaded one never runs.</p>
+<ul>
+<li><strong>Changing a value.</strong> While the program runs, the app sends the same frame as above, and it is written at the start of the next pass. Values that belong to a block are protected.</li>
+<li><strong>Watching.</strong> The app says which objects it wants to see. After every pass the board sends those that changed, in the same form in which the app sent them.</li>
+<li><strong>Step by step.</strong> The program can be paused, run one pass or one block at a time, or slowed down. Its clock slows down or stops with it, so timers do not run out meanwhile.</li>
+<li><strong>A block that takes too long</strong> is reported by an event.</li>
+<li><strong>In the <a class="term" href="words.html#safe-state">safe state</a></strong> the program stops and cannot be started.</li>
+<li><strong>New objects while running.</strong> A block can also build objects, for example from a JSON message. Each belongs to the place it hangs in and is gone when something else is put there.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- uses vm_core -->
+<p class="uses">From core: <a href="core.html#data_matrix">Data matrix</a>, <a href="core.html#mem">Memory</a>, <a href="core.html#nvs_store">NVS store</a>, <a href="core.html#router_queue">Command queue</a>, <a href="core.html#stats_counter">Counters</a>, <a href="core.html#time">Clock</a>, <a href="core.html#timer">Timers</a>. Other modules: <a href="actions.html">Actions</a>, <a href="device-registry.html">Device registry</a>, <a href="events.html">Events</a>, <a href="safe-state.html">Safe state</a>, <a href="sessions.html">Sessions</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands VM -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Reset the VM program</td><td>write</td><td>Removes the loaded program and leaves the VM stopped.</td></tr>
+<tr><td><code>02</code></td><td>Open a program load session</td><td>write</td><td>Reserves memory for the objects, accessors and blocks of a program, of the given arena size.</td></tr>
+<tr><td><code>03</code></td><td>Add data objects</td><td>write</td><td>Registers the definitions of the program's variable and constant objects.</td></tr>
+<tr><td><code>04</code></td><td>Set data values</td><td>write</td><td>Loads the initial values of objects (while loading) or changes values at run time.</td></tr>
+<tr><td><code>05</code></td><td>Add accessors</td><td>write</td><td>Defines the access and indexing paths into the structures and arrays of the program.</td></tr>
+<tr><td><code>06</code></td><td>Add a block</td><td>write</td><td>Loads one block, in the order the control loop runs them.</td></tr>
+<tr><td><code>07</code></td><td>Telemetry subscription</td><td>write</td><td>Chooses the objects whose values are streamed to the sender as telemetry. The board keeps one list: a new one replaces it, whoever sent it, and an empty one clears only the sender's own.</td></tr>
+<tr><td><code>08</code></td><td>Control the run of the program</td><td>write</td><td>Starts, pauses, resumes, steps or resets the VM program.</td></tr>
+<tr><td><code>09</code></td><td>Slow motion</td><td>write</td><td>Slows down the passes of the VM program for debugging live.</td></tr>
+<tr><td><code>0A</code></td><td>Read the state of the VM</td><td>read</td><td>Returns whether the program runs (the run mode), whether one is loaded and complete, the latched device fault and the pass statistics.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>340001</code></td><td>Run mode changed</td><td>The program's run mode seen from outside changed. The channel is the new mode (Program Run Mode: a step counts as scan, a block step as block); the value is why (VM Event Cause: a command, a load, a device fault, the board's safe state).</td></tr>
+<tr><td><code>340002</code></td><td>Program loaded</td><td>The program was replaced or reset (OPEN, RESET): whoever keeps its object or block IDs drops them. The value counts the loads since the start.</td></tr>
+<tr><td><code>340003</code></td><td>Block hung</td><td>A block ran longer than the block watchdog's limit; once per episode. The channel and the value are the block.</td></tr>
+<tr><td><code>340004</code></td><td>Block recovered</td><td>The block reported hung finished within the limit again: its episode is over. The channel and the value are the block.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_VM_ALLOC_EXHAUSTED</code></td><td>high</td><td>The program needs {requested} more bytes; {remaining} are left</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_VM_ACC_UNKNOWN_ID</code></td><td>low</td><td>{id} does not exist</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_VM_ACC_OOB</code></td><td>low</td><td>{id}: position {index} is outside {obj_id} (step {chain_pos})</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_VM_ACC_TYPE_MISMATCH</code></td><td>low</td><td>{id}: {obj_id} is {actual}, {expected} was expected (step {chain_pos})</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_VM_ACC_NULL_OBJ</code></td><td>low</td><td>{id}: {parent_id} has nothing at step {chain_pos}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_VM_ACC_DEPTH_EXCEEDED</code></td><td>low</td><td>{id} goes too deep</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_VM_ACC_INDEX_FAILED</code></td><td>low</td><td>{id}: the position at step {chain_pos} could not be read</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_VM_ACC_NAME_NOT_FOUND</code></td><td>low</td><td>{id}: no element has the name of step {chain_pos}</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_VM_ACC_STEP_OOB</code></td><td>low</td><td>{acc_id}: step {pos} is outside its {count} steps</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_VM_ACC_BAD_KIND</code></td><td>low</td><td>{acc_id}: step {pos} is {kind}, which is not allowed there</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_VM_BLK_PIN_MISSING</code></td><td>low</td><td>{pin_id} of {block_idx} is missing</td></tr>
+<tr><td><code>0C</code></td><td><code>ERR_VM_BLK_PIN_UNLINKED</code></td><td>low</td><td>{pin_id} of {block_idx} is not connected</td></tr>
+<tr><td><code>0D</code></td><td><code>ERR_VM_BLK_FAILED</code></td><td>medium</td><td>{block_idx} ({block_type}) failed</td></tr>
+<tr><td><code>0E</code></td><td><code>ERR_VM_BLK_BAD_SHAPE</code></td><td>low</td><td>{blk_id} has {in_cnt} inputs and {q_cnt} outputs: not what its type takes</td></tr>
+<tr><td><code>0F</code></td><td><code>ERR_VM_BLK_BAD_REF</code></td><td>low</td><td>{slot} of {blk_id} refers to {ref_id}, which does not exist</td></tr>
+<tr><td><code>10</code></td><td><code>ERR_VM_BLK_UNKNOWN_TYPE</code></td><td>low</td><td>{blk_id}: the board has no {block_type}</td></tr>
+<tr><td><code>11</code></td><td><code>ERR_VM_BLK_OUTPUT_TAKEN</code></td><td>low</td><td>{slot} of {blk_id} writes {obj_id}, which another block already writes</td></tr>
+<tr><td><code>12</code></td><td><code>ERR_VM_OBJ_COPY_MISMATCH</code></td><td>low</td><td>A {src_type} of {src_size} bytes cannot be copied into a {dst_type} of {dst_size} bytes</td></tr>
+<tr><td><code>13</code></td><td><code>ERR_VM_OBJ_COPY_SHAPE</code></td><td>low</td><td>The values do not have the same shape (element {index}, level {depth})</td></tr>
+<tr><td><code>14</code></td><td><code>ERR_VM_OBJ_NOT_MUTABLE</code></td><td>low</td><td>{obj_id} cannot be written</td></tr>
+<tr><td><code>15</code></td><td><code>ERR_VM_OBJ_OOB</code></td><td>low</td><td>Position {index} is outside {obj_id}</td></tr>
+<tr><td><code>16</code></td><td><code>ERR_VM_OBJ_NOT_PTR</code></td><td>low</td><td>{obj_id} is {actual}, not a folder</td></tr>
+<tr><td><code>17</code></td><td><code>ERR_VM_OBJ_BAD_TYPE</code></td><td>low</td><td>{type} is not a type the board knows</td></tr>
+<tr><td><code>18</code></td><td><code>ERR_VM_OBJ_EMPTY</code></td><td>low</td><td>A {type} with no elements</td></tr>
+<tr><td><code>19</code></td><td><code>ERR_VM_OBJ_BAD_SIZE</code></td><td>low</td><td>A {type} of {payload_size} bytes does not split into elements of {width}</td></tr>
+<tr><td><code>1A</code></td><td><code>ERR_VM_OBJ_NAME_TOO_LONG</code></td><td>low</td><td>A name of {len} bytes is too long</td></tr>
+<tr><td><code>1B</code></td><td><code>ERR_VM_OBJ_RETENTIVE_PTR</code></td><td>low</td><td>A {type} cannot be kept across restarts</td></tr>
+<tr><td><code>1C</code></td><td><code>ERR_VM_OBJ_OWNERSHIP</code></td><td>low</td><td>A value is already placed elsewhere, would contain itself, or is nested too deep (at most {limit})</td></tr>
+<tr><td><code>1D</code></td><td><code>ERR_VM_OBJ_USR_PROTECTED</code></td><td>low</td><td>{obj_id} cannot be changed from the app</td></tr>
+<tr><td><code>1E</code></td><td><code>ERR_VM_LOAD_BAD_STATE</code></td><td>low</td><td>The program upload is {state}; {expected} was expected</td></tr>
+<tr><td><code>1F</code></td><td><code>ERR_VM_LOAD_TOO_BIG</code></td><td>low</td><td>The program needs {requested} bytes; the board has {available}</td></tr>
+<tr><td><code>20</code></td><td><code>ERR_VM_LOAD_DATA_RANGE</code></td><td>low</td><td>{id}: {len} values from {start_idx} do not fit its {items} elements</td></tr>
+<tr><td><code>22</code></td><td><code>ERR_VM_LOAD_RUNNING</code></td><td>low</td><td>The program cannot be changed while it runs ({mode})</td></tr>
+<tr><td><code>23</code></td><td><code>ERR_VM_LOAD_EMPTY</code></td><td>low</td><td>The program is empty</td></tr>
+<tr><td><code>24</code></td><td><code>ERR_VM_LOAD_ABORTED</code></td><td>medium</td><td>The program upload was cancelled at {packet}: send it again from the start</td></tr>
+<tr><td><code>25</code></td><td><code>ERR_VM_LOAD_INCOMPLETE</code></td><td>low</td><td>The program is incomplete: {id} was never loaded</td></tr>
+<tr><td><code>26</code></td><td><code>ERR_VM_REG_OOB</code></td><td>low</td><td>{id} is outside the {count} {kind} of the program</td></tr>
+<tr><td><code>27</code></td><td><code>ERR_VM_REG_DUP</code></td><td>low</td><td>{id} is loaded twice</td></tr>
+<tr><td><code>28</code></td><td><code>ERR_VM_EXEC_BLOCK_HUNG</code></td><td>high</td><td>{block_idx} has run for {ms} ms without finishing</td></tr>
+<tr><td><code>29</code></td><td><code>ERR_VM_EXEC_SPAN_DEPTH</code></td><td>low</td><td>{block_idx}: loops are nested {depth} deep, too deep</td></tr>
+<tr><td><code>2A</code></td><td><code>ERR_VM_EXEC_BAD_SPAN</code></td><td>low</td><td>{block_idx}: its loop covers blocks {start} to {end}, which is not valid</td></tr>
+<tr><td><code>2B</code></td><td><code>ERR_VM_EXEC_CONTROL</code></td><td>low</td><td>{command} is not possible now ({mode})</td></tr>
+<tr><td><code>2C</code></td><td><code>ERR_VM_EXEC_SELF_BARRIER</code></td><td>low</td><td>The program tried to stop itself from inside a block</td></tr>
+<tr><td><code>2D</code></td><td><code>ERR_VM_EXEC_FAULT_LATCHED</code></td><td>critical</td><td>The program is stopped by a critical error of {device_id}: acknowledge it to start again</td></tr>
+<tr><td><code>2E</code></td><td><code>ERR_VM_EVENT_OVERFLOW</code></td><td>medium</td><td>Too many events from {source}: {dropped} dropped (queue of {depth})</td></tr>
+<tr><td><code>2F</code></td><td><code>ERR_VM_EXPR_BAD_CODE</code></td><td>low</td><td>{block_idx}: the formula is broken at {pc} ({opcode})</td></tr>
+<tr><td><code>30</code></td><td><code>ERR_VM_EXPR_MATH</code></td><td>low</td><td>{block_idx}: the formula cannot compute {opcode} at {pc}</td></tr>
+<tr><td><code>31</code></td><td><code>ERR_VM_FOR_BAD_LOOP</code></td><td>low</td><td>{block_idx}: the loop would run {turns} times (at most {cap})</td></tr>
+<tr><td><code>32</code></td><td><code>ERR_VM_PERIODIC_OVERRUN</code></td><td>low</td><td>{block_idx} missed {missed} runs of its {period_ms} period</td></tr>
+<tr><td><code>33</code></td><td><code>ERR_VM_DEV_HELD</code></td><td>medium</td><td>{block_idx}: {value} is outside {min}..{max}, the nearest end is sent</td></tr>
+<tr><td><code>34</code></td><td><code>ERR_VM_OVERRIDE_PTR_UNSUPPORTED</code></td><td>low</td><td>{obj_id} is a folder: it cannot be written from the app</td></tr>
+<tr><td><code>36</code></td><td><code>ERR_VM_RETAIN_UNNAMED</code></td><td>low</td><td>{obj_id} must have a name to be kept across restarts</td></tr>
+<tr><td><code>37</code></td><td><code>ERR_VM_RETAIN_TOO_BIG</code></td><td>low</td><td>Keeping {obj_id} needs {need} bytes; at most {max} are kept</td></tr>
+<tr><td><code>38</code></td><td><code>ERR_VM_RETAIN_MISMATCH</code></td><td>low</td><td>The kept value of {obj_id} does not match it ({type}, {size} bytes)</td></tr>
+<tr><td><code>39</code></td><td><code>ERR_VM_RETAIN_CORRUPT</code></td><td>medium</td><td>The kept values are damaged at byte {offset}</td></tr>
+<tr><td><code>3A</code></td><td><code>ERR_VM_EXEC_BUSY</code></td><td>medium</td><td>The program did not stop within {ms}: block {block_idx} is still running</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>In C: objects, accessors and blocks</summary>
+<!-- api vm/vm_core/obj/vm_obj.h: vm_obj_t vm_obj_head_t vm_obj_t_e -->
+<section class="api" id="vm_obj_t">
+<h4>vm_obj_t</h4>
+<pre><code>typedef struct vm_obj_t vm_obj_t</code></pre>
+<p>VM object: the head, the window of its last change, then the payload (and the tag after it).</p>
+</section>
+<section class="api" id="vm_obj_head_t">
+<h4>vm_obj_head_t</h4>
+<pre><code>typedef struct vm_obj_head_t vm_obj_head_t</code></pre>
+<p>Object head describing every existing object.</p>
+</section>
+<section class="api" id="vm_obj_t_e">
+<h4>vm_obj_t_e</h4>
+<pre><code>typedef enum vm_obj_t_e vm_obj_t_e</code></pre>
+<p>Possible types of object items stored.</p>
+</section>
+<!-- /api -->
+<!-- api vm/vm_core/obj/vm_obj_access.h: VM_OBJ_SCALAR_GET VM_OBJ_SET_SCALAR -->
+<section class="api" id="VM_OBJ_SCALAR_GET">
+<h4>VM_OBJ_SCALAR_GET</h4>
+<pre><code>VM_OBJ_SCALAR_GET(output, source)</code></pre>
+<p>Reads the scalar the accessor <code>source</code> points at (its first element) into a typed lvalue, converted. An unresolved accessor, an empty or a non-scalar payload return an error and leave <code>output</code> as it was.</p>
+</section>
+<section class="api" id="VM_OBJ_SET_SCALAR">
+<h4>VM_OBJ_SET_SCALAR</h4>
+<pre><code>VM_OBJ_SET_SCALAR(source, obj)</code></pre>
+<p>A block's write of <code>source</code> to an object it produces (<code>obj</code>, an output), converted to the stored type.</p>
+</section>
+<!-- /api -->
+<!-- api vm/vm_core/block/vm_block.h: vm_block_data_t vm_block_type_t vm_block_is_enabled vm_block_set_eno -->
+<section class="api" id="vm_block_data_t">
+<h4>vm_block_data_t</h4>
+<pre><code>typedef struct vm_block_data_t vm_block_data_t</code></pre>
+<p>Block descriptor header (16 bytes) followed by flexible trailing arrays.</p>
+</section>
+<section class="api" id="vm_block_type_t">
+<h4>vm_block_type_t</h4>
+<pre><code>typedef struct vm_block_type_t vm_block_type_t</code></pre>
+<p>One palette entry: everything the VM knows about a block type. Each block file defines its own with <a href="#VM_BLOCK_TYPE_DEFINE"><code>VM_BLOCK_TYPE_DEFINE</code></a> (<code>vm_blocks.h</code>): its number, the body and check, the pin shape (counts, required inputs) and the size of its state struct. A built block is checked against it once at load (<code>vm_block_create</code>), so bodies never re-check their own shape.</p>
+</section>
+<section class="api" id="vm_block_is_enabled">
+<h4>vm_block_is_enabled</h4>
+<pre><code>bool vm_block_is_enabled(vm_block_h b)</code></pre>
+<p>Evaluates block enable status across <code>en_cnt</code> sources (0 = always enabled). <code>VM_BLK_EN_ANY</code>: enabled while one source is on. <code>VM_BLK_EN_ALL</code>: enabled while every source is on. A source that cannot be read counts as off and is reported against <code>b</code>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>b</code></td><td>Block handle.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>true when the block runs on this pass.</p>
+</section>
+<section class="api" id="vm_block_set_eno">
+<h4>vm_block_set_eno</h4>
+<pre><code>void vm_block_set_eno(vm_block_h b, bool state)</code></pre>
+<p>Writes the block's ENO object (when it has one). Only a change is written and touched.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>b</code></td><td>Block handle.</td></tr>
+<tr><td><code>state</code></td><td>true: the block acted on this pass; false: it did not.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<!-- api vm/vm_core/block/vm_blocks.h: VM_BLOCK_TYPE_DEFINE -->
+<section class="api" id="VM_BLOCK_TYPE_DEFINE">
+<h4>VM_BLOCK_TYPE_DEFINE</h4>
+<pre><code>VM_BLOCK_TYPE_DEFINE(ID, number, ...)</code></pre>
+<p>Defines a block type: its number and its entry of the linker set <code>vm_block_types</code>. <code>ID</code> (<code>VM_BLK_</code>&lt;NAME&gt;) becomes the enumerator of the number, and names the statics, so a file may define several types; the entry is the global symbol <code>vm_block__type_</code>&lt;ID&gt;, so a type defined twice fails to link. A number outside 1..<code>VM_BLOCK_TYPES_MAX</code> - 1 fails to compile.</p>
+<h5>Example</h5>
+<pre><code>VM_BLOCK_TYPE_DEFINE(VM_BLK_SET, 6, .run = vm_blk_set, .check = vm_verify_set, .max_in = 2,
+                     .required_in = 0x2u, .state_len = sizeof(vm_block_set_data_t));</code></pre>
+</section>
+<!-- /api -->
+</details>
 </main>
 </body>
 </html>

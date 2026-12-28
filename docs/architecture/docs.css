@@ -98,8 +98,8 @@ h3 { margin: 30px 0 8px; font-size: 18px; }
 .next { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--border); }
 
 main > p { max-width: 74ch; }
-.words td { width: auto; }
-.words td:first-child { width: 130px; }
+.words :is(td, th) { width: auto; }
+.words :is(td, th):first-child { width: 150px; }
 .empty { color: var(--muted); }
 .table { overflow-x: auto; }
 table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 15px; }

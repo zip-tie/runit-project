@@ -28,7 +28,13 @@
         children: [
           { title: 'Words', href: 'firmware/words.html' },
           { title: 'app', href: 'firmware/app.html' },
-          { title: 'vm', href: 'firmware/vm.html' },
+          {
+            title: 'vm',
+            href: 'firmware/vm.html',
+            children: [
+              { title: 'Blocks', href: 'firmware/blocks.html' },
+            ],
+          },
           {
             title: 'providers',
             href: 'firmware/providers.html',

@@ -20,7 +20,8 @@ on, from their #includes: parts of core, each described in core.html in the row 
 its own commands and events, what it leaves out of its contracts. One driver for several chips has a descriptor for each: all of
 them are named. `<!-- guide bme280 -->` ... `<!-- /guide -->` is the guide of a device (guide.html beside its descriptor, the one the
 app shows): its wiring, the first steps and what to check. The drawing of the part and what the guide has to try are the app's
-alone. A device with a guide has to have it on its page. `<!-- drivers -->` ... `<!-- /drivers -->` is the list of all; every driver has to be described on a page.
+alone. A device with a guide has to have it on its page. `<!-- blocks -->` ... `<!-- /blocks -->` is the list of all blocks of a program
+(block_*.json), by their categories. `<!-- drivers -->` ... `<!-- /drivers -->` is the list of all; every driver has to be described on a page.
 
 A frame drawn in a page, `<div class="bytes">`, gets its bytes here. Each field says what is in it, and the code says how that
 looks in bytes: the size and place of a struct's field, a module's number, a command's code.
@@ -28,8 +29,8 @@ looks in bytes: the size and place of a struct's field, a module's number, a com
     <span data-wire="cmd_hdr_t.key=MODULE_ID_MQTT"><code>key</code>MQTT</span>
 
 `data-wire` is a list with `;` between: `struct.field=value`, `u16=value` (what is in no struct), `NAME{1, 2}` (an error of a
-chain with its values). A value is an expression of C with the names of the code, a text in single quotes, or `bytes of 2`:
-the length of the next two fields.
+chain with its values), `f32=1.5`, `text='temp'` (its letters alone). A value is an expression of C with the names of the code, a text in single quotes, or `bytes of 2`:
+the length of the next two fields; `bytes of 2 after 1` leaves out the first field after this one.
 
 The index of the search (search-index.js) is made here too, from the texts of all pages.
 
@@ -42,6 +43,7 @@ import html
 import json
 import os
 import re
+import struct as binary
 import subprocess
 import sys
 import tempfile
@@ -60,6 +62,8 @@ DRIVER = re.compile(r"(<!-- driver (?P<of>[\w ]+?) -->\n)(.*?)(<!-- /driver -->)
 GUIDE = re.compile(r"(<!-- guide (?P<of>\w+) -->\n)(.*?)(<!-- /guide -->)", re.S)
 # What of a guide only the app can show: its title, the drawing of the part, something to try, its own style and script.
 APP_ONLY = re.compile(r'<h1>.*?</h1>|<figure data-part></figure>|<figure class="tool">.*?</figure>|<style>.*?</style>|<script>.*?</script>', re.S)
+BLOCKS = re.compile(r"(<!-- blocks -->\n)(.*?)(<!-- /blocks -->)", re.S)
+BLOCK_SCHEMA = ROOT / "runit-esp" / "schemas" / "vm-block.schema.json"
 DRIVERS = re.compile(r"(<!-- drivers -->\n)(.*?)(<!-- /drivers -->)", re.S)
 PACKAGES = ROOT / "runit-esp" / "packages"
 # An enum the descriptors name, and the name of each of its members for a user.
@@ -587,6 +591,29 @@ class Drivers:
             ['<div class="commands">', *table("", ("Device", "Its name in the app", "Contracts", "Its driver is in"), rows)[1:], "</div>"]) + "\n"
 
 
+def all_blocks():
+    """The blocks a program can be made of, a table for each category in the order of the palette."""
+    found = [json.loads(path.read_text(encoding="utf-8")) for path in [*COMPONENTS.glob("vm/**/block_*.json"), *PACKAGES.glob("*/block_*.json")]]
+    categories = json.loads(BLOCK_SCHEMA.read_text(encoding="utf-8"))["$defs"]["category"]["oneOf"]
+    lost = {block["category"] for block in found} - {category["const"] for category in categories}
+    if lost:
+        raise DocsError(f"blocks: no category {', '.join(sorted(lost))} in {BLOCK_SCHEMA.name}")
+    out = []
+    for category in categories:
+        mine = sorted((b for b in found if b["category"] == category["const"]), key=lambda b: (b.get("order", 1000), b["alias"]))
+        if not mine:
+            continue
+        rows = []
+        for block in mine:
+            does = Writer.escaped(block["description"])
+            if len(variants := [v.get("alias") or v.get("label") for v in block.get("variants", [])]) > 1:
+                does += f"<br>Can be: {Writer.escaped(', '.join(filter(None, variants)))}."
+            rows.append((f"<strong>{Writer.escaped(block['alias'])}</strong>", does))
+        out += [f'<h2 id="{category["const"]}">{Writer.escaped(category["title"])}</h2>', f"<p>{Writer.escaped(category['description'])}</p>",
+                *[line.replace("<table>", '<table class="words">') for line in table("", ("Block", "What it does"), rows)[1:]]]
+    return "\n".join(out) + "\n"
+
+
 def hex_of(data):
     """The bytes for a reader: 2F 12 00, many zeros as 00×50."""
     parts, at = [], 0
@@ -642,6 +669,8 @@ class Wire:
             code = self.row(command[1] + "_OPERATIONS", command[2])
             of = "SYS_DEVICE_CONTRACT_OWN" if own else kind and kind[1]
             return self.value(f"SYS_DEVICE_OP({of}, {code})") if of else code
+        if block := re.search(rf"^VM_BLOCK_TYPE_DEFINE\({name}, (\d+)", self.code, re.M):
+            return int(block[1])
         if define := re.search(rf"^#define {name}[ \t]+(.+?)\s*(?://|/\*|$)", self.code, re.M):
             return self.value(define[1])
         # A member of an enum: its value, or one more than the member before it.
@@ -688,6 +717,10 @@ class Wire:
             return self.error(error[1], [part for part in error[2].split(",") if part.strip()])
         what, _, value = text.partition("=")
         what, value = what.strip(), value.strip()
+        if what == "f32":
+            return binary.pack("<f", float(value))
+        if what == "text":
+            return value[1:-1].encode()
         value = value[1:-1].encode() if value.startswith("'") else self.value(value)
         if short := re.fullmatch(r"([ui])(8|16|32|64)", what):
             return self.pack(f"{'u' if short[1] == 'u' else ''}int{short[2]}_t", None, value, what)
@@ -719,7 +752,7 @@ class Wire:
         # From the last field to the first: a length needs what comes after it.
         whole = []
         for _, wire, *_ in reversed(fields):
-            wire = re.sub(r"bytes of (\d+)", lambda n: str(sum(map(len, whole[:int(n[1])]))), html.unescape(wire))
+            wire = re.sub(r"bytes of (\d+)(?: after (\d+))?", lambda n: str(sum(map(len, whole[int(n[2] or 0):][:int(n[1])]))), html.unescape(wire))
             whole.insert(0, b"".join(self.item(item.strip()) for item in wire.split(";")))
         left = iter(whole)
 
@@ -843,6 +876,7 @@ def main(arguments):
         made = COMMANDS.sub(lambda b: b[1] + modules.one(b["module"]) + b[4], made)
         made = DRIVER.sub(lambda b: b[1] + drivers.one(b["of"].split()) + b[4], made)
         made = GUIDE.sub(lambda b: b[1] + drivers.guide(b["of"]) + b[4], made)
+        made = BLOCKS.sub(lambda b: b[1] + all_blocks() + b[3], made)
         made = DRIVERS.sub(lambda b: b[1] + drivers.all() + b[3], made)
         made = BLOCK.sub(lambda b: b[1] + writer.block(page, b["header"], b["symbols"].split()) + b[5], made)
         made = FRAME.sub(wire.frame, made)

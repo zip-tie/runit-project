@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blocks · runIT architecture</title>
+<meta name="description" content="All blocks a program can be made of.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Blocks</h1>
+<p>All the blocks a program can be made of. What a block is and how it is wired is on the page <a href="vm.html#blocks">vm</a>.</p>
+<!-- blocks -->
+<h2 id="flow">Flow</h2>
+<p>Routes execution: if, switch, for.</p>
+<div class="table">
+<table class="words">
+<thead><tr><th>Block</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>If</strong></td><td>Two-way router: the Yes output fires when the condition is non-zero, else the No output. The condition is a formula over the inputs: one input as it is, or a comparison such as speed &gt; 5 and temp &lt; 3. The branch that is not taken is switched off.</td></tr>
+<tr><td><strong>Switch</strong></td><td>N-way router: each case has its value, a number or a text, and the one the selector has fires. When no case has it, none does.</td></tr>
+<tr><td><strong>For</strong></td><td>Runs the blocks below it repeatedly within one pass, like a C loop: for (i = start; i compared with end; i = i changed by step), bounded by a turn budget.</td></tr>
+<tr><td><strong>Iterate over</strong></td><td>Runs the blocks below it once for each element of an array, within one pass: Index is the element's position and Item points at the element itself. It can walk every number of nested arrays at once.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="logic">Logic</h2>
+<p>Edges, latches and other boolean state.</p>
+<div class="table">
+<table class="words">
+<thead><tr><th>Block</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>Run once</strong></td><td>Reads a signal and runs what follows once each time it changes: when it goes high, when it goes low, or both.</td></tr>
+<tr><td><strong>On change</strong></td><td>Runs what follows once each time a value changes: a number, a text, an array, or anything inside a folder.</td></tr>
+<tr><td><strong>Toggle</strong></td><td>One button for on and off: each time its signal turns on, the output turns the other way and stays so.</td></tr>
+<tr><td><strong>Latch</strong></td><td>Turns a one-pass pulse into a held level: the enable sets it and Reset clears it. The output stays active until Reset wins.</td></tr>
+<tr><td><strong>Threshold</strong></td><td>Turns on when a signal reaches one value and off when it has gone back past another. Between the two it stays as it was, so a noisy signal does not make it flicker.</td></tr>
+<tr><td><strong>Counter</strong></td><td>An up / down counter as in a PLC (CTU, CTD, CTUD): counts the rising edges of Up and Down between Min and Max, with Reset, Load and a preset.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="data">Data</h2>
+<p>Computes or moves values: expression, set, clone.</p>
+<div class="table">
+<table class="words">
+<thead><tr><th>Block</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>Expression</strong></td><td>Computes a number from its inputs with a formula that you write as an ordinary expression. The result goes to the output.</td></tr>
+<tr><td><strong>Map</strong></td><td>Maps a value from one range onto another: X from In min..In max gives Y from Out min..Out max, along a straight line or a curve (logarithmic, exponential, square, square root, S).</td></tr>
+<tr><td><strong>Ramp</strong></td><td>Brings a value to its target gradually, at no more than a set rate, one for rising and one for falling: a motor that starts softly, a servo that does not jerk, a light that fades.</td></tr>
+<tr><td><strong>Random</strong></td><td>Gives a new random value on every pass, or one each time it is run, from Min to Max: with decimals (37.82) or whole numbers only (1, 2, 3).</td></tr>
+<tr><td><strong>Bit expression</strong></td><td>Like Expression, but on whole numbers (unsigned 32-bit) and with bit operations: and, or, xor, not, shifts, rotates, get, set, clear or toggle a bit, count the bits set. The result goes to the output.</td></tr>
+<tr><td><strong>Set</strong></td><td>Copies the source object (whole trees included) into the destination, or writes a constant (a number or a text) when the source is unwired. Types and counts must match.</td></tr>
+<tr><td><strong>Text</strong></td><td>Makes a text with values in it, such as Temp: 21.5 °C, for a text variable, a message, a label or a case of Switch.</td></tr>
+<tr><td><strong>Increment</strong></td><td>Adds a step to a variable, or takes it away, in place: by 1 unless By says otherwise. An integer variable holds at the ends of its type.</td></tr>
+<tr><td><strong>Clone</strong></td><td>Copies the source into a tree this block builds for itself and hangs it on a pointer cell. It builds a new tree only when the shape of the source changes, so it keeps a snapshot of a structure that can change shape, for example a parsed message.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="time">Time</h2>
+<p>Timers and periodic triggers.</p>
+<div class="table">
+<table class="words">
+<thead><tr><th>Block</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>Every</strong></td><td>Pulses its output for one pass every period while enabled. Never bursts after a slow pass.</td></tr>
+<tr><td><strong>Timer</strong></td><td>On-delay, off-delay or pulse timer (and their inverted versions), driven by the block's enable. The output is held as a level and the elapsed time counts in the chosen unit.</td></tr>
+<tr><td><strong>Clock</strong></td><td>Gives the date and time (seconds since 1970, shifted to your time zone), its hour, minute and day of the week, and the time since the board started, in the unit you choose.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="device">Device</h2>
+<p>Drives or reads a device.</p>
+<div class="table">
+<table class="words">
+<thead><tr><th>Block</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>Sensor</strong></td><td>Reads what a sensor measures: a temperature, a humidity, a distance.</td></tr>
+<tr><td><strong>IO pin</strong></td><td>Drives or reads a pin of a device: a level, a PWM duty or frequency, a mode, a voltage.<br>Can be: Set level, Toggle, Read level, Set PWM duty, Set PWM frequency, Set mode, Reset pin, Read voltage, Set voltage.</td></tr>
+<tr><td><strong>Motor</strong></td><td>Drives a motor channel of an H-bridge: a speed in percent, brake, coast, or a reading of its current.<br>Can be: Drive, Brake, Coast, Read current.</td></tr>
+<tr><td><strong>LED strip</strong></td><td>Shows something on a strip of addressable LEDs: one colour, some LEDs, a bar, or an effect that the strip then runs by itself. A colour is Red, Green and Blue, 0 to 255 each, and White on a strip with a white LED.<br>Can be: Colour, Effect, Level, Fill, Brightness, Off.</td></tr>
+<tr><td><strong>Power monitor</strong></td><td>Reads the voltage, current or power of a measured channel, or arms a current alert.<br>Can be: Read voltage, Read current, Read power, Set current alert.</td></tr>
+<tr><td><strong>LED colours</strong></td><td>A colour of its own for each LED of an addressable strip, from arrays of the program: element 0 of Red, Green, Blue and White is the first LED.</td></tr>
+<tr><td><strong>Regulator</strong></td><td>Switches an adjustable regulator on or off and sets its output voltage and current limit.<br>Can be: Output, Voltage, Current limit.</td></tr>
+<tr><td><strong>TPS55289 protection</strong></td><td>How the TPS55289 regulator protects itself: overcurrent delay, hiccup restart, which faults pull the interrupt line and active discharge. Voltage, current limit and output are the Regulator block.<br>Can be: Set protection, Read protection.</td></tr>
+<tr><td><strong>Power mux</strong></td><td>Selects which of two sources feeds the load of a power mux, or reads which one is on.<br>Can be: Select source, Read source.</td></tr>
+<tr><td><strong>USB-PD sink</strong></td><td>Asks a USB-PD source for a voltage and a current, or reads its highest-voltage offer.<br>Can be: Request, Read offer.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="system">System</h2>
+<p>Talks to the system: events, stored actions, lifecycle.</p>
+<div class="table">
+<table class="words">
+<thead><tr><th>Block</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>Run action</strong></td><td>Runs a stored action once each time its enable turns on: a user action, a system setting or a device's defaults. The action runs outside the program pass.</td></tr>
+<tr><td><strong>On event</strong></td><td>Pulses its output for one pass when a matching system event arrived, for example a pin edge, an over-current alert or a motor fault. The value of the event goes to the output.</td></tr>
+<tr><td><strong>Show</strong></td><td>Shows a screen on the board's display, or shows or hides an element of a screen while the block is active.<br>Can be: Show a screen, Show an element while active, Hide an element while active.</td></tr>
+<tr><td><strong>MQTT send</strong></td><td>Publishes a value or folder as JSON on one of the project's MQTT channels (created in Project, Wi-Fi &amp; MQTT): each time it is run, or each time the value changes.<br>Can be: Send when run, Send when the value changes.</td></tr>
+<tr><td><strong>MQTT receive</strong></td><td>Pulses its output for one pass when a new message arrives on one of the project's MQTT channels (created in Project, Wi-Fi &amp; MQTT), and gives the message: a pin that reads it can name a field of its JSON.</td></tr>
+<tr><td><strong>Bluetooth send</strong></td><td>Sends a value or folder as JSON on one of the project's Bluetooth channels (created in Project, Bluetooth), to an app on a phone for example: each time it is run, or each time the value changes.<br>Can be: Send when run, Send when the value changes.</td></tr>
+<tr><td><strong>Bluetooth receive</strong></td><td>Pulses its output for one pass when a new message arrives on one of the project's Bluetooth channels (created in Project, Bluetooth), from an app on a phone for example, and gives the message: a pin that reads it can name a field of its JSON.</td></tr>
+</tbody>
+</table>
+</div>
+<!-- /blocks -->
+</main>
+</body>
+</html>
