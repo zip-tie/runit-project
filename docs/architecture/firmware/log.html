@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log · runIT architecture</title>
+<meta name="description" content="The log: text lines of the firmware and the history of its errors.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Log</h1>
+<p>The log carries two different things: lines of text the firmware writes while it works, and <a href="errors.html">errors</a>. They have separate <a class="term" href="words.html#port">ports</a>, because lines are for reading and errors are data the app understands.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 250" role="group" aria-label="Lines and errors on their way out">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M190 53H230" marker-end="url(#tip)"/>
+  <path class="flow" d="M420 53H460" marker-end="url(#tip)"/>
+  <path class="flow" d="M650 53H690" marker-end="url(#tip)"/>
+  <path class="flow" d="M190 183H230" marker-end="url(#tip)"/>
+  <path class="flow" d="M420 183H460" marker-end="url(#tip)"/>
+  <path class="flow" d="M325 212V236H670V183H690" marker-end="url(#tip)"/>
+  <text class="case" x="0" y="14">lines of text</text>
+  <g class="l-core"><rect x="0" y="24" width="190" height="58" rx="8"/><text class="name" x="95" y="50">Any code</text><text class="sub" x="95" y="69">writes a line</text></g>
+  <g class="m-says"><rect x="230" y="24" width="190" height="58" rx="8"/><text class="name" x="325" y="50">Queue</text><text class="sub" x="325" y="69">the writer goes on</text></g>
+  <g class="m-says"><rect x="460" y="24" width="190" height="58" rx="8"/><text class="name" x="555" y="50">Cleaned</text><text class="sub" x="555" y="69">one line, one packet</text></g>
+  <a href="data-matrix.html" class="l-core"><rect x="690" y="24" width="210" height="58" rx="8"/><text class="name" x="795" y="50">Port for logs</text><text class="sub" x="795" y="69">to USB, Bluetooth, MQTT</text></a>
+  <text class="case" x="0" y="144">errors</text>
+  <a href="errors.html" class="l-core"><rect x="0" y="154" width="190" height="58" rx="8"/><text class="name" x="95" y="180">A reported error</text><text class="sub" x="95" y="199">the whole chain</text></a>
+  <g class="m-says"><rect x="230" y="154" width="190" height="58" rx="8"/><text class="name" x="325" y="180">Record</text><text class="sub" x="325" y="199">the chain as bytes</text></g>
+  <g class="m-says"><rect x="460" y="154" width="190" height="58" rx="8"/><text class="name" x="555" y="180">History</text><text class="sub" x="555" y="199">the latest ones</text></g>
+  <a href="data-matrix.html" class="l-core"><rect x="690" y="154" width="210" height="58" rx="8"/><text class="name" x="795" y="180">Port for errors</text><text class="sub" x="795" y="199">to every app, at once</text></a>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>Writing a line is cheap.</strong> The <a class="term" href="words.html#task">task</a> that writes it only puts it in a <a class="term" href="words.html#queue">queue</a>. Another one cleans and sends it. So a log line does not slow down the code it is in.</li>
+<li><strong>Errors cannot be turned off by the log level.</strong> They do not go through the text log at all.</li>
+<li><strong>The history helps later.</strong> An app that connects after something went wrong can still read what it was.</li>
+<li><strong>Errors of other boards</strong> come in here and are passed on to the app.</li>
+</ul>
+
+<h2>Good to know</h2>
+<ul>
+<li>Nothing waits for the log. When the queue or the line is full, a line is lost, not the work.</li>
+<li>Lines still in the queue are lost when the board restarts. The copy on the serial console, if it is switched on, is written at once.</li>
+<li>Where the lines go is decided by the links in the <a href="data-matrix.html">data matrix</a>, not by an option here.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_log -->
+<p class="uses">From core: <a href="core.html#data_matrix">Data matrix</a>, <a href="core.html#timer">Timers</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands LOG -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Log and error output options</td><td>read, write</td><td>Read or update the three log output options: level, serial console mirror and error log tracing.</td></tr>
+<tr><td><code>02</code></td><td>Read error history</td><td>read</td><td>Returns [u8 total][error record] for the kept error record at index (0 = oldest); returns only [u8 total] when index &gt;= total.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Settings and history</h3>
+<!-- api sys/sys_log/sys_log.h: sys_log_set sys_log_get sys_log_report sys_log_error_get -->
+<section class="api" id="sys_log_set">
+<h4>sys_log_set</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_log_set(const sys_log_cfg_t* cfg)</code></pre>
+<p>Applies the options at once (not stored: the app saves the CONFIG write frame as a record).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>cfg</code></td><td>The three options</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_RANGE</code> for a level above <code>CONFIG_LOG_MAXIMUM_LEVEL</code>, <code>ERR_BAD_ARG</code> for a NULL <code>cfg</code> or a flag other than 0 / 1 (nothing changes)</p>
+</section>
+<section class="api" id="sys_log_get">
+<h4>sys_log_get</h4>
+<pre><code>void sys_log_get(sys_log_cfg_t* out)</code></pre>
+<p>The options in force.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>out</code></td><td>The three options</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_log_report">
+<h4>sys_log_report</h4>
+<pre><code>void sys_log_report(<a href="errors.html#err_h">err_h</a> chain, const cmd_req_t* cmd)</code></pre>
+<p>A reported error chain as a record (<code>err_record_cmd</code>, <code>cmd</code> the command it came from, or NULL, cut to <code>ERR_RECORD_MAX</code>): kept in the history read by <code>OP_ERRORS</code> (the latest <code>CONFIG_SYS_LOG_ERRORS_KEPT</code>, the oldest dropped) and sent out of ERRORS. The error sink's call. Any task; never reports.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>chain</code></td><td>The chain</td></tr>
+<tr><td><code>cmd</code></td><td>The command it came from, or NULL</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_log_error_get">
+<h4>sys_log_error_get</h4>
+<pre><code>uint32_t sys_log_error_get(uint32_t index, uint8_t* out, uint32_t* total)</code></pre>
+<p>The kept record at <code>index</code> copied to <code>out</code>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>index</code></td><td>0 = the oldest</td></tr>
+<tr><td><code>out</code></td><td>Buffer of <code>ERR_RECORD_MAX</code> bytes</td></tr>
+<tr><td><code>total</code></td><td>How many records are kept</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The record's length; 0 past the end</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing · runIT architecture</title>
+<meta name="description" content="How the firmware is tested without a board: tests on a computer, a simulated board, and what only a real one shows.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Testing</h1>
+<p>Most of the firmware can be tried without a board on the desk. There are three places to look for a mistake, from the fastest to the most real.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 196" role="group" aria-label="The three places where the firmware is tested">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M260 59H320" marker-end="url(#tip)"/>
+  <path class="flow" d="M580 59H640" marker-end="url(#tip)"/>
+  <path class="flow" d="M130 88V126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 88V126" marker-end="url(#tip)"/>
+  <path class="flow" d="M770 88V126" marker-end="url(#tip)"/>
+  <text class="case" x="0" y="14">seconds</text>
+  <text class="case" x="320" y="14">a minute or a few</text>
+  <text class="case" x="640" y="14">as long as it takes</text>
+  <a href="#computer" class="l-core"><rect x="0" y="30" width="260" height="58" rx="8"/><text class="name" x="130" y="56">Test on a computer</text><text class="sub" x="130" y="75">one module, nothing around it</text></a>
+  <a href="#simulated" class="l-core"><rect x="320" y="30" width="260" height="58" rx="8"/><text class="name" x="450" y="56">Simulated board</text><text class="sub" x="450" y="75">the whole firmware</text></a>
+  <a href="#real" class="l-devices"><rect x="640" y="30" width="260" height="58" rx="8"/><text class="name" x="770" y="56">Real board</text><text class="sub" x="770" y="75">radio, wires, exact time</text></a>
+  <g class="outside"><rect x="0" y="126" width="260" height="58" rx="8"/><text class="name" x="130" y="152">Is it right?</text><text class="sub" x="130" y="171">logic, limits, failures</text></g>
+  <g class="outside"><rect x="320" y="126" width="260" height="58" rx="8"/><text class="name" x="450" y="152">Does it fit together?</text><text class="sub" x="450" y="171">start, memory, drivers</text></g>
+  <g class="outside"><rect x="640" y="126" width="260" height="58" rx="8"/><text class="name" x="770" y="152">Does it work for real?</text><text class="sub" x="770" y="171">what cannot be simulated</text></g>
+</svg>
+</figure>
+
+<h2 id="computer">Test on a computer</h2>
+<p>The real code of a <a class="term" href="words.html#module">module</a> runs as an ordinary <a class="term" href="words.html#program">program</a> on a computer. Around it are stand-ins: simple replacements for what only a board has. The module does not know the difference, because it reaches the hardware only through <a href="core.html">core</a>.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 250" role="group" aria-label="What is real and what is replaced in a test">
+  <path class="flow" d="M190 125H250" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M440 125H500" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M670 125H710" marker-end="url(#tip)"/>
+  <path class="flow" d="M690 125V29H710" marker-end="url(#tip)"/>
+  <path class="flow" d="M690 125V221H710" marker-end="url(#tip)"/>
+  <g class="l-app"><rect x="0" y="96" width="190" height="58" rx="8"/><text class="name" x="95" y="122">The test</text><text class="sub" x="95" y="141">asks and checks</text></g>
+  <g class="l-sys"><rect x="250" y="96" width="190" height="58" rx="8"/><text class="name" x="345" y="122">The module</text><text class="sub" x="345" y="141">the real code</text></g>
+  <a href="core.html" class="l-core"><rect x="500" y="96" width="170" height="58" rx="8"/><text class="name" x="585" y="122">core</text><text class="sub" x="585" y="141">the real code</text></a>
+  <g class="outside"><rect x="710" y="0" width="190" height="58" rx="8"/><text class="name" x="805" y="26">Time</text><text class="sub" x="805" y="45">moved by the test</text></g>
+  <g class="outside"><rect x="710" y="96" width="190" height="58" rx="8"/><text class="name" x="805" y="122">Flash</text><text class="sub" x="805" y="141">kept in memory</text></g>
+  <g class="outside"><rect x="710" y="192" width="190" height="58" rx="8"/><text class="name" x="805" y="218">Chip and network</text><text class="sub" x="805" y="237">answer as told</text></g>
+</svg>
+</figure>
+<p>So a test can do what is hard on a real board:</p>
+<div class="table">
+<table>
+<thead><tr><th>I want to see</th><th>The test says</th></tr></thead>
+<tbody>
+<tr><td>What happens after an hour</td><td>Let an hour pass. It takes a moment, because time is only a number that the test moves.</td></tr>
+<tr><td>What happens when the <a class="term" href="words.html#flash">flash</a> fails</td><td>The next write fails.</td></tr>
+<tr><td>What happens when memory runs out</td><td>There is this much left, or the third request gets nothing.</td></tr>
+<tr><td>What happens in an <a class="term" href="words.html#interrupt">interrupt</a></td><td>Run this as an interrupt. Whatever is not allowed there fails the test.</td></tr>
+<tr><td>That it restarts</td><td>Expect a restart. Only the test goes on.</td></tr>
+<tr><td>That it told about an error or an <a class="term" href="words.html#event">event</a></td><td>Show me what was reported. Everything the module sends is kept.</td></tr>
+<tr><td>That it gives all memory back</td><td>Compare before and after.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Nothing in a test waits for real time or depends on chance, so the result is the same every time.</p>
+<h2 id="simulated">Simulated board</h2>
+<p>Here the whole firmware runs, the same as on an ESP32-S3, in a program that pretends to be the chip. Below the <a class="term" href="words.html#driver">drivers</a> there is simulated hardware: pins, chips on a <a class="term" href="words.html#bus">bus</a>, a display, a strip of LEDs. The test sets the temperature a sensor feels, and the real driver reads it.</p>
+<ul>
+<li><strong>It shows what one module alone does not:</strong> that the board starts and restarts, that every <a class="term" href="words.html#task">task</a> has enough memory, that stored settings come back.</li>
+<li><strong>A firmware update can be tried too,</strong> also one that is damaged or crashes at its start. The old firmware has to come back.</li>
+<li><strong>It is also in the app.</strong> With the connection "Simulated" you can build a <a class="term" href="words.html#project">project</a> without having a board.</li>
+</ul>
+<h2 id="real">Real board</h2>
+<p>Some things only a real one shows: Bluetooth and Wi-Fi, two boards linked to each other, how long something takes exactly, and faults of the wiring. While it runs, you can look inside:</p>
+<div class="table">
+<table>
+<thead><tr><th>I want to know</th><th>Where I look</th></tr></thead>
+<tbody>
+<tr><td>What went wrong</td><td><a href="errors.html">Errors</a>: the whole chain. In the log each step also has the file and the line where it was made.</td></tr>
+<tr><td>What the firmware is doing</td><td><a href="log.html">Log</a>, in the Console of the app or on the USB cable.</td></tr>
+<tr><td>Whether something was lost</td><td>Counters of all modules, read with <a href="router.html#module-STATS">one command</a>.</td></tr>
+<tr><td>Whether a task is short of memory</td><td>The <a href="router.html#module-SYS">list of tasks</a> with the least memory each of them ever had left.</td></tr>
+<tr><td>How a value changes</td><td><a href="watches.html">Watches</a>: the board sends it when it changes.</td></tr>
+</tbody>
+</table>
+</div>
+<h2>What checks itself</h2>
+<p>A mistake in one place often breaks another one. These checks run without being asked, most of them when a change is saved to the history of the project (a commit).</p>
+<div class="table">
+<table>
+<thead><tr><th>Check</th><th>What it finds</th></tr></thead>
+<tbody>
+<tr><td>Compiler</td><td>A command with values of the wrong type, two errors with one code, an error with too much data.</td></tr>
+<tr><td>Descriptions against the code</td><td>The app learns about commands from <a class="term" href="words.html#json">JSON</a> files. A command that is missing there, or has another size or name in C, is found.</td></tr>
+<tr><td>Tests of what was changed</td><td>The tests of a module run when its code changes. All of them run before the change is sent to others.</td></tr>
+<tr><td>Rules for drivers</td><td>A driver of a chip must not use anything that ties it to one board or one system.</td></tr>
+</tbody>
+</table>
+</div>
+<h2>Tools for the author</h2>
+<div class="table">
+<table>
+<thead><tr><th>I want to</th><th>Tool</th></tr></thead>
+<tbody>
+<tr><td>Build the firmware and put it on a board</td><td>Build script. It finds what it needs on the computer. In VS Code it is one button.</td></tr>
+<tr><td>Write a driver as a <a class="term" href="words.html#package">package</a></td><td>Package tool. It makes a folder with a driver that works, builds it and shows what is in the finished file. See <a href="packages.html">Packages</a>.</td></tr>
+<tr><td>Pass changes in commands on to the app</td><td>Descriptions tool. It checks them and collects them for the app.</td></tr>
+<tr><td>Look for typical mistakes in C</td><td>Code check for the files that were changed.</td></tr>
+<tr><td>Keep these pages up to date</td><td>Docs tool. The lists of commands, the C reference and the bytes in the examples come from the code.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="reference">Reference</h2>
+<details class="ref" id="example">
+<summary>Example: the test of a module</summary>
+<p>It tests the module with the pump from <a href="core-tools.html#example">Ready-made tools</a>. The pin is a stand-in too: the test only remembers whether it is on.</p>
+<pre><code>#include "fake_nvs.h"
+#include "host_err.h"
+#include "host_freertos.h"
+#include "host_test.h"
+#include "pump.h"
+
+static bool s_on;                            // the pump's pin, seen by the test
+
+err_h pump_pin(bool on) {
+  s_on = on;
+  return NULL;
+}
+
+void setUp(void) {
+  fake_nvs_reset();                          // a board with an empty flash
+  TEST_ASSERT_NULL(nvs_store_init("nvs"));
+  TEST_ASSERT_NULL(pump_init());
+}
+
+void test_pump_stops_when_its_time_is_up(void) {
+  TEST_ASSERT_NULL(pump_run(5));
+
+  host_ms(4999);
+  TEST_ASSERT_TRUE(s_on);
+  host_ms(1);
+  TEST_ASSERT_FALSE(s_on);
+}
+
+void test_pump_refuses_a_time_too_long(void) {
+  TEST_ASSERT_ERR_IS(ERR_RANGE, pump_run(601));
+}
+
+void test_pump_says_when_the_flash_fails(void) {
+  fake_nvs_fail(FAKE_NVS_SET, 0);            // the next write to flash fails
+
+  TEST_ASSERT_ERR_IS(ERR_ESP_ERR, pump_run(5));
+}</code></pre>
+</details>
+<details class="ref">
+<summary>Commands to run</summary>
+<p>In the folder <code>runit-esp</code>:</p>
+<pre><code>python tests/host/run.py                  # tests on a computer: all of them
+python tests/host/run.py timer            # those of one module
+python tests/qemu/run.py                  # the simulated board
+tools/idf.ps1                             # build for an ESP32-S3 (Linux, macOS: tools/idf.sh)
+tools/idf.ps1 build flash monitor         # build, put on a board and show its log
+tools/descriptors/sync.ps1                # check and collect the descriptions
+python tools/tidy.py                      # look for typical mistakes in changed files
+python tools/package/package.py new device anna/lamp   # a new package</code></pre>
+<p>Where the tests are and how to write one is in <code>tests/README.md</code>, what the stand-ins can do in <code>tests/host/README.md</code>.</p>
+</details>
+</main>
+</body>
+</html>

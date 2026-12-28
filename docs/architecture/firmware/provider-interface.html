@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider interface · runIT architecture</title>
+<meta name="description" content="The C interface of a provider and how to write your own.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Provider interface</h1>
+<p>The interface has two sides. A <a class="term" href="words.html#driver">driver</a> implements one of them. The other is a <a class="term" href="words.html#port">port</a> of the <a href="data-matrix.html#ports">data
+matrix</a>, the same for every provider: whatever has a port can be linked with it. How providers behave is in <a href="providers.html">Providers</a>.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 274" role="group" aria-label="The two sides of the provider interface">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <a href="#own" class="l-providers"><rect x="0" y="96" width="200" height="58" rx="8"/><text class="name" x="100" y="122">Driver</text><text class="sub" x="100" y="141">UART, Bluetooth, your own</text></a>
+  <path class="flow" d="M200 125H290" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a href="providers.html" class="l-providers"><rect x="290" y="96" width="200" height="58" rx="8"/><text class="name" x="390" y="122">Provider</text><text class="sub" x="390" y="141">one port, one state</text></a>
+  <path class="flow" d="M490 125H600" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M545 125V45H600" marker-end="url(#tip)"/>
+  <path class="flow" d="M545 125V205H600" marker-end="url(#tip)"/>
+  <a href="sessions.html" class="m-talks"><rect x="600" y="16" width="220" height="58" rx="8"/><text class="name" x="710" y="42">Session</text><text class="sub" x="710" y="61">commands and streams of a peer</text></a>
+  <a href="data-matrix.html#raw" class="l-sys"><rect x="600" y="96" width="220" height="58" rx="8"/><text class="name" x="710" y="122">Module</text><text class="sub" x="710" y="141">raw logs, telemetry</text></a>
+  <a href="data-matrix.html#tunnel" class="l-providers"><rect x="600" y="176" width="220" height="58" rx="8"/><text class="name" x="710" y="202">Another provider</text><text class="sub" x="710" y="221">a tunnel to the board behind</text></a>
+  <text class="case" x="0" y="262">the driver's side</text>
+  <text class="case" x="600" y="262">the side of the data matrix</text>
+</svg>
+</figure>
+<div class="table">
+<table>
+<thead><tr><th></th><th>The driver's side</th><th>The side of the data matrix</th></tr></thead>
+<tbody>
+<tr><td>Bytes out</td><td>its <code>in</code> gets a packet and puts it on the line</td><td>whoever is linked sends to the provider's port</td></tr>
+<tr><td>Bytes in</td><td>it sends what came in out of its port</td><td>they reach every port linked from it</td></tr>
+<tr><td>The line</td><td>it says when it goes up or down</td><td><a class="term" href="words.html#event">events</a>, and the state for anyone who asks</td></tr>
+<tr><td>Life</td><td><code>create</code> and <code>remove</code></td><td>made and removed by ID, from C or by a command</td></tr>
+</tbody>
+</table>
+</div>
+<p>Neither side knows what is on the other. So two providers can be linked with each other, and a <a class="term" href="words.html#session">session</a> works over any
+<a class="term" href="words.html#framed">framed</a> one.</p>
+
+<h2 id="own">Your own provider</h2>
+<p>The skeleton of a driver. <code>radio_*</code> stands for your line.</p>
+<details class="ref">
+<summary>The skeleton in C</summary>
+<pre><code>typedef struct __attribute__((packed)) {
+  uint8_t channel;
+} my_cfg_t;
+
+typedef struct {
+  sys_data_provider_t base;   // always first
+  uint8_t channel;
+} my_t;
+
+static void on_rx(void* ctx, const uint8_t* data, uint32_t len) {   // on the driver's task
+  my_t* me = ctx;
+  data_matrix_send(&amp;me-&gt;base.port, CMD_SEND_NOWAIT, (cmd_in_t){data, len}, (cmd_in_t){0});
+}
+
+static void my_in(data_matrix_port_t* self, data_matrix_port_id_t from, uint8_t flags,
+                  cmd_in_t head, cmd_in_t body) {
+  (void)from;
+  my_t* me = SYS_DATA_PROVIDER_OF(self, my_t);
+  radio_queue(me-&gt;channel, head, body, flags);
+}
+
+static err_h my_create(sys_data_provider_t* p, const void* cfg) {
+  my_t* me = (my_t*)p;
+  me-&gt;channel = ((const my_cfg_t*)cfg)-&gt;channel;
+  p-&gt;state |= SYS_DATA_PROVIDER_STATE_FRAMED | SYS_DATA_PROVIDER_STATE_UP;
+  return radio_open(me-&gt;channel, on_rx, me);   // an error: the provider is not made
+}
+
+static void my_remove(sys_data_provider_t* p) {
+  radio_close(((my_t*)p)-&gt;channel);
+}
+
+SYS_DATA_PROVIDER_TYPE_DEFINE(SYS_DATA_PROVIDER_TYPE_MY, my_cfg_t, my_t,
+                              my_create, my_remove, my_in, NULL, 0)</code></pre>
+</details>
+<p>To put it into the firmware:</p>
+<ol>
+<li>Add its number at the end of <code>sys_data_provider_type_e</code>.</li>
+<li>Put the driver in <code>components/providers/provider_my/</code>, registered with <code>runit_provider()</code>.</li>
+<li>Describe its config in <code>provider_my.json</code> next to it, so the app knows it.</li>
+<li>Add it to <code>PRIV_REQUIRES</code> of <code>components/app/runit</code>.</li>
+</ol>
+
+<h2>Rules</h2>
+<ul>
+<li><code>in</code> copies what it keeps and waits for room only for a limited time. Several <a class="term" href="words.html#task">tasks</a> may call it at once.</li>
+<li>Receiving runs beside <code>in</code>. The driver guards what both use.</li>
+<li>Bytes are sent into the matrix from a task, never from an <a class="term" href="words.html#interrupt">interrupt</a>.</li>
+<li>After <code>remove</code> returns, no <a class="term" href="words.html#callback">callback</a> of the driver runs.</li>
+<li><code>in</code> never creates or removes a provider: that would deadlock.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>What the driver gives</h3>
+<!-- api sys/sys_data_provider/driver/sys_data_provider_driver.h: sys_data_provider_type_t SYS_DATA_PROVIDER_TYPE_DEFINE -->
+<section class="api" id="sys_data_provider_type_t">
+<h4>sys_data_provider_type_t</h4>
+<pre><code>struct sys_data_provider_type_t {
+  uint8_t type;
+  uint16_t cfg_size;
+  <a href="errors.html#err_h">err_h</a> (*create)(<a href="#sys_data_provider_t">sys_data_provider_t</a>* p, const void* cfg);
+  void (*remove)(<a href="#sys_data_provider_t">sys_data_provider_t</a>* p);
+  <a href="data-matrix.html#data_matrix_in_f">data_matrix_in_f</a> in;
+  const <a href="#sys_data_provider_op_t">sys_data_provider_op_t</a>* ops;
+  uint16_t op_count;
+};</code></pre>
+<p>A driver type: its cfg size, its create, remove and line input, its own ops.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>type</code></td><td><code>sys_data_provider_type_e</code></td></tr>
+<tr><td><code>cfg_size</code></td><td>sizeof its CREATE cfg (packed)</td></tr>
+<tr><td><code>create</code></td><td>Makes the instance: its line, p-&gt;state (WIRED, FRAMED, UP); an error and nothing is made.</td></tr>
+<tr><td><code>remove</code></td><td>Takes the instance down (its hooks on the line), can't fail; the port is out of the data matrix already.</td></tr>
+<tr><td><code>in</code></td><td>The port's input: the packet onto the line with its flags as they are (<code>data_matrix.h</code>).</td></tr>
+<tr><td><code>ops</code></td><td>Its own ops (reached by the router only), NULL: none</td></tr>
+<tr><td><code>op_count</code></td><td>Rows in ops</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="SYS_DATA_PROVIDER_TYPE_DEFINE">
+<h4>SYS_DATA_PROVIDER_TYPE_DEFINE</h4>
+<pre><code>SYS_DATA_PROVIDER_TYPE_DEFINE(prov_type, cfg_t, prov_t, create_fn, remove_fn, in_fn, ops_ptr,
+                              ops_cnt)</code></pre>
+<p>Defines a driver type and registers it before <code>app_main</code> (a constructor). <code>prov_t</code> starts with <code>sys_data_provider_t base</code>.</p>
+<h5>Example</h5>
+<pre><code>SYS_DATA_PROVIDER_TYPE_DEFINE(SYS_DATA_PROVIDER_TYPE_UART, uart_cfg_t, uart_t, uart_create, uart_remove,
+                              uart_in, NULL, 0)</code></pre>
+</section>
+<!-- /api -->
+
+<h3>What the driver calls</h3>
+<p>Bytes that came in on the line go out with <a href="data-matrix.html#data_matrix_send">data_matrix_send</a>.</p>
+<!-- api sys/sys_data_provider/driver/sys_data_provider_driver.h: sys_data_provider_set_up SYS_DATA_PROVIDER_OF -->
+<section class="api" id="sys_data_provider_set_up">
+<h4>sys_data_provider_set_up</h4>
+<pre><code>void sys_data_provider_set_up(<a href="#sys_data_provider_t">sys_data_provider_t</a>* p, bool up)</code></pre>
+<p>The driver tells that its line delivers frames now, or no more (<a href="#SYS_DATA_PROVIDER_STATE_"><code>SYS_DATA_PROVIDER_STATE_UP</code></a>). From a task, never from an ISR.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>p</code></td><td>The provider.</td></tr>
+<tr><td><code>up</code></td><td>true: up.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="SYS_DATA_PROVIDER_OF">
+<h4>SYS_DATA_PROVIDER_OF</h4>
+<pre><code>SYS_DATA_PROVIDER_OF(self, type)</code></pre>
+<p>The driver's struct of a port (in its type's <code>in</code>).</p>
+<h5>Example</h5>
+<pre><code>my_t* me = SYS_DATA_PROVIDER_OF(self, my_t);</code></pre>
+</section>
+<!-- /api -->
+
+<h3>What the rest of the firmware calls</h3>
+<!-- api sys/sys_data_provider/sys_data_provider.h: sys_data_provider_create sys_data_provider_remove sys_data_provider_state -->
+<section class="api" id="sys_data_provider_create">
+<h4>sys_data_provider_create</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_data_provider_create(uint8_t id, uint8_t type_id, bool system, const void* cfg,
+                               uint32_t cfg_len)</code></pre>
+<p>Makes provider <code>id</code>: its slot, the driver's create, its port in the data matrix. Any task that may wait on the registry's lock, not the event task of the device it follows.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The provider ID.</td></tr>
+<tr><td><code>type_id</code></td><td><code>sys_data_provider_type_e</code>.</td></tr>
+<tr><td><code>system</code></td><td>true: the board's own (<a href="#SYS_DATA_PROVIDER_STATE_"><code>SYS_DATA_PROVIDER_STATE_SYSTEM</code></a>), not removed.</td></tr>
+<tr><td><code>cfg</code></td><td>The driver's cfg.</td></tr>
+<tr><td><code>cfg_len</code></td><td>Its size, the type's cfg size.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_PROV_TYPE_UNKNOWN</code>, <code>ERR_CMD_BAD_LEN</code>, <code>ERR_PROV_ID_TAKEN</code>, <code>ERR_FULL</code>, the driver's create error, the data matrix's</p>
+</section>
+<section class="api" id="sys_data_provider_remove">
+<h4>sys_data_provider_remove</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_data_provider_remove(uint8_t id)</code></pre>
+<p>Removes provider <code>id</code>: its port out of the data matrix, then its driver, after the call into it in flight.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The provider ID.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_PROV_NOT_FOUND</code>, <code>ERR_PROV_SYSTEM</code></p>
+</section>
+<section class="api" id="sys_data_provider_state">
+<h4>sys_data_provider_state</h4>
+<pre><code>uint8_t sys_data_provider_state(uint8_t id)</code></pre>
+<p>A provider's state bits (<a href="#SYS_DATA_PROVIDER_STATE_"><code>SYS_DATA_PROVIDER_STATE_*</code></a>). Any task, no wait.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The provider's id</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>Its state; 0 when there is no such provider</p>
+</section>
+<!-- /api -->
+
+<h3>The base and its state</h3>
+<!-- api sys/sys_data_provider/driver/sys_data_provider_driver.h: sys_data_provider_t -->
+<section class="api" id="sys_data_provider_t">
+<h4>sys_data_provider_t</h4>
+<pre><code>struct sys_data_provider_t {
+  <a href="data-matrix.html#data_matrix_port_t">data_matrix_port_t</a> port;
+  uint8_t state;
+};</code></pre>
+<p>The base of every provider: the first field (<code>base</code>) of the driver's own struct.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>port</code></td><td>Its only data interface: named, its input set and registered by the registry</td></tr>
+<tr><td><code>state</code></td><td><a href="#SYS_DATA_PROVIDER_STATE_"><code>SYS_DATA_PROVIDER_STATE_*</code></a></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<!-- api sys/sys_data_provider/sys_data_provider.h: SYS_DATA_PROVIDER_STATE_* -->
+<section class="api" id="SYS_DATA_PROVIDER_STATE_">
+<h4>SYS_DATA_PROVIDER_STATE_*</h4>
+<pre><code>#define SYS_DATA_PROVIDER_STATE_SYSTEM (1u &lt;&lt; 0)
+#define SYS_DATA_PROVIDER_STATE_WIRED  (1u &lt;&lt; 1)
+#define SYS_DATA_PROVIDER_STATE_UP     (1u &lt;&lt; 2)
+#define SYS_DATA_PROVIDER_STATE_FRAMED (1u &lt;&lt; 3)</code></pre>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_DATA_PROVIDER_STATE_SYSTEM</code></td><td>The board's own: not removed</td></tr>
+<tr><td><code>SYS_DATA_PROVIDER_STATE_WIRED</code></td><td>Connection realised by cable - low latency</td></tr>
+<tr><td><code>SYS_DATA_PROVIDER_STATE_UP</code></td><td>It delivers frames now</td></tr>
+<tr><td><code>SYS_DATA_PROVIDER_STATE_FRAMED</code></td><td>Its driver carries a whole <code>CMD_FRAME_MAX</code> frame; else raw</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+
+<h3>Commands of its own</h3>
+<!-- api sys/sys_data_provider/driver/sys_data_provider_driver.h: sys_data_provider_op_t SYS_DATA_PROVIDER_OWN_OP -->
+<section class="api" id="sys_data_provider_op_t">
+<h4>sys_data_provider_op_t</h4>
+<pre><code>struct sys_data_provider_op_t {
+  uint16_t op;
+  <a href="router.html#cmd_f">cmd_f</a> read;
+  <a href="router.html#cmd_f">cmd_f</a> write;
+};</code></pre>
+<p>One own op of a driver type: its code and its sides (a side NULL: not given); <code>ctx</code> is the provider.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>op</code></td><td><a href="#SYS_DATA_PROVIDER_OWN_OP"><code>SYS_DATA_PROVIDER_OWN_OP</code></a>(n)</td></tr>
+<tr><td><code>read</code></td><td>The read side, NULL: none</td></tr>
+<tr><td><code>write</code></td><td>The write side, NULL: none</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="SYS_DATA_PROVIDER_OWN_OP">
+<h4>SYS_DATA_PROVIDER_OWN_OP</h4>
+<pre><code>SYS_DATA_PROVIDER_OWN_OP(n)</code></pre>
+<p>A driver's own op code (its type's ops table): 0xFF in the high byte.</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

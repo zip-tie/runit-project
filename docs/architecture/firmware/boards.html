@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Between boards · runIT architecture</title>
+<meta name="description" content="How boards talk to each other: links, devices of other boards, what goes between them and what happens when a link breaks.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+</head>
+<body>
+<main>
+<h1>Between boards</h1>
+<p>A <a class="term" href="words.html#project">project</a> can have more than one board. They talk with the same commands the app uses, so a board does not need to know whether
+an app or another board is asking.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="A program on board 1 uses a servo of board 2">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <rect class="board" x="1" y="1" width="388" height="328" rx="14"/>
+  <rect class="board" x="511" y="1" width="388" height="328" rx="14"/>
+  <text class="where" x="370" y="24">board 1</text>
+  <text class="where" x="880" y="24">board 2</text>
+  <path class="flow" d="M195 96V136" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M195 194V234" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M705 96V136" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M705 194V234" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M370 263H530" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <text class="case" text-anchor="middle" x="450" y="250">a wire or</text>
+  <text class="case" text-anchor="middle" x="450" y="288">Bluetooth</text>
+  <a href="vm.html" class="l-vm"><rect x="20" y="38" width="350" height="58" rx="8"/><text class="name" x="195" y="64">Program</text><text class="sub" x="195" y="83">servo to 90°</text></a>
+  <a href="device-registry.html" class="m-has"><rect x="20" y="136" width="350" height="58" rx="8"/><text class="name" x="195" y="162">Device registry</text><text class="sub" x="195" y="181">"servo" is a device of board 2</text></a>
+  <a href="sessions.html" class="m-talks"><rect x="20" y="234" width="350" height="58" rx="8"/><text class="name" x="195" y="260">Session with board 2</text><text class="sub" x="195" y="279">sends the command, gets the answer</text></a>
+  <a href="devices.html" class="l-devices"><rect x="530" y="38" width="350" height="58" rx="8"/><text class="name" x="705" y="64">Servo</text><text class="sub" x="705" y="83">moves</text></a>
+  <a href="router.html" class="l-core"><rect x="530" y="136" width="350" height="58" rx="8"/><text class="name" x="705" y="162">Router and device registry</text><text class="sub" x="705" y="181">run it like a command from the app</text></a>
+  <a href="sessions.html" class="m-talks"><rect x="530" y="234" width="350" height="58" rx="8"/><text class="name" x="705" y="260">Session with board 1</text><text class="sub" x="705" y="279">passes the command on</text></a>
+</svg>
+</figure>
+<p>You can follow this command step by step on the <a href="index.html#run-diagram">diagram</a>, under "Another board".</p>
+
+<h2>All boards are equal</h2>
+<p>There is no master. Every board runs the same firmware and can use the devices of the others, also both ways at once. Each has a
+number in the project, its board ID, which the app gives it. A replaced board gets the same ID and takes over the place of the old one.</p>
+
+<h2>How they are linked</h2>
+<ol>
+<li><strong>A way.</strong> Two boards are linked by a wire between their <a class="term" href="words.html#i2c">UARTs</a> or by Bluetooth. To the rest of the firmware both are <a href="providers.html">providers</a>.</li>
+<li><strong>A <a href="sessions.html">session</a>.</strong> The boards say hello and it opens. It is the same on every board, so nothing more has to be set.</li>
+</ol>
+<p>The link is stored as an <a href="actions.html">action</a>, so after a start the boards find each other without the app.</p>
+
+<h2>A device of another board</h2>
+<p>To use a servo of board 2, board 1 gets a <em>remote device</em>. It is only a name with two values: which board, and the ID of
+the device there. From then on it is used like a device of its own.</p>
+<p>So a <a class="term" href="words.html#program">program</a> does not change when a device moves to another board. Only the time differs:</p>
+<div class="table">
+<table>
+<thead><tr><th></th><th>Wire</th><th>Bluetooth</th></tr></thead>
+<tbody>
+<tr><td>Reading a value</td><td>asks and waits, the value is fresh</td><td>takes the last value; board 2 keeps sending new ones</td></tr>
+<tr><td>Writing</td><td>waits for the answer</td><td>sends and goes on</td></tr>
+<tr><td>An error of a write</td><td>comes at once</td><td>comes later, as an error of the device</td></tr>
+</tbody>
+</table>
+</div>
+<p>After a write over Bluetooth, a read can still give the old value for a moment. A program that needs the new one waits until
+it changes.</p>
+
+<h2>What goes between boards</h2>
+<div class="table">
+<table>
+<thead><tr><th>What</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Commands and answers</td><td>when a program or an <a class="term" href="words.html#action">action</a> uses a remote device</td></tr>
+<tr><td>Values</td><td>regularly, for devices read over Bluetooth</td></tr>
+<tr><td>Events and errors of a device</td><td>to each board that has this device as a remote one</td></tr>
+<tr><td>Events and errors of the board</td><td>to its neighbours, which show them to the app connected to them</td></tr>
+<tr><td>Stop</td><td>to all linked boards, when a session that guards safety is lost</td></tr>
+<tr><td>Time</td><td>regularly, from the board whose clock the app has set. A board that has no time yet also asks for it</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>One board far</h2>
+<p>A command from a board ends on the board it was sent to. Board 1 can use a device of board 2, but not reach board 3 through it. To
+use a device of board 3 it needs a link of its own with it.</p>
+<p>This rule keeps it simple: boards linked in a ring cannot send a command round forever, and two boards never wait for each other.</p>
+<p>The app is an exception. Connected to one board, it can also work with the boards linked to it: the board passes its commands on
+and brings the answers back.</p>
+
+<h2>When the link breaks</h2>
+<ul>
+<li><strong>Calls fail with a clear error:</strong> the board of this device is not reached. The rest of the program can go on.</li>
+<li><strong>It comes back by itself.</strong> The boards keep saying hello. When the session opens again, the next call works and the <a class="term" href="words.html#event">events</a> come again.</li>
+<li><strong>It can stop the board,</strong> if the link guards safety. See <a class="term" href="words.html#dead-man">dead-man</a>.</li>
+</ul>
+<p>An error from another board has a line "On board 2" in its <a href="errors.html">chain</a>, so you see on which board it began.</p>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_device_remote -->
+<p class="uses">From core: <a href="core.html#data_matrix">Data matrix</a>, <a href="core.html#router_queue">Command queue</a>, <a href="core.html#stats_counter">Counters</a>. Other modules: <a href="device-registry.html">Device registry</a>, <a href="events.html">Events</a>, <a href="sessions.html">Sessions</a>, <a href="watches.html">Watches</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<ul>
+<li><a href="router.html#module-SESSION">Sessions</a>: open and end a session on a provider.</li>
+<li><a href="router.html#module-DEVICE">Devices</a>: make a remote device.</li>
+<li><a href="router.html#module-REMOTE">Remote devices</a>: follow the events and errors of a device. The boards do it themselves.</li>
+</ul>
+<p>What a board asks of another one to follow its devices:</p>
+<!-- commands REMOTE -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Follow a device</td><td>write</td><td>Subscribes the sender to a device of this board: its events and its errors outside a command come to the sender until UNSUBSCRIBE or the sender is gone.</td></tr>
+<tr><td><code>02</code></td><td>Stop following a device</td><td>write</td><td>Ends the sender's subscription to a device of this board.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_REMOTE_NOT_WIRED</code></td><td>medium</td><td>{board} is not reached by a cable now: its wired devices do not wait for their answers</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_REMOTE_SUBS_FULL</code></td><td>medium</td><td>Device {id} cannot be followed: {max} subscriptions to this board's devices already</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_REMOTE_RELAY</code></td><td>high</td><td>Device {id} is not on this board but on {board}: another board cannot use it through this one</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_REMOTE_QUEUE_FULL</code></td><td>medium</td><td>{dropped} events or errors between this board's devices and other boards were lost: the queue was full</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+</main>
+</body>
+</html>

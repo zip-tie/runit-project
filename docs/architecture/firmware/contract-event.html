@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event contract · runIT architecture</title>
+<meta name="description" content="The event contract: how an event reaches a device.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Event contract</h1>
+<p>Most contracts say what a <a class="term" href="words.html#device">device</a> can be asked for. This one is the other way round: it lets a device be <em>told</em> that something happened.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 130" role="group" aria-label="An event reaches a device">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M190 65H230" marker-end="url(#tip)"/>
+  <path class="flow" d="M420 65H460" marker-end="url(#tip)"/>
+  <path class="flow" d="M650 65H690" marker-end="url(#tip)"/>
+  <a href="contract-io.html" class="l-devices"><rect x="0" y="36" width="190" height="58" rx="8"/><text class="name" x="95" y="62">A pin</text><text class="sub" x="95" y="81">has changed</text></a>
+  <a href="events.html" class="m-says"><rect x="230" y="36" width="190" height="58" rx="8"/><text class="name" x="325" y="62">Event</text><text class="sub" x="325" y="81">for whoever listens</text></a>
+  <a href="device-registry.html" class="m-has"><rect x="460" y="36" width="190" height="58" rx="8"/><text class="name" x="555" y="62">Registry</text><text class="sub" x="555" y="81">waits for its turn</text></a>
+  <g class="l-devices"><rect x="690" y="36" width="210" height="58" rx="8"/><text class="name" x="795" y="62">Device</text><text class="sub" x="795" y="81">its command "on event"</text></g>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>It asks for an event.</strong> For example "falling edge on pin 3". Everything else does not reach it.</li>
+<li><strong>It gets it as a command.</strong> So an event waits while another command runs, and the <a class="term" href="words.html#driver">driver</a> needs no <a class="term" href="words.html#lock">lock</a> of its own.</li>
+<li><strong>Also when it is suspended.</strong> A fault must not be missed. The driver decides itself what it does then.</li>
+<li><strong>Never the wrong device.</strong> If the device has been removed meanwhile and another one has its ID, the event is dropped.</li>
+</ul>
+
+<h2>Who uses it</h2>
+<ul>
+<li>The <a href="external-chips.html#io">I/O expander</a> hears that its wire was pulled and looks which pin changed.</li>
+<li>The <a href="external-chips.html#motor-driver">motor driver</a> hears about a fault.</li>
+<li>A <a class="term" href="words.html#i2c">UART</a> driver gets the message that has come.</li>
+</ul>
+<p>Most drivers let the event call a command of their own instead of the common one. The way is the same.</p>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Commands, events and errors</summary>
+<!-- commands EVENT -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>On event</td><td>write</td><td>An event delivered to the device: its key, its time and its payload. Runs while the device is suspended.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Subscribe</h3>
+<!-- api sys/devices_contracts/sys_device_event_contract/sys_device_event_contract.h: sys_device_event_subscribe_op -->
+<section class="api" id="sys_device_event_subscribe_op">
+<h4>sys_device_event_subscribe_op</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_event_subscribe_op(<a href="events.html#sys_event_key_t">sys_event_key_t</a> filter, uint8_t device, uint16_t op,
+                                    uint16_t* handle)</code></pre>
+<p>Adds device <code>device</code> as an inline listener delivering matching events to <code>op</code> of its current generation (<code>sys_device_deliver</code>): wait for the lock and skip cleanly if the device is gone or another device holds the ID. <code>op</code> is either the device's own op (<code>SYS_DEVICE_CONTRACT_OWN</code>, LOCAL + TAIL + ALWAYS if it should run suspended) or <code>CONTRACT_EVENT_OP_ON_EVENT</code>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>filter</code></td><td>Which events: a key, each field exact or <code>SYS_EVENT_ANY_*</code></td></tr>
+<tr><td><code>device</code></td><td>The listener device (already created or inside its create())</td></tr>
+<tr><td><code>op</code></td><td>Target write op</td></tr>
+<tr><td><code>handle</code></td><td>Its handle, for <a href="events.html#sys_event_unsubscribe"><code>sys_event_unsubscribe()</code></a></td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_BAD_ARG</code> for bad device, generation 0, or bad op; else as <a href="events.html#sys_event_subscribe"><code>sys_event_subscribe</code></a></p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

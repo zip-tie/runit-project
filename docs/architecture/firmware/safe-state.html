@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safe state · runIT architecture</title>
+<meta name="description" content="The safe state: one switch that stops the whole board, and everything that can turn it on.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Safe state</h1>
+<p>The <em>safe state</em> is one switch for the whole board. When it is on, every <a class="term" href="words.html#device">device</a> is <a class="term" href="words.html#suspend">suspended</a> and the <a class="term" href="words.html#program">program</a> does not run. There is one way in, whoever asks for it, so it always does the same.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="What turns the safe state on and what it does">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M240 29H290V149H330" marker-end="url(#tip)"/>
+  <path class="flow" d="M240 109H290"/>
+  <path class="flow" d="M240 189H290V149"/>
+  <path class="flow" d="M240 269H290V189"/>
+  <path class="flow" d="M540 149H590V29H630" marker-end="url(#tip)"/>
+  <path class="flow" d="M590 149H630" marker-end="url(#tip)"/>
+  <path class="flow" d="M590 149V269H630" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="0" width="240" height="58" rx="8"/><text class="name" x="120" y="26">Stop</text><text class="sub" x="120" y="45">from the app or a board</text></g>
+  <a href="sessions.html" class="m-talks"><rect x="0" y="80" width="240" height="58" rx="8"/><text class="name" x="120" y="106">Lost connection</text><text class="sub" x="120" y="125">of a session that guards</text></a>
+  <a href="power.html" class="m-has"><rect x="0" y="160" width="240" height="58" rx="8"/><text class="name" x="120" y="186">Power fault</text><text class="sub" x="120" y="205">if it is set to do so</text></a>
+  <a href="errors.html" class="l-core"><rect x="0" y="240" width="240" height="58" rx="8"/><text class="name" x="120" y="266">Critical error</text><text class="sub" x="120" y="285">of any part</text></a>
+  <g class="m-safe"><rect x="330" y="120" width="210" height="58" rx="8"/><text class="name" x="435" y="146">Safe state</text><text class="sub" x="435" y="165">the switch, at once</text></g>
+  <a href="vm.html" class="l-vm"><rect x="630" y="0" width="270" height="58" rx="8"/><text class="name" x="765" y="26">1. The program stops</text><text class="sub" x="765" y="45">so nothing writes to devices</text></a>
+  <a href="device-registry.html" class="l-devices"><rect x="630" y="120" width="270" height="58" rx="8"/><text class="name" x="765" y="146">2. Every device is suspended</text><text class="sub" x="765" y="165">outputs off</text></a>
+  <a href="events.html" class="outside"><rect x="630" y="240" width="270" height="58" rx="8"/><text class="name" x="765" y="266">The app hears why</text><text class="sub" x="765" y="285">the reason and the device</text></a>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<p>Follow it on the <a href="index.html#run-diagram">diagram</a>, under "A stop".</p>
+<ol>
+<li><strong>The switch goes on immediately,</strong> in the <a class="term" href="words.html#task">task</a> that found the reason. From then on nothing new can start: no write that starts something, no new device, no program.</li>
+<li><strong>The rest is done by the urgent task of the <a href="router.html">router</a>.</strong> It does not wait behind ordinary commands. A device that is busy is tried again until it is suspended.</li>
+<li><strong>Leaving is a command.</strong> It resumes every device. If one of them fails, the board stays safe. The program has to be started again on purpose.</li>
+</ol>
+
+<h2>The dead-man</h2>
+<p>A <a href="sessions.html">session</a> can guard safety. If the app or the other board is silent for too long, or the connection breaks, the board stops, as when a remote control goes out of range. It also tells the other linked boards to stop. The time limit is called the <em>dead-man</em>. An app that says goodbye before it leaves does not cause this.</p>
+
+<h2>What else this module does</h2>
+<ul>
+<li><strong>Restart, ping, list of tasks.</strong> Commands for the board as a whole.</li>
+<li><strong>Time.</strong> Linked boards share one clock, so their <a class="term" href="words.html#event">events</a> can be put in order. The board whose clock the app set last gives it to the others.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_system -->
+<p class="uses">From core: <a href="core.html#mem">Memory</a>, <a href="core.html#router_queue">Command queue</a>, <a href="core.html#time">Clock</a>, <a href="core.html#timer">Timers</a>. Other modules: <a href="device-registry.html">Device registry</a>, <a href="events.html">Events</a>, <a href="sessions.html">Sessions</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands SYS -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Ping</td><td>read</td><td>Checks that the board answers and returns its uptime in milliseconds.</td></tr>
+<tr><td><code>02</code></td><td>Stop the system</td><td>write</td><td>Puts the board in its safe state: stops the VM and switches off every device output. Nothing can be created, written, resumed or started until SAFE_LEAVE.</td></tr>
+<tr><td><code>03</code></td><td>Restart the board</td><td>write</td><td>Restarts the ESP32 after the answer is sent (about 100 ms later).</td></tr>
+<tr><td><code>04</code></td><td>Dead-man</td><td>read, write</td><td>Sets the dead-man: the timeout of the clients' sessions, whose end (silence that long, the link lost) enters the safe state. 0 = off: the board then runs its program on its own, with no client. Runtime only: after a restart the board is as built (off by default).</td></tr>
+<tr><td><code>05</code></td><td>Say goodbye</td><td>write</td><td>The app leaves on purpose (its Disconnect, its window closing): the board turns the dead-man off and goes on with what it runs. Without it a dead-man the app armed would stop the board after the silence that follows. A link that drops without it (power, range) is a lost link as before.</td></tr>
+<tr><td><code>06</code></td><td>Clock</td><td>read, write</td><td>The board's wall clock (UTC, milliseconds since 1970). The board has no battery clock: the app or another board sets it; the read answers 0 until one did since the power came on.</td></tr>
+<tr><td><code>07</code></td><td>Safe state</td><td>read</td><td>Whether the board is in its safe state (the VM stopped, every device output off and suspended), why it entered it and how long ago. A reason of 0: not in it.</td></tr>
+<tr><td><code>08</code></td><td>Leave the safe state</td><td>write</td><td>The only way out of the safe state: resumes every device, the ones others use first. When one fails to resume, the board stays in the safe state with every device off. The program stays stopped: start it with VM EXEC. Motors move again when the devices resume.</td></tr>
+<tr><td><code>09</code></td><td>Tasks</td><td>read</td><td>Every task of the board (as many as one answer holds): its name, the least stack it has had free since it started (bytes) and its priority.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>260001</code></td><td>Safe state</td><td>The board entered its safe state: the program stopped, then every device suspended. The channel is the reason (Safe State Reason), the source the device whose error caused it (a device fault), else none.</td></tr>
+<tr><td><code>260002</code></td><td>Safe state left</td><td>The board left its safe state: every device resumed. The channel is the reason it was in. The program stays stopped until VM EXEC starts it.</td></tr>
+<tr><td><code>260003</code></td><td>Started</td><td>The board has started: the devices of its profile and its project are there. A client that connected before asks again what the board has.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Safe state</h3>
+<!-- api sys/sys_system/sys_system.h: sys_system_request_safe_state sys_system_enter_safe_state sys_system_leave_safe_state sys_system_safe_state_get sys_safe_reason_e -->
+<section class="api" id="sys_system_request_safe_state">
+<h4>sys_system_request_safe_state</h4>
+<pre><code>void sys_system_request_safe_state(<a href="#sys_safe_reason_e">sys_safe_reason_e</a> reason, uint8_t device)</code></pre>
+<p>Latches the safe state now and has the router's urgent task do the rest of <a href="#sys_system_enter_safe_state"><code>sys_system_enter_safe_state</code></a>. Never waits and never gets lost: any task, inside a device's op or with a lock held. While the board is in the safe state it notes the new reason and publishes SAFE, with no new sweep.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>reason</code></td><td>Why the board enters the safe state</td></tr>
+<tr><td><code>device</code></td><td>The device whose error caused it (SAFE's source), <code>SYS_DEVICE_ID_NONE</code> when none</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_system_enter_safe_state">
+<h4>sys_system_enter_safe_state</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_system_enter_safe_state(<a href="#sys_safe_reason_e">sys_safe_reason_e</a> reason, uint8_t device)</code></pre>
+<p>Enters the safe state for <code>reason</code> and waits until it is done: latched, the reason and the time noted (SYS SAFE) until <a href="#sys_system_leave_safe_state"><code>sys_system_leave_safe_state</code></a>, the event SAFE published inline (its listeners stop what writes to the devices), then every device suspended (<a href="device-registry.html#sys_device_sweep"><code>sys_device_sweep</code></a> SUSPEND; a device's failure does not stop the others', a busy one is tried again until it is suspended). On a router task, outside a device's op and with no lock held: a sweep takes every device's lock. Anyone else: <a href="#sys_system_request_safe_state"><code>sys_system_request_safe_state</code></a>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>reason</code></td><td>Why the board enters the safe state</td></tr>
+<tr><td><code>device</code></td><td>The device whose error caused it (SAFE's source), <code>SYS_DEVICE_ID_NONE</code> when none</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The sweep's error (the devices it reached are suspended all the same), or the publish's</p>
+</section>
+<section class="api" id="sys_system_leave_safe_state">
+<h4>sys_system_leave_safe_state</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_system_leave_safe_state(void)</code></pre>
+<p>The latch let go, every device resumed (<a href="device-registry.html#sys_device_sweep"><code>sys_device_sweep</code></a> RESUME), then the note cleared and <code>SAFE_LEFT</code> published (channel the reason it was in; nothing when the board was not in it). All or nothing: when a device's resume fails, or the safe state is entered again meanwhile, the board stays in it with every device suspended. On a router task, like <a href="#sys_system_enter_safe_state"><code>sys_system_enter_safe_state</code></a>.</p>
+<h5>Returns</h5>
+<p>The first device's error, <code>ERR_DEV_SAFE_STATE</code> when an entry is under way, or the publish's</p>
+</section>
+<section class="api" id="sys_system_safe_state_get">
+<h4>sys_system_safe_state_get</h4>
+<pre><code>void sys_system_safe_state_get(uint8_t* reason, uint32_t* for_ms)</code></pre>
+<p>The safe state as noted: the reason of the last entry (0 = not in it) and how long ago, in ms.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>reason</code></td><td><a href="#sys_safe_reason_e"><code>sys_safe_reason_e</code></a> of the last entry, 0: not in the safe state</td></tr>
+<tr><td><code>for_ms</code></td><td>Milliseconds since the entry</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_safe_reason_e">
+<h4>sys_safe_reason_e</h4>
+<pre><code>enum sys_safe_reason_e {
+  SYS_SAFE_STOP = 1,
+  SYS_SAFE_DEADMAN = 2,
+  SYS_SAFE_POWER = 3,
+  SYS_SAFE_FAULT = 4,
+};</code></pre>
+<p>The board's system commands (<code>MODULE_ID_SYS</code>) and the two things they control: the safe state and the dead-man (<code>sys_system.md</code>). The safe state is one switch for the whole board: latched (<code>sys_device_safe_set</code>: nothing can start an output), then the event SAFE (<code>sys_system_events.h</code>: the VM stops), then every device suspended. Only <a href="#sys_system_leave_safe_state"><code>sys_system_leave_safe_state</code></a> lets it go. Reason why the board entered the safe state.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_SAFE_STOP</code></td><td>sys STOP command</td></tr>
+<tr><td><code>SYS_SAFE_DEADMAN</code></td><td>A client's session ended (silence past the dead-man's time, its link lost)</td></tr>
+<tr><td><code>SYS_SAFE_POWER</code></td><td>The power manager's response to a power fault (its response matrix: safe state)</td></tr>
+<tr><td><code>SYS_SAFE_FAULT</code></td><td>A device's critical error (the device error policy)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<h3>Board</h3>
+<!-- api sys/sys_system/sys_system.h: sys_system_restart_later sys_system_time_set -->
+<section class="api" id="sys_system_restart_later">
+<h4>sys_system_restart_later</h4>
+<pre><code>void sys_system_restart_later(void)</code></pre>
+<p>Restarts the board <code>RESTART_DELAY_MS</code> from now, so the answer of the command that asks leaves first.</p>
+</section>
+<section class="api" id="sys_system_time_set">
+<h4>sys_system_time_set</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_system_time_set(uint64_t unix_ms, uint8_t from)</code></pre>
+<p>Sets this board's clock and decides who hears it, so an event's <code>t_ms</code> compares across boards. A time a client (or this board itself) gave goes to every other board now, and again when a board is reached and periodically. A time that came from a board is passed on only when this board had none, so it goes round no ring of boards. Any task.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>unix_ms</code></td><td>UTC in ms since 1970</td></tr>
+<tr><td><code>from</code></td><td>Who gave it (<code>CMD_SRC_*</code>); it is not sent back there</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_BAD_ARG</code> when the clock refuses it</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

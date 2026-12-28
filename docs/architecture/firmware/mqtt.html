@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MQTT · runIT architecture</title>
+<meta name="description" content="MQTT: one connection to a broker, shared by everything that talks over it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>MQTT</h1>
+<p>An MQTT <em>broker</em> is a server that passes messages on. Who wants messages on a <em>topic</em>, a name such as <code>home/temperature</code>, subscribes to it. The board keeps one connection to one broker, and everything that talks over MQTT shares it.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 250" role="group" aria-label="The structure of the MQTT module">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M220 29H250V109H280" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M220 109H280" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M220 189H250V109"/>
+  <path class="flow" d="M450 95H490" marker-end="url(#tip)"/>
+  <path class="flow" d="M490 123H450" marker-end="url(#tip)"/>
+  <path class="flow" d="M670 109H710" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M805 80V58" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M805 138V160" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a href="sessions.html" class="l-providers"><rect x="0" y="0" width="220" height="58" rx="8"/><text class="name" x="110" y="26">Session with the app</text><text class="sub" x="110" y="45">a pair of topics</text></a>
+  <a href="providers.html" class="l-providers"><rect x="0" y="80" width="220" height="58" rx="8"/><text class="name" x="110" y="106">Logs, live values</text><text class="sub" x="110" y="125">topics to send on</text></a>
+  <a href="vm.html" class="l-vm"><rect x="0" y="160" width="220" height="58" rx="8"/><text class="name" x="110" y="186">Your own channels</text><text class="sub" x="110" y="205">for blocks of a program</text></a>
+  <g class="m-lines"><rect x="280" y="80" width="170" height="58" rx="8"/><text class="name" x="365" y="106">Channels</text><text class="sub" x="365" y="125">who has which topic</text></g>
+  <g class="m-lines"><rect x="490" y="80" width="180" height="58" rx="8"/><text class="name" x="580" y="106">Worker</text><text class="sub" x="580" y="125">one task: the link</text></g>
+  <a href="wifi.html" class="m-lines"><rect x="710" y="80" width="190" height="58" rx="8"/><text class="name" x="805" y="106">TCP</text><text class="sub" x="805" y="125">a connection</text></a>
+  <g class="outside"><rect x="710" y="0" width="190" height="58" rx="8"/><text class="name" x="805" y="26">Broker</text><text class="sub" x="805" y="45">on the network</text></g>
+  <a href="wifi.html" class="m-lines"><rect x="710" y="160" width="190" height="58" rx="8"/><text class="name" x="805" y="186">Wi-Fi</text><text class="sub" x="805" y="205">has to be connected</text></a>
+</svg>
+</figure>
+
+<h2>How it connects</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 146" role="group" aria-label="The states of the MQTT link">
+  <path class="flow" d="M220 65H340" marker-end="url(#tip)"/>
+  <path class="flow" d="M560 65H680" marker-end="url(#tip)"/>
+  <path class="flow" d="M790 94V120H110V94" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 94V120"/>
+  <g class="m-lines"><rect x="0" y="36" width="220" height="58" rx="8"/><text class="name" x="110" y="62">Offline</text><text class="sub" x="110" y="81">waits for Wi-Fi</text></g>
+  <g class="m-lines"><rect x="340" y="36" width="220" height="58" rx="8"/><text class="name" x="450" y="62">Connecting</text><text class="sub" x="450" y="81">logs in to the broker</text></g>
+  <g class="m-lines"><rect x="680" y="36" width="220" height="58" rx="8"/><text class="name" x="790" y="62">Online</text><text class="sub" x="790" y="81">sends and receives</text></g>
+  <text class="case" x="280" y="56" text-anchor="middle">Wi-Fi is there</text>
+  <text class="case" x="620" y="56" text-anchor="middle">accepted</text>
+  <text class="case" x="450" y="140" text-anchor="middle">refused or lost: a pause, then again</text>
+</svg>
+</figure>
+<p>It is off at start, until the app or a stored setting says connect. Then it is kept up until somebody says disconnect. You can follow it on the <a href="index.html#run-diagram">diagram</a>, under "A setting".</p>
+
+<h2>Channels</h2>
+<ul>
+<li><strong>A channel is a pair of topics:</strong> one to listen on and one to send on. Either can be left out.</li>
+<li><strong>Everyone gets their own.</strong> A message goes to every channel whose topic matches.</li>
+<li><strong>An answer finds its way.</strong> Several apps can talk to one board. Each has its own ending of the topic, and the answer goes to the ending the question came from.</li>
+<li><strong>A bad topic is refused when it is set.</strong> Sent to the broker, it would make it close the connection for everyone.</li>
+</ul>
+
+<h2>Good to know</h2>
+<ul>
+<li>Messages wait in a <a class="term" href="words.html#queue">queue</a>, urgent ones first. Nothing is queued before the first connection, so old messages do not flood out.</li>
+<li>A message lost while sending is not repeated.</li>
+<li>A board that never uses MQTT spends no memory on the queue and the <a class="term" href="words.html#task">task</a>.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_mqtt -->
+<p class="uses">From core: <a href="core.html#link_txq">Send queue</a>, <a href="core.html#mem">Memory</a>, <a href="core.html#time">Clock</a>. Other modules: <a href="wifi.html">Wi-Fi</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands MQTT -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Read MQTT status</td><td>read</td><td>Returns mediator online state, MQTT client state, broker host/port, and client ID.</td></tr>
+<tr><td><code>02</code></td><td>MQTT broker configuration</td><td>read, write</td><td>Sets or reads the MQTT broker host, TCP port, user name and password, and keep-alive interval.</td></tr>
+<tr><td><code>03</code></td><td>Connect MQTT</td><td>write</td><td>Enables the link: it connects (TCP, MQTT) whenever Wi-Fi is connected and reconnects after a loss, until DISCONNECT. Off at boot.</td></tr>
+<tr><td><code>04</code></td><td>Disconnect MQTT</td><td>write</td><td>Disconnects the active MQTT session, closes the TCP socket, and pauses auto-reconnect.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_MQTT_BAD_ARG</code></td><td>high</td><td>Invalid MQTT argument or parameter</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_MQTT_NOT_CONNECTED</code></td><td>high</td><td>MQTT client is not connected to broker</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_MQTT_CONNECT_FAIL</code></td><td>high</td><td>MQTT broker rejected connection with code {return_code}</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_MQTT_TIMEOUT</code></td><td>medium</td><td>MQTT operation timed out after {timeout_ms}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_MQTT_BUFFER_FULL</code></td><td>medium</td><td>MQTT buffer full: needed {needed_len} bytes but only {buffer_len} bytes available</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_MQTT_SUB_FAIL</code></td><td>medium</td><td>Broker rejected subscription for packet {msg_id} (code {return_code})</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_MQTT_PROTOCOL</code></td><td>high</td><td>MQTT protocol violation or malformed packet (type {packet_type})</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_MQTT_TRANSPORT</code></td><td>high</td><td>MQTT send or receive to the broker failed ({code})</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_MQTT_MUTEX_TIMEOUT</code></td><td>high</td><td>Could not acquire MQTT TX mutex within {wait_ms}</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_MQTT_NO_MEM</code></td><td>high</td><td>Not enough memory for the MQTT mutex, send queue or worker task</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_MQTT_PROVIDER_FULL</code></td><td>medium</td><td>All MQTT provider slots are in use (limit: {count})</td></tr>
+<tr><td><code>0D</code></td><td><code>ERR_MQTT_TOPIC_TOO_LONG</code></td><td>medium</td><td>Topic length {len} exceeds limit of {max_len} bytes</td></tr>
+<tr><td><code>0E</code></td><td><code>ERR_MQTT_BAD_TOPIC</code></td><td>medium</td><td>MQTT topic has a wildcard where it cannot have one</td></tr>
+<tr><td><code>0F</code></td><td><code>ERR_MQTT_RX_TOO_LONG</code></td><td>medium</td><td>MQTT packet received of {len} bytes, longer than the most of {max_len}: skipped</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Link</h3>
+<!-- api sys/sys_mqtt/sys_mqtt_link.h: sys_mqtt_link_set_broker sys_mqtt_link_set_login sys_mqtt_link_connect sys_mqtt_link_disconnect sys_mqtt_link_is_online -->
+<section class="api" id="sys_mqtt_link_set_broker">
+<h4>sys_mqtt_link_set_broker</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_set_broker(const char* broker_host, uint16_t broker_port)</code></pre>
+<p>Sets the broker the next connect goes to.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>broker_host</code></td><td>The host name or IPv4 address (1..63 characters).</td></tr>
+<tr><td><code>broker_port</code></td><td>The TCP port (not 0).</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_MQTT_BAD_ARG</code> when the link is not initialised or the broker is not valid.</p>
+</section>
+<section class="api" id="sys_mqtt_link_set_login">
+<h4>sys_mqtt_link_set_login</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_set_login(const char* username, const char* password, uint16_t keepalive_sec)</code></pre>
+<p>The broker login the next connect gives ("" user: none) and the keepalive (0: none).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>username</code></td><td>The user name, NUL-terminated; "" for none.</td></tr>
+<tr><td><code>password</code></td><td>The password, NUL-terminated.</td></tr>
+<tr><td><code>keepalive_sec</code></td><td>The Keep-Alive interval in seconds; 0 turns it off.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_MQTT_BAD_ARG</code> when the link is not initialised or a name is too long.</p>
+</section>
+<section class="api" id="sys_mqtt_link_connect">
+<h4>sys_mqtt_link_connect</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_connect(void)</code></pre>
+<p>Connects (TCP, MQTT) whenever Wi-Fi is connected, and reconnects after a loss. The first call makes the worker.</p>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_MQTT_BAD_ARG</code> when the link is not initialised, or <code>ERR_MQTT_NO_MEM</code> when the worker is not made.</p>
+</section>
+<section class="api" id="sys_mqtt_link_disconnect">
+<h4>sys_mqtt_link_disconnect</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_disconnect(void)</code></pre>
+<p>Ends the session, closes the socket and stops reconnecting.</p>
+<h5>Returns</h5>
+<p>NULL on success, or <code>ERR_MQTT_BAD_ARG</code> when the link is not initialised.</p>
+</section>
+<section class="api" id="sys_mqtt_link_is_online">
+<h4>sys_mqtt_link_is_online</h4>
+<pre><code>bool sys_mqtt_link_is_online(void)</code></pre>
+<p>Whether the MQTT session is up.</p>
+<h5>Returns</h5>
+<p>true when the session is online.</p>
+</section>
+<!-- /api -->
+<h3>Channels</h3>
+<!-- api sys/sys_mqtt/sys_mqtt_link.h: sys_mqtt_link_open sys_mqtt_link_close sys_mqtt_link_send sys_mqtt_link_publish -->
+<section class="api" id="sys_mqtt_link_open">
+<h4>sys_mqtt_link_open</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_open(uint8_t id, const char* pub, const char* sub, sys_mqtt_link_rx_t rx,
+                         void* ctx)</code></pre>
+<p>Opens channel <code>id</code>: <code>pub</code> the topic it publishes on, <code>sub</code> the filter it hears ("" = none; not both). <code>sub</code> is a filter ("+" a level, "#" the rest; <code>sys_mqtt_topic.h</code>); every channel it matches gets a message, a filter shared by channels is subscribed once and kept while one hears it. <code>pub</code> has no wildcard but for a last level "+", filled when a message is sent with the level the last "+" of <code>sub</code> took from the last message in. <code>id</code> is not open already (the registry's ids are unique); the calls below on it come only while it is open.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The channel's ID, not open already.</td></tr>
+<tr><td><code>pub</code></td><td>The topic it publishes on; "" for none.</td></tr>
+<tr><td><code>sub</code></td><td>The filter it hears; "" for none (<code>pub</code> and <code>sub</code> are not both "").</td></tr>
+<tr><td><code>rx</code></td><td>The reader, called on the worker task with each message.</td></tr>
+<tr><td><code>ctx</code></td><td>Passed to <code>rx</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_MQTT_BAD_ARG</code>, <code>ERR_MQTT_TOPIC_TOO_LONG</code>, <code>ERR_MQTT_BAD_TOPIC</code>, <code>ERR_MQTT_PROVIDER_FULL</code>, or the subscribe's error when online.</p>
+</section>
+<section class="api" id="sys_mqtt_link_close">
+<h4>sys_mqtt_link_close</h4>
+<pre><code>void sys_mqtt_link_close(uint8_t id)</code></pre>
+<p>Closes channel <code>id</code>: its reader is not called again.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The channel's ID.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_mqtt_link_send">
+<h4>sys_mqtt_link_send</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_send(uint8_t id, cmd_in_t head, cmd_in_t body, uint8_t flags, uint32_t wait_ms)</code></pre>
+<p>Queues a message on channel <code>id</code>'s publish topic (<code>CMD_SEND_URGENT</code>: before the others). No room: it waits up to <code>wait_ms</code> (<code>CMD_SEND_NOWAIT</code>: not at all), then <code>ERR_BUSY</code>. <code>CMD_SEND_SPARE</code>: <code>ERR_BUSY</code> at once when it would take the queue past half. Before the link is first online: <code>ERR_MQTT_NOT_CONNECTED</code>. A channel with no publish topic, or a "/+" one with no peer yet, drops the message and returns NULL.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The channel's ID.</td></tr>
+<tr><td><code>head</code></td><td>The payload, or its first part: 1..<code>SYS_MQTT_MAX_MSG_SIZE</code> bytes in all.</td></tr>
+<tr><td><code>body</code></td><td>The rest of a payload in two parts, {0}: none.</td></tr>
+<tr><td><code>flags</code></td><td><code>CMD_SEND_*</code> (<code>link_txq.h</code>), or 0.</td></tr>
+<tr><td><code>wait_ms</code></td><td>How long to wait for room in the queue [ms].</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_MQTT_BAD_ARG</code> for an empty payload, <code>ERR_MQTT_BUFFER_FULL</code> for a payload longer than <code>SYS_MQTT_MAX_MSG_SIZE</code>, <code>ERR_MQTT_NOT_CONNECTED</code>, or <code>ERR_BUSY</code>.</p>
+</section>
+<section class="api" id="sys_mqtt_link_publish">
+<h4>sys_mqtt_link_publish</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_publish(const char* topic, const uint8_t* data, uint32_t len, uint8_t flags,
+                            uint32_t wait_ms)</code></pre>
+<p>Queues a message on <code>topic</code>, no channel needed: as <a href="#sys_mqtt_link_send"><code>sys_mqtt_link_send</code></a>. Nothing comes in this way: receiving needs a channel.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>topic</code></td><td>The topic to publish on; it must not contain a wildcard.</td></tr>
+<tr><td><code>data</code></td><td>The payload.</td></tr>
+<tr><td><code>len</code></td><td>Payload length in bytes, 1..<code>SYS_MQTT_MAX_MSG_SIZE</code>.</td></tr>
+<tr><td><code>flags</code></td><td><code>CMD_SEND_*</code> (<code>link_txq.h</code>), or 0.</td></tr>
+<tr><td><code>wait_ms</code></td><td>How long to wait for room in the queue [ms].</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_MQTT_BAD_ARG</code> for an empty topic or one ending in "/+", <code>ERR_MQTT_BAD_TOPIC</code> for another wildcard, <code>ERR_MQTT_TOPIC_TOO_LONG</code>, or the errors of <a href="#sys_mqtt_link_send"><code>sys_mqtt_link_send</code></a> for the payload.</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

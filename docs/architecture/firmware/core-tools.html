@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ready-made tools · runIT architecture</title>
+<meta name="description" content="What core gives to somebody who writes a module or a driver: ready-made parts for time, memory, errors, queues and lines.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Ready-made tools</h1>
+<p>Whoever writes a <a class="term" href="words.html#module">module</a> or a <a class="term" href="words.html#driver">driver</a> does not start from nothing. Timers, queues, saving to <a class="term" href="words.html#flash">flash</a> and reporting errors are ready. Only what is special about the module is left to write.</p>
+<h2>One small module, for example</h2>
+<p>A module waters plants. The app asks it to run a pump for a number of seconds. This is everything that happens, and who wrote it.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 240" role="group" aria-label="What a module that runs a pump takes from core">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M164 59H184" marker-end="url(#tip)"/>
+  <path class="flow" d="M348 59H368" marker-end="url(#tip)"/>
+  <path class="flow" d="M532 59H552" marker-end="url(#tip)"/>
+  <path class="flow" d="M716 59H736" marker-end="url(#tip)"/>
+  <path class="flow" d="M634 88V150" marker-end="url(#tip)"/>
+  <path class="flow" d="M82 88V150" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 88V120H266V150" marker-end="url(#tip)"/>
+  <path class="flow" d="M552 179H348" marker-end="url(#tip)"/>
+  <text class="case" x="0" y="14">the app asks: run for 5 seconds</text>
+  <a href="errors.html" class="l-core"><rect x="0" y="30" width="164" height="58" rx="8"/><text class="name" x="82" y="56">Check the value</text><text class="sub" x="82" y="75">from 1 to 600</text></a>
+  <a href="#side-by-side" class="l-core"><rect x="184" y="30" width="164" height="58" rx="8"/><text class="name" x="266" y="56">Take the lock</text><text class="sub" x="266" y="75">one at a time</text></a>
+  <g class="l-sys"><rect x="368" y="30" width="164" height="58" rx="8"/><text class="name" x="450" y="56">Pump on</text><text class="sub" x="450" y="75">the module itself</text></g>
+  <a href="#time" class="l-core"><rect x="552" y="30" width="164" height="58" rx="8"/><text class="name" x="634" y="56">Set a timer</text><text class="sub" x="634" y="75">in 5 seconds</text></a>
+  <a href="#memory" class="l-core"><rect x="736" y="30" width="164" height="58" rx="8"/><text class="name" x="818" y="56">Save the total</text><text class="sub" x="818" y="75">survives a power cut</text></a>
+  <g class="l-sys"><rect x="552" y="150" width="164" height="58" rx="8"/><text class="name" x="634" y="176">Pump off</text><text class="sub" x="634" y="195">the module itself</text></g>
+  <a href="errors.html" class="l-core"><rect x="0" y="150" width="348" height="58" rx="8"/><text class="name" x="174" y="176">An error, if a step fails</text><text class="sub" x="174" y="195">to the one who asked, or to the log and the app</text></a>
+</svg>
+</figure>
+<p>Yellow is ready in core, violet is written by the author of the module: two lines that switch a pin. The whole source is <a href="#example">below</a>.</p>
+<h2 id="find">What do I need, what do I take</h2>
+<h3 id="time">Time</h3>
+<div class="table">
+<table>
+<thead><tr><th>I need</th><th>I take</th><th>What it takes care of</th></tr></thead>
+<tbody>
+<tr><td>Do something later or every so often</td><td><strong>Timer</strong></td><td>Runs beside everything else. One that is late does not run several times to catch up.</td></tr>
+<tr><td>Do it on time, whatever the others are doing</td><td><strong>Safety timer</strong></td><td>Has a <a class="term" href="words.html#task">task</a> of its own. The <a class="term" href="words.html#dead-man">dead-man</a> uses it.</td></tr>
+<tr><td>Wait for something, but not for ever</td><td><strong>Deadline</strong></td><td>Says how much time is left, and is right even after weeks of work.</td></tr>
+<tr><td>Know when something happened</td><td><strong>Clock</strong></td><td>Gives the date once the app has set it, and always the time since the start.</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="memory">Memory</h3>
+<div class="table">
+<table>
+<thead><tr><th>I need</th><th>I take</th><th>What it takes care of</th></tr></thead>
+<tbody>
+<tr><td>Keep a value through a power cut</td><td><strong>NVS store</strong></td><td>The old value stays until the new one is written whole.</td></tr>
+<tr><td>Keep a longer text, such as a board <a class="term" href="words.html#profile">profile</a></td><td><strong>File in the NVS store</strong></td><td>Is written in pieces. The app can check that all of it has arrived.</td></tr>
+<tr><td>A large block of memory</td><td><strong>Memory</strong></td><td>I say what it is for: fast, large, or for the hardware to read by itself. If there is none, I hear it at once.</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="side-by-side">Working side by side</h3>
+<p>Several tasks run at the same time. These tools keep them from getting in each other's way.</p>
+<div class="table">
+<table>
+<thead><tr><th>I need</th><th>I take</th><th>What it takes care of</th></tr></thead>
+<tbody>
+<tr><td>One at a time</td><td><strong><a class="term" href="words.html#lock">Lock</a> with a guard</strong></td><td>Lets go by itself, also when the function ends early with an error. Forgetting is not possible.</td></tr>
+<tr><td>Hand work over to another task</td><td><strong><a class="term" href="words.html#queue">Queue</a></strong></td><td>Is there before the firmware starts, in memory set aside when it is built. It cannot run out later.</td></tr>
+<tr><td>A task of my own</td><td><strong>Task</strong></td><td>The same. I only say how important it is and on which half of the chip it runs.</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="wrong">When something goes wrong</h3>
+<div class="table">
+<table>
+<thead><tr><th>I need</th><th>I take</th><th>What it takes care of</th></tr></thead>
+<tbody>
+<tr><td>Check a value</td><td><strong>Check</strong></td><td>One line. It ends the function with an error that says what was sent and what is allowed.</td></tr>
+<tr><td>Pass on the error of another function</td><td><strong>Try</strong></td><td>One line. The cause is kept, and I can add what I was doing. See <a href="errors.html">Errors</a>.</td></tr>
+<tr><td>Tell about an error nobody is waiting for</td><td><strong>Report</strong></td><td>It goes to the log, to the history and to every app.</td></tr>
+<tr><td>Count what was lost</td><td><strong>Counter</strong></td><td>Also where nothing else is allowed, such as in an <a class="term" href="words.html#interrupt">interrupt</a>. The app reads all of them with one command.</td></tr>
+<tr><td>See what my driver does while I write it</td><td><strong>Driver log</strong></td><td>A line of text, shown in the Console of the app.</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="talking">Talking to others</h3>
+<div class="table">
+<table>
+<thead><tr><th>I need</th><th>I take</th><th>What it takes care of</th></tr></thead>
+<tbody>
+<tr><td>Commands for my module</td><td><strong>Command table</strong></td><td>One line for each command. The length of the values is checked before my function is called. See <a href="router.html">Router</a>.</td></tr>
+<tr><td>Send something nobody asked for</td><td><strong><a class="term" href="words.html#port">Port</a></strong></td><td>I send out of it and do not have to know who listens. See <a href="data-matrix.html">Data matrix</a>.</td></tr>
+<tr><td>A new way to communicate</td><td><strong>Send queue and framing</strong></td><td>Urgent messages go first. Long ones are cut into pieces and joined again. Damaged ones are found. See <a href="provider-interface.html">Provider interface</a>.</td></tr>
+<tr><td>Check that data is not damaged</td><td><strong>Checksum</strong></td><td>Two usual kinds, worked out by the chip's own code.</td></tr>
+</tbody>
+</table>
+</div>
+<h2>A module adds itself</h2>
+<p>There is no list to add a new module, driver or counter to. Each one puts an entry into its own source, and the build gathers them into one table. Take the folder away and it is gone from the firmware, with nothing else to change. If two modules take the same number, the build or the start fails and says so.</p>
+<h2 id="reference">Reference</h2>
+
+<details class="ref" id="example">
+<summary>Example: the whole module with the pump</summary>
+<p>Switching the pin, <code>pump_pin</code>, is left out: it depends on the board. The test of this module is on the page <a href="testing.html#example">Testing</a>.</p>
+<pre><code>#include "board_timer.h"
+#include "nvs_store.h"
+#include "pump.h"
+#include "utils.h"
+
+static void pump_stop(void* ctx);
+
+static board_timer_t s_stop = BOARD_TIMER(pump_stop, NULL);  // calls pump_stop later
+U_MUTEX_DEFINE(pump_lock);                                   // ready before the firmware starts
+static nvs_store_ns_t s_store;                               // our place in the flash
+static uint32_t s_total;                                     // seconds asked for, ever
+
+err_h pump_init(void) {
+  ERR_TRY(nvs_store_open("nvs", "pump", &amp;s_store));
+  uint32_t len = sizeof(s_total);
+  err_h err = nvs_store_get(s_store, "total", &amp;s_total, &amp;len);
+  if (err_tag(err) == ERR_NVS_NOT_FOUND) {                   // the first start: nothing saved yet
+    err_free(err);
+    return NULL;
+  }
+  return err;
+}
+
+err_h pump_run(uint32_t seconds) {
+  ERR_CHECK_RANGE(seconds, 1, 600);                          // the error says what was sent and the limits
+  U_MUTEX_GUARD(pump_lock);                                  // let go by itself on every return
+  ERR_TRY(pump_pin(true));
+  board_timer_once(&amp;s_stop, seconds * 1000);
+  s_total += seconds;
+  return nvs_store_set(s_store, "total", &amp;s_total, sizeof(s_total));
+}
+
+static void pump_stop(void* ctx) {
+  (void)ctx;
+  U_MUTEX_GUARD(pump_lock);
+  err_report(pump_pin(false));                               // nobody to return it to: log and app
+}
+
+uint32_t pump_total(void) { return s_total; }</code></pre>
+</details>
+<details class="ref">
+<summary>Time in C</summary>
+<h3>Timers</h3>
+<!-- api core/timer/board_timer.h: board_timer_t BOARD_TIMER board_timer_init board_timer_init_safety board_timer_start board_timer_once board_timer_stop -->
+<section class="api" id="board_timer_t">
+<h4>board_timer_t</h4>
+<pre><code>struct board_timer_t {
+  struct board_timer_s* next;
+  board_timer_f fn;
+  void* ctx;
+  uint32_t period;
+  uint32_t due;
+  bool running;
+  bool safety;
+};</code></pre>
+<p>A timer: in its owner's struct, set up by <a href="#board_timer_init"><code>board_timer_init()</code></a>; its fields are the module's.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>next</code></td><td>The next timer in the running list (the board's own)</td></tr>
+<tr><td><code>fn</code></td><td>The callback</td></tr>
+<tr><td><code>ctx</code></td><td>Given to fn</td></tr>
+<tr><td><code>period</code></td><td>Ticks between runs; 0: once</td></tr>
+<tr><td><code>due</code></td><td>The tick when it runs next</td></tr>
+<tr><td><code>running</code></td><td>In the running list</td></tr>
+<tr><td><code>safety</code></td><td>A safety timer: runs in the safety timers' task</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="BOARD_TIMER">
+<h4>BOARD_TIMER</h4>
+<pre><code>BOARD_TIMER(fn_, ctx_)</code></pre>
+<p>A stopped timer as a static initializer, the same as <a href="#board_timer_init"><code>board_timer_init</code></a>: <code>static board_timer_t t = BOARD_TIMER(fn, NULL);</code>.</p>
+</section>
+<section class="api" id="board_timer_init">
+<h4>board_timer_init</h4>
+<pre><code>void board_timer_init(<a href="#board_timer_t">board_timer_t</a>* t, board_timer_f fn, void* ctx)</code></pre>
+<p>Sets up a stopped timer. Not on a running one.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>t</code></td><td>The timer</td></tr>
+<tr><td><code>fn</code></td><td>Its callback, in the timers' task</td></tr>
+<tr><td><code>ctx</code></td><td>Passed to fn; an ID when what it names can go away</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="board_timer_init_safety">
+<h4>board_timer_init_safety</h4>
+<pre><code>void board_timer_init_safety(<a href="#board_timer_t">board_timer_t</a>* t, board_timer_f fn, void* ctx)</code></pre>
+<p><a href="#board_timer_init"><code>board_timer_init</code></a> for a safety timer: its callback runs in the safety timers' task (<code>CONFIG_BOARD_TIMER_SAFETY_TASK_PRIO</code>), which no ordinary callback holds up. The callback calls no device, does no I/O and waits for nothing.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>t</code></td><td>The timer</td></tr>
+<tr><td><code>fn</code></td><td>Its callback</td></tr>
+<tr><td><code>ctx</code></td><td>Passed to fn</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="board_timer_start">
+<h4>board_timer_start</h4>
+<pre><code>void board_timer_start(<a href="#board_timer_t">board_timer_t</a>* t, uint32_t period_ms)</code></pre>
+<p>Runs the callback every <code>period_ms</code>, the first time <code>period_ms</code> from now. A running timer with the same period goes on as it was (its phase stays); with another period, or a once, it starts again from now.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>t</code></td><td>The timer</td></tr>
+<tr><td><code>period_ms</code></td><td>The period, 1 ms at least (0 counts as 1)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="board_timer_once">
+<h4>board_timer_once</h4>
+<pre><code>void board_timer_once(<a href="#board_timer_t">board_timer_t</a>* t, uint32_t after_ms)</code></pre>
+<p>Runs the callback once, <code>after_ms</code> from now (0: as soon as the task gets to it). A running timer starts again.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>t</code></td><td>The timer</td></tr>
+<tr><td><code>after_ms</code></td><td>When</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="board_timer_stop">
+<h4>board_timer_stop</h4>
+<pre><code>void board_timer_stop(<a href="#board_timer_t">board_timer_t</a>* t)</code></pre>
+<p>Stops the timer (a stopped one: nothing). No new call starts; one already started runs to its end. Also before the owner frees the struct the timer is in.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>t</code></td><td>The timer</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<h3>Deadlines</h3>
+<!-- api core/time/board_deadline.h: board_deadline_t board_deadline_arm board_deadline_cancel board_deadline_left board_deadline_due board_deadline_take -->
+<section class="api" id="board_deadline_t">
+<h4>board_deadline_t</h4>
+<pre><code>struct board_deadline_t {
+  TickType_t at;
+  bool armed;
+};</code></pre>
+<p>A moment on the tick count, or none.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>at</code></td><td>The tick it is due at</td></tr>
+<tr><td><code>armed</code></td><td>There is one</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="board_deadline_arm">
+<h4>board_deadline_arm</h4>
+<pre><code>void board_deadline_arm(<a href="#board_deadline_t">board_deadline_t</a>* d, uint32_t ms)</code></pre>
+<p>Sets the deadline <code>ms</code> from now, whatever it was before.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>d</code></td><td>The deadline</td></tr>
+<tr><td><code>ms</code></td><td>Milliseconds, rounded up to ticks; 0: due at once; over <code>BOARD_DEADLINE_MAX_TICKS</code> counts as that</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="board_deadline_cancel">
+<h4>board_deadline_cancel</h4>
+<pre><code>void board_deadline_cancel(<a href="#board_deadline_t">board_deadline_t</a>* d)</code></pre>
+<p>Drops the deadline: it is never due.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>d</code></td><td>The deadline</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="board_deadline_left">
+<h4>board_deadline_left</h4>
+<pre><code>TickType_t board_deadline_left(const <a href="#board_deadline_t">board_deadline_t</a>* d)</code></pre>
+<p>The ticks left, as a FreeRTOS wait takes them.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>d</code></td><td>The deadline</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>0 when it is due, <code>portMAX_DELAY</code> when it is not armed</p>
+</section>
+<section class="api" id="board_deadline_due">
+<h4>board_deadline_due</h4>
+<pre><code>bool board_deadline_due(const <a href="#board_deadline_t">board_deadline_t</a>* d)</code></pre>
+<p>Whether the deadline has come. It is so for <code>BOARD_DEADLINE_MAX_TICKS</code> only: one that may stay armed for longer is taken (<a href="#board_deadline_take"><code>board_deadline_take</code></a>).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>d</code></td><td>The deadline</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>true once due; false when it is not armed</p>
+</section>
+<section class="api" id="board_deadline_take">
+<h4>board_deadline_take</h4>
+<pre><code>bool board_deadline_take(<a href="#board_deadline_t">board_deadline_t</a>* d)</code></pre>
+<p>Takes a due deadline: it is dropped, so it is told once.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>d</code></td><td>The deadline</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>true when it was due</p>
+</section>
+<!-- /api -->
+<h3>Clock</h3>
+<!-- api core/time/board_time.h: board_time_now_ms board_time_is_set board_time_uptime_ms board_time_delay_ms board_time_delay_us -->
+<section class="api" id="board_time_now_ms">
+<h4>board_time_now_ms</h4>
+<pre><code>uint64_t board_time_now_ms(void)</code></pre>
+<p>The clock in ms.</p>
+<h5>Returns</h5>
+<p>UTC since 1970 once set; before that, the time since the start (not a date)</p>
+</section>
+<section class="api" id="board_time_is_set">
+<h4>board_time_is_set</h4>
+<pre><code>bool board_time_is_set(void)</code></pre>
+<p>Whether a client has set the clock.</p>
+<h5>Returns</h5>
+<p>true once set</p>
+</section>
+<section class="api" id="board_time_uptime_ms">
+<h4>board_time_uptime_ms</h4>
+<pre><code>uint64_t board_time_uptime_ms(void)</code></pre>
+<p>Time since the start in ms. Monotonic: setting the clock does not move it. Safe in an ISR.</p>
+<h5>Returns</h5>
+<p>Milliseconds since the start</p>
+</section>
+<section class="api" id="board_time_delay_ms">
+<h4>board_time_delay_ms</h4>
+<pre><code>void board_time_delay_ms(uint32_t ms)</code></pre>
+<p>Sleeps the calling task for at least <code>ms</code> milliseconds, yielding the CPU to other tasks meanwhile. A delay of 0 returns at once; any non-zero delay waits at least one tick (rounded up). Not for ISRs.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ms</code></td><td>Milliseconds</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="board_time_delay_us">
+<h4>board_time_delay_us</h4>
+<pre><code>void board_time_delay_us(uint32_t us)</code></pre>
+<p>Waits <code>us</code> microseconds by busy-waiting: for the few hundred us a chip needs after a command (a wake-up time), where a task delay is too coarse. Not for long waits: the CPU does nothing else meanwhile.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>us</code></td><td>Microseconds</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+<details class="ref">
+<summary>Memory in C</summary>
+<h3>Values</h3>
+<!-- api core/nvs_store/nvs_store.h: nvs_store_open nvs_store_get nvs_store_set nvs_store_erase -->
+<section class="api" id="nvs_store_open">
+<h4>nvs_store_open</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_open(const char* partition, const char* name, nvs_store_ns_t* ns)</code></pre>
+<p>Opens namespace <code>name</code> of <code>partition</code>, made ready by <code>nvs_store_init</code>. Boot, once per namespace: it stays open.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>partition</code></td><td>The partition's label</td></tr>
+<tr><td><code>name</code></td><td>The namespace</td></tr>
+<tr><td><code>ns</code></td><td>The namespace</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; the implementation's error</p>
+</section>
+<section class="api" id="nvs_store_get">
+<h4>nvs_store_get</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_get(nvs_store_ns_t ns, const char* key, void* buf, uint32_t* len)</code></pre>
+<p>Reads value <code>key</code>: its size into <code>len</code>, and with <code>buf</code> the value too.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ns</code></td><td>The namespace</td></tr>
+<tr><td><code>key</code></td><td>The key</td></tr>
+<tr><td><code>buf</code></td><td>The value, or NULL for its size only</td></tr>
+<tr><td><code>len</code></td><td>In: the room in <code>buf</code>; out: the value's size</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_NVS_NOT_FOUND</code>, the implementation's error (a value longer than <code>len</code>)</p>
+</section>
+<section class="api" id="nvs_store_set">
+<h4>nvs_store_set</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_set(nvs_store_ns_t ns, const char* key, const void* data, uint32_t len)</code></pre>
+<p>Writes value <code>key</code> and commits it: after the call it survives a power cut.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ns</code></td><td>The namespace</td></tr>
+<tr><td><code>key</code></td><td>The key</td></tr>
+<tr><td><code>data</code></td><td>The value</td></tr>
+<tr><td><code>len</code></td><td>Its size</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; the implementation's error</p>
+</section>
+<section class="api" id="nvs_store_erase">
+<h4>nvs_store_erase</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_erase(nvs_store_ns_t ns, const char* key)</code></pre>
+<p>Erases value <code>key</code>, or with <code>key</code> NULL every value of the namespace, and commits.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ns</code></td><td>The namespace</td></tr>
+<tr><td><code>key</code></td><td>The key, or NULL</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_NVS_NOT_FOUND</code> (a key that is not there), the implementation's error</p>
+</section>
+<!-- /api -->
+<h3>Files</h3>
+<!-- api core/nvs_store/nvs_store.h: nvs_store_json_open nvs_store_json_append nvs_store_json_get nvs_store_json_info nvs_store_json_erase -->
+<section class="api" id="nvs_store_json_open">
+<h4>nvs_store_json_open</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_open(nvs_store_json_t* file, const char* partition, const char* name)</code></pre>
+<p>Opens the file <code>name</code> (its namespace) in <code>partition</code>, made ready by <code>nvs_store_init</code>. Boot, one call per file.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>file</code></td><td>The file</td></tr>
+<tr><td><code>partition</code></td><td>The partition's label</td></tr>
+<tr><td><code>name</code></td><td>The file's namespace</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; the error of the open</p>
+</section>
+<section class="api" id="nvs_store_json_append">
+<h4>nvs_store_json_append</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_append(nvs_store_json_t* file, uint32_t offset, const uint8_t* data,
+                            uint32_t len)</code></pre>
+<p>Adds one chunk at the end. A power cut leaves the file as it was before the chunk or with it whole.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>file</code></td><td>The file</td></tr>
+<tr><td><code>offset</code></td><td>Must be the file's length: a chunk sent twice is refused</td></tr>
+<tr><td><code>data</code></td><td>The chunk</td></tr>
+<tr><td><code>len</code></td><td>Chunk size in bytes</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_BAD_OFFSET</code> (offset is not the file's length), <code>ERR_BAD_ARG</code> (no data, or len is 0), <code>ERR_FULL</code> (the file has every chunk it can have), the store's error</p>
+</section>
+<section class="api" id="nvs_store_json_get">
+<h4>nvs_store_json_get</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_get(nvs_store_json_t* file, uint16_t chunk, uint8_t* buf, uint32_t cap,
+                         uint32_t* len)</code></pre>
+<p>Reads chunk <code>chunk</code> into <code>buf</code>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>file</code></td><td>The file</td></tr>
+<tr><td><code>chunk</code></td><td>Chunk index, 0..chunks-1</td></tr>
+<tr><td><code>buf</code></td><td>Buffer for the chunk</td></tr>
+<tr><td><code>cap</code></td><td>Size of buf</td></tr>
+<tr><td><code>len</code></td><td>The chunk's bytes</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_NVS_NO_CHUNK</code>: past the last one</p>
+</section>
+<section class="api" id="nvs_store_json_info">
+<h4>nvs_store_json_info</h4>
+<pre><code>nvs_store_json_info_t nvs_store_json_info(nvs_store_json_t* file)</code></pre>
+<p>The file's length, CRC and chunks.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>file</code></td><td>The file</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>Length, CRC and chunks</p>
+</section>
+<section class="api" id="nvs_store_json_erase">
+<h4>nvs_store_json_erase</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_erase(nvs_store_json_t* file)</code></pre>
+<p>Empties the file.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>file</code></td><td>The file</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The error of the erase</p>
+</section>
+<!-- /api -->
+<h3>Blocks of memory</h3>
+<!-- api core/mem/board_mem.h: board_mem_alloc board_mem_calloc board_mem_free BOARD_MEM_INTERNAL BOARD_MEM_SPIRAM BOARD_MEM_DMA board_mem_largest_free -->
+<section class="api" id="board_mem_alloc">
+<h4>board_mem_alloc</h4>
+<pre><code>void* board_mem_alloc(uint32_t bytes, uint32_t caps)</code></pre>
+<p>Allocates a block.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>bytes</code></td><td>Size of the block</td></tr>
+<tr><td><code>caps</code></td><td><code>BOARD_MEM_*</code> OR-ed, what the block must be</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The block, or NULL when the board has no such memory (or none left)</p>
+</section>
+<section class="api" id="board_mem_calloc">
+<h4>board_mem_calloc</h4>
+<pre><code>void* board_mem_calloc(uint32_t bytes, uint32_t caps)</code></pre>
+<p>Allocates a zeroed block.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>bytes</code></td><td>Size of the block</td></tr>
+<tr><td><code>caps</code></td><td><code>BOARD_MEM_*</code> OR-ed, what the block must be</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The zeroed block, or NULL when the board has no such memory (or none left)</p>
+</section>
+<section class="api" id="board_mem_free">
+<h4>board_mem_free</h4>
+<pre><code>void board_mem_free(void* ptr)</code></pre>
+<p>Frees a block of <a href="#board_mem_alloc"><code>board_mem_alloc</code></a> / <a href="#board_mem_calloc"><code>board_mem_calloc</code></a>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ptr</code></td><td>The block; NULL does nothing</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="BOARD_MEM_INTERNAL">
+<h4>BOARD_MEM_INTERNAL</h4>
+<pre><code>#define BOARD_MEM_INTERNAL</code></pre>
+<p>What a block must be, OR-ed (<a href="#board_mem_alloc"><code>board_mem_alloc</code></a> caps). 0 is any memory, 8-byte aligned. The properties are independent: a block can be DMA-capable in PSRAM or in internal RAM. A board that cannot give the combination (INTERNAL and SPIRAM together, SPIRAM without PSRAM, DMA in PSRAM on classic ESP32) gives NULL, it never gives a block that is something else. In the chip's internal RAM</p>
+</section>
+<section class="api" id="BOARD_MEM_SPIRAM">
+<h4>BOARD_MEM_SPIRAM</h4>
+<pre><code>#define BOARD_MEM_SPIRAM</code></pre>
+<p>In the external PSRAM.</p>
+</section>
+<section class="api" id="BOARD_MEM_DMA">
+<h4>BOARD_MEM_DMA</h4>
+<pre><code>#define BOARD_MEM_DMA</code></pre>
+<p>DMA-capable: aligned (also its size) for the bus.</p>
+</section>
+<section class="api" id="board_mem_largest_free">
+<h4>board_mem_largest_free</h4>
+<pre><code>uint32_t board_mem_largest_free(uint32_t caps)</code></pre>
+<p>The largest contiguous block <a href="#board_mem_alloc"><code>board_mem_alloc</code></a> could give now.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>caps</code></td><td><code>BOARD_MEM_*</code> OR-ed, what the block must be</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>Bytes of the largest free block of such memory, 0 when the board has none</p>
+</section>
+<!-- /api -->
+</details>
+<details class="ref">
+<summary>Side by side in C</summary>
+<h3>Locks</h3>
+<!-- api core/utils/utils.h: U_MUTEX_DEFINE U_MUTEX_GUARD U_CRITICAL_GUARD -->
+<section class="api" id="U_MUTEX_DEFINE">
+<h4>U_MUTEX_DEFINE</h4>
+<pre><code>U_MUTEX_DEFINE(name)</code></pre>
+<p>Static mutex.</p>
+</section>
+<section class="api" id="U_MUTEX_GUARD">
+<h4>U_MUTEX_GUARD</h4>
+<pre><code>U_MUTEX_GUARD(mtx)</code></pre>
+<p>Acquires a mutex (<a href="#U_MUTEX_DEFINE"><code>U_MUTEX_DEFINE</code></a>) for the enclosing block and releases it on any exit.</p>
+<h5>Example</h5>
+<pre><code>U_MUTEX_GUARD(my_mutex);</code></pre>
+</section>
+<section class="api" id="U_CRITICAL_GUARD">
+<h4>U_CRITICAL_GUARD</h4>
+<pre><code>U_CRITICAL_GUARD(mux)</code></pre>
+<p>Enters a spinlock's critical section for the rest of the enclosing block and leaves it on any exit. Nothing after it in the block may call out: give a section that ends earlier a block of its own.</p>
+<h5>Example</h5>
+<pre><code>U_CRITICAL_GUARD(&amp;s_lock);</code></pre>
+</section>
+<!-- /api -->
+<h3>Queues and tasks</h3>
+<!-- api core/utils/utils.h: U_QUEUE_DEFINE U_RINGBUFFER_DEFINE U_TASK_DEFINE U_TASK_START MSEC -->
+<section class="api" id="U_QUEUE_DEFINE">
+<h4>U_QUEUE_DEFINE</h4>
+<pre><code>U_QUEUE_DEFINE(name, length, item_size)</code></pre>
+<p>Static queue of <code>length</code> items, <code>item_size</code> bytes each.</p>
+</section>
+<section class="api" id="U_RINGBUFFER_DEFINE">
+<h4>U_RINGBUFFER_DEFINE</h4>
+<pre><code>U_RINGBUFFER_DEFINE(name, buffer_size, type)</code></pre>
+<p>Static ESP-IDF ring buffer. <code>type</code> is <code>RINGBUF_TYPE_*</code>.</p>
+</section>
+<section class="api" id="U_TASK_DEFINE">
+<h4>U_TASK_DEFINE</h4>
+<pre><code>U_TASK_DEFINE(name, stack_words)</code></pre>
+<p>Task storage. The task is not started - use <a href="#U_TASK_START"><code>U_TASK_START</code></a>. On classic ESP32, static .dram0.bss is limited (~115 KB with BLE) while runtime DRAM heap has much more room (including reclaimed boot/BT-classic memory), so stacks are allocated dynamically via xTaskCreate on ESP32; ESP32-S3 and host builds keep static stacks. Declares a task's handle <code>name</code> with its static stack and TCB.</p>
+</section>
+<section class="api" id="U_TASK_START">
+<h4>U_TASK_START</h4>
+<pre><code>U_TASK_START(name, task_func, param, priority, core_id)</code></pre>
+<p>Starts a task defined with <a href="#U_TASK_DEFINE"><code>U_TASK_DEFINE</code></a> on core <code>core_id</code> (<code>U_CORE_*</code>).</p>
+</section>
+<section class="api" id="MSEC">
+<h4>MSEC</h4>
+<pre><code>MSEC(ms)</code></pre>
+<p>Compiler warns if the caller ignores the return value. Milliseconds to ticks, rounded UP - any non-zero time waits at least one tick (<code>pdMS_TO_TICKS</code> rounds down, so short timeouts could become 0).</p>
+</section>
+<!-- /api -->
+</details>
+<details class="ref">
+<summary>Counters and the driver log in C</summary>
+<h3>Counters</h3>
+<!-- api core/stats_counter/stats_counter.h: stats_counter_t stats_counter_add stats_counter_take STATS_COUNTER_REGISTER -->
+<section class="api" id="stats_counter_t">
+<h4>stats_counter_t</h4>
+<pre><code>struct stats_counter_t {
+  uint32_t count;
+  uint32_t taken;
+};</code></pre>
+<p>A count, and how much of it the module has taken.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>count</code></td><td>All that was counted since the start, wraps: atomics only</td></tr>
+<tr><td><code>taken</code></td><td>The count at the last take: the taker's own</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="stats_counter_add">
+<h4>stats_counter_add</h4>
+<pre><code>void stats_counter_add(<a href="#stats_counter_t">stats_counter_t</a>* c, uint32_t n)</code></pre>
+<p>Counts <code>n</code> more. From any task or ISR, of either core.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>c</code></td><td>The counter</td></tr>
+<tr><td><code>n</code></td><td>How many</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="stats_counter_take">
+<h4>stats_counter_take</h4>
+<pre><code>uint32_t stats_counter_take(<a href="#stats_counter_t">stats_counter_t</a>* c)</code></pre>
+<p>Takes what was counted since the last take: each one is told once. For one taker at a time.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>c</code></td><td>The counter</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>How many are new, 0 for none; right across the wrap of the count</p>
+</section>
+<section class="api" id="STATS_COUNTER_REGISTER">
+<h4>STATS_COUNTER_REGISTER</h4>
+<pre><code>STATS_COUNTER_REGISTER(name, module, n, counter)</code></pre>
+<p>Registers a counter of a module: the enumerator <code>name</code> (STATS_&lt;NAME&gt;) is its code, and an entry goes into the linker set <code>stats_counters</code> (<code>linker_set.h</code>), const, in flash; nothing runs before <code>app_main</code> and no list names it. In the module's source, in one line with the name a user sees: the descriptor generator reads it from there (tools/descriptors/<code>generate_enums</code>.py, the group <code>stats_counter</code>). Never renumber a counter.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>name</code></td><td>STATS_&lt;NAME&gt;</td></tr>
+<tr><td><code>module</code></td><td>The module's <code>MODULE_ID_</code>&lt;NAME&gt;</td></tr>
+<tr><td><code>n</code></td><td>The counter's number in the module, 1..0xFFFF, a literal</td></tr>
+<tr><td><code>counter</code></td><td>The <a href="#stats_counter_t"><code>stats_counter_t</code></a>, static: a variable, a field, an element</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Example</h5>
+<pre><code>STATS_COUNTER_REGISTER(STATS_REMOTE_LOST, MODULE_ID_REMOTE, 1, s_lost)  //@alias Lost frames</code></pre>
+</section>
+<!-- /api -->
+<h3>Driver log</h3>
+<!-- api core/board_log/board_log.h: board_log -->
+<section class="api" id="board_log">
+<h4>board_log</h4>
+<pre><code>void board_log(const char* format, ...)</code></pre>
+<p>Writes a line to the log, which the app shows in its Console. From a task, not from an ISR.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>format</code></td><td>As printf's</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Example</h5>
+<pre><code>board_log("raw 0x%04X, %d mV", raw, (int)mV);</code></pre>
+</section>
+<!-- /api -->
+</details>
+<details class="ref">
+<summary>Lines in C</summary>
+<h3>Send queue</h3>
+<!-- api core/link_txq/link_txq.h: link_txq_create link_txq_push link_txq_take link_txq_done link_txq_wake -->
+<section class="api" id="link_txq_create">
+<h4>link_txq_create</h4>
+<pre><code>link_txq_h link_txq_create(uint32_t bytes, uint32_t urgent_bytes)</code></pre>
+<p>Makes an empty queue on the heap: its lanes' bytes in PSRAM, the rest in internal RAM.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>bytes</code></td><td>Size of the normal lane, at least <code>LINK_TXQ_BYTES</code>(2, longest frame); rounded up to 4</td></tr>
+<tr><td><code>urgent_bytes</code></td><td>Size of the urgent lane, likewise; 0: none, an urgent frame goes in turn with the others</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The queue, or NULL when the heap has no room.</p>
+</section>
+<section class="api" id="link_txq_push">
+<h4>link_txq_push</h4>
+<pre><code>bool link_txq_push(link_txq_h q, const cmd_in_t* parts, uint32_t count, uint8_t flags,
+                   uint32_t wait_ms)</code></pre>
+<p>Queues one frame, copied from its parts, and wakes the writer.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>q</code></td><td>The queue</td></tr>
+<tr><td><code>parts</code></td><td>The frame's bytes, part after part; one byte at least in all</td></tr>
+<tr><td><code>count</code></td><td>The number of parts</td></tr>
+<tr><td><code>flags</code></td><td><code>CMD_SEND_URGENT</code>: the urgent lane. <code>CMD_SEND_SPARE</code>: refused at once when it would take its lane past half (two such pushes at the same time may pass it by one frame). <code>CMD_SEND_NOWAIT</code>: <code>wait_ms</code> is 0</td></tr>
+<tr><td><code>wait_ms</code></td><td>How long to wait for room</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>false: not queued (no room in time, refused as SPARE, or longer than <code>link_txq_max_len()</code>).</p>
+</section>
+<section class="api" id="link_txq_take">
+<h4>link_txq_take</h4>
+<pre><code>bool link_txq_take(link_txq_h q, link_txq_item_t* item, uint32_t wait_ms)</code></pre>
+<p>The writer's: takes the next frame, the urgent ones first. Give it back with <a href="#link_txq_done"><code>link_txq_done()</code></a>. The sleep may end early with nothing: after <a href="#link_txq_wake"><code>link_txq_wake()</code></a>, or for a push whose frame is taken already. The writer is a loop and calls again.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>q</code></td><td>The queue</td></tr>
+<tr><td><code>item</code></td><td>The frame; written only when one is taken</td></tr>
+<tr><td><code>wait_ms</code></td><td>How long to sleep when nothing is queued: 0 not at all, <code>LINK_TXQ_FOREVER</code> without an end</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>false: nothing queued.</p>
+</section>
+<section class="api" id="link_txq_done">
+<h4>link_txq_done</h4>
+<pre><code>void link_txq_done(link_txq_h q, const link_txq_item_t* item)</code></pre>
+<p>The writer's: gives a taken frame back, once; its room is free for the senders.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>q</code></td><td>The queue it was taken from</td></tr>
+<tr><td><code>item</code></td><td>The frame</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="link_txq_wake">
+<h4>link_txq_wake</h4>
+<pre><code>void link_txq_wake(link_txq_h q)</code></pre>
+<p>Ends the writer's sleep without a frame, or its next one when it is awake: for an owner that stops its writer.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>q</code></td><td>The queue</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<h3>Framing</h3>
+<!-- api core/link_frame/link_frame.h: link_frame_e link_frame_next link_frame_rx_init link_frame_rx link_frame_got_e -->
+<section class="api" id="link_frame_e">
+<h4>link_frame_e</h4>
+<pre><code>enum link_frame_e {
+  LINK_FRAME_NONE = 0,
+  LINK_FRAME_PACKET,
+  LINK_FRAME_STREAM,
+};</code></pre>
+<p>What a link keeps apart by itself, and so what the framing adds.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>LINK_FRAME_NONE</code></td><td></td></tr>
+<tr><td><code>LINK_FRAME_PACKET</code></td><td></td></tr>
+<tr><td><code>LINK_FRAME_STREAM</code></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="link_frame_next">
+<h4>link_frame_next</h4>
+<pre><code>uint32_t link_frame_next(link_frame_tx_t* tx, uint8_t* out, uint32_t room)</code></pre>
+<p>The next piece of a frame: a packet, or on a <code>LINK_FRAME_STREAM</code> link the whole frame at once.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>tx</code></td><td>The frame</td></tr>
+<tr><td><code>out</code></td><td>The piece, not the frame's own bytes</td></tr>
+<tr><td><code>room</code></td><td>Its room: the longest packet, header included, or <code>LINK_FRAME_LINE_BYTES</code>(the frame's length)</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The piece's bytes; 0 when the frame is all out, or when <code>room</code> has none for it.</p>
+</section>
+<section class="api" id="link_frame_rx_init">
+<h4>link_frame_rx_init</h4>
+<pre><code>void link_frame_rx_init(link_frame_rx_t* rx, <a href="#link_frame_e">link_frame_e</a> kind, uint8_t* buf, uint32_t cap)</code></pre>
+<p>Starts a way in, or starts it over: what was joined so far is dropped.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>rx</code></td><td>The way in</td></tr>
+<tr><td><code>kind</code></td><td><code>LINK_FRAME_PACKET</code> or <code>LINK_FRAME_STREAM</code></td></tr>
+<tr><td><code>buf</code></td><td>Its buffer, the owner's: <code>CMD_FRAME_MAX</code> bytes for packets, <code>LINK_FRAME_CODE_MAX</code> for a stream</td></tr>
+<tr><td><code>cap</code></td><td>The buffer's bytes</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="link_frame_rx">
+<h4>link_frame_rx</h4>
+<pre><code><a href="#link_frame_got_e">link_frame_got_e</a> link_frame_rx(link_frame_rx_t* rx, cmd_in_t* in)</code></pre>
+<p>Joins what came in, up to the end of the next frame. Call it again until it returns <code>LINK_FRAME_MORE</code>. On a stream the bytes that are no frame (text, noise, a frame cut short or hit by an error) are dropped without a word.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>rx</code></td><td>The way in</td></tr>
+<tr><td><code>in</code></td><td>What came: one packet, or any run of a stream's bytes. The bytes used are taken off its start</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>What it came to.</p>
+</section>
+<section class="api" id="link_frame_got_e">
+<h4>link_frame_got_e</h4>
+<pre><code>enum link_frame_got_e {
+  LINK_FRAME_MORE = 0,
+  LINK_FRAME_READY,
+  LINK_FRAME_LOST,
+  LINK_FRAME_TOO_LONG,
+};</code></pre>
+<p>What <a href="#link_frame_rx"><code>link_frame_rx()</code></a> came to.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>LINK_FRAME_MORE</code></td><td></td></tr>
+<tr><td><code>LINK_FRAME_READY</code></td><td></td></tr>
+<tr><td><code>LINK_FRAME_LOST</code></td><td></td></tr>
+<tr><td><code>LINK_FRAME_TOO_LONG</code></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<h3>Checksums</h3>
+<!-- api core/crc/crc.h: crc32_ieee crc16_ccitt -->
+<section class="api" id="crc32_ieee">
+<h4>crc32_ieee</h4>
+<pre><code>uint32_t crc32_ieee(uint32_t crc, const void* data, uint32_t len)</code></pre>
+<p>CRC-32 (zlib / IEEE, reflected 0xEDB88320) of <code>len</code> bytes, going on from <code>crc</code>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>crc</code></td><td>0 to start one, else the CRC of the bytes before.</td></tr>
+<tr><td><code>data</code></td><td>The bytes.</td></tr>
+<tr><td><code>len</code></td><td>How many.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The CRC of everything so far.</p>
+</section>
+<section class="api" id="crc16_ccitt">
+<h4>crc16_ccitt</h4>
+<pre><code>uint16_t crc16_ccitt(const void* data, uint32_t len)</code></pre>
+<p>CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, not reflected, no final xor) of <code>len</code> bytes.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>data</code></td><td>The bytes.</td></tr>
+<tr><td><code>len</code></td><td>How many.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The CRC.</p>
+</section>
+<!-- /api -->
+<h3>Random numbers</h3>
+<!-- api core/random/board_random.h: board_random_u32 -->
+<section class="api" id="board_random_u32">
+<h4>board_random_u32</h4>
+<pre><code>uint32_t board_random_u32(void)</code></pre>
+<p>Returns one 32-bit hardware random word.</p>
+<h5>Returns</h5>
+<p>32-bit random value</p>
+</section>
+<!-- /api -->
+</details>
+<details class="ref">
+<summary>Lists of entries in C</summary>
+<p>For an author of a module that others add something to, such as the device registry.</p>
+<!-- api core/utils/linker_set.h: LINKER_SET_DEFINE LINKER_SET_ITEM LINKER_SET_FOREACH -->
+<section class="api" id="LINKER_SET_DEFINE">
+<h4>LINKER_SET_DEFINE</h4>
+<pre><code>LINKER_SET_DEFINE(set, type)</code></pre>
+<p>Defines the set in its owner's source: declares the linker's <code>_&lt;set&gt;_start</code> and <code>_&lt;set&gt;_end</code> symbols.</p>
+</section>
+<section class="api" id="LINKER_SET_ITEM">
+<h4>LINKER_SET_ITEM</h4>
+<pre><code>LINKER_SET_ITEM(set)</code></pre>
+<p>Adds an entry to the set: a const object in the section <code>.&lt;set&gt;</code>, linked whole (<code>WHOLE_ARCHIVE</code>).</p>
+</section>
+<section class="api" id="LINKER_SET_FOREACH">
+<h4>LINKER_SET_FOREACH</h4>
+<pre><code>LINKER_SET_FOREACH(set, type, it)</code></pre>
+<p>Walks every entry of the set (in no given order); <code>it</code> is a <code>const type*</code>. Only in the source that holds <a href="#LINKER_SET_DEFINE"><code>LINKER_SET_DEFINE</code></a> of the set.</p>
+<h5>Example</h5>
+<pre><code>LINKER_SET_FOREACH(sys_device_types, sys_device_type_entry_t, it) { if (it-&gt;id == id) return it-&gt;type; }</code></pre>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

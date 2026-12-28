@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UART provider · runIT architecture</title>
+<meta name="description" content="The UART provider: a wire between two boards.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>UART provider</h1>
+<p>A <a class="term" href="words.html#i2c">UART</a> is a line with one wire for each direction. The UART provider makes it a way to <a href="boards.html">another board</a>. The wire is fast and needs no search or password, so a <a class="term" href="words.html#program">program</a> can wait for the other board's answer.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 130" role="group" aria-label="The structure of the UART provider">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M170 65H200" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M390 65H420" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M590 65H620" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M730 65H760" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a href="boards.html" class="outside"><rect x="0" y="36" width="170" height="58" rx="8"/><text class="name" x="85" y="62">Another board</text><text class="sub" x="85" y="81">two wires</text></a>
+  <a href="chip-devices.html#uart" class="l-devices"><rect x="200" y="36" width="190" height="58" rx="8"/><text class="name" x="295" y="62">UART device</text><text class="sub" x="295" y="81">the port of the chip</text></a>
+  <g class="l-providers"><rect x="420" y="36" width="170" height="58" rx="8"/><text class="name" x="505" y="62">UART provider</text><text class="sub" x="505" y="81">makes it a port</text></g>
+  <a href="data-matrix.html" class="l-core"><rect x="620" y="36" width="110" height="58" rx="8"/><text class="name" x="675" y="62">Matrix</text><text class="sub" x="675" y="81">links</text></a>
+  <a href="sessions.html" class="m-talks"><rect x="760" y="36" width="140" height="58" rx="8"/><text class="name" x="830" y="62">Session</text><text class="sub" x="830" y="81">with a board</text></a>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>The line is a device.</strong> The pins, the speed and the sending belong to the <a href="chip-devices.html#uart">UART device</a>. The provider only stands between it and the data matrix.</li>
+<li><strong>It appears by itself.</strong> Make a UART <a class="term" href="words.html#device">device</a> with the setting "framed", and its provider is there. Remove the device, and the provider goes too.</li>
+<li><strong>A raw UART is left alone.</strong> A line to a sensor or a modem belongs to the device that uses it. It becomes a provider only when somebody asks for it.</li>
+</ul>
+
+<p>What framed and raw mean is in <a href="contract-uart.html">UART contract</a>. A <a class="term" href="words.html#session">session</a> needs a framed line.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devices · runIT architecture</title>
+<meta name="description" content="The devices of runit-esp: what the board can use and how one device is built on another.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Devices</h1>
+<p>A <em>device</em> is anything the board can use: a pin, a <a class="term" href="words.html#bus">bus</a>, a chip, a servo. The code that knows one kind of part is its <em>driver</em>. One driver can make many devices: four servos are four devices with the same driver.</p>
+<p>Devices stand on each other. Here is how a servo, a motor and a display reach the chip. The pills are the common language between them.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 360" role="group" aria-label="How devices are built on each other">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M100 58V150" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58V150" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 58V300" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M100 208V300" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 208V300" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M200 29H275V329H350" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="l-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Servo</text><text class="sub" x="100" y="45">angle to pulse</text></g>
+  <g class="l-devices"><rect x="350" y="0" width="200" height="58" rx="8"/><text class="name" x="450" y="26">DC motor</text><text class="sub" x="450" y="45">speed, ramp, stall</text></g>
+  <g class="l-devices"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Display</text><text class="sub" x="800" y="45">shows a picture</text></g>
+  <g class="l-devices"><rect x="0" y="150" width="200" height="58" rx="8"/><text class="name" x="100" y="176">PWM expander</text><text class="sub" x="100" y="195">16 more pins</text></g>
+  <g class="l-devices"><rect x="350" y="150" width="200" height="58" rx="8"/><text class="name" x="450" y="176">Motor driver</text><text class="sub" x="450" y="195">switches the power</text></g>
+  <g class="l-devices"><rect x="0" y="300" width="200" height="58" rx="8"/><text class="name" x="100" y="326">I2C</text><text class="sub" x="100" y="345">of the chip</text></g>
+  <g class="l-devices"><rect x="350" y="300" width="200" height="58" rx="8"/><text class="name" x="450" y="326">Pins</text><text class="sub" x="450" y="345">of the chip</text></g>
+  <g class="l-devices"><rect x="700" y="300" width="200" height="58" rx="8"/><text class="name" x="800" y="326">SPI</text><text class="sub" x="800" y="345">of the chip</text></g>
+  <a href="#kinds" class="l-sys"><rect x="20" y="91" width="160" height="26" rx="13"/><text class="sub" x="100" y="108">pins</text></a>
+  <a href="#kinds" class="l-sys"><rect x="370" y="91" width="160" height="26" rx="13"/><text class="sub" x="450" y="108">H-bridge</text></a>
+  <a href="#kinds" class="l-sys"><rect x="20" y="241" width="160" height="26" rx="13"/><text class="sub" x="100" y="258">I2C bus</text></a>
+  <a href="#kinds" class="l-sys"><rect x="370" y="241" width="160" height="26" rx="13"/><text class="sub" x="450" y="258">pins</text></a>
+  <a href="#kinds" class="l-sys"><rect x="720" y="166" width="160" height="26" rx="13"/><text class="sub" x="800" y="183">SPI bus</text></a>
+  <a href="#kinds" class="l-sys"><rect x="235" y="166" width="80" height="26" rx="13"/><text class="sub" x="275" y="183">or: pins</text></a>
+</svg>
+</figure>
+
+<h2 id="kinds">Contracts</h2>
+<p>The servo asks for "a pin with <a class="term" href="words.html#pwm">PWM</a>" and does not know whether it belongs to the chip or to an expander on a cable. What all devices of one kind can do is a <a href="contracts.html">contract</a>. So you can move the servo, and nothing else changes.</p>
+<p>Besides that, a device can have commands of its own. Only a servo has "set target", because only a servo has an angle.</p>
+
+<h2 id="all">What there is</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 134" role="group" aria-label="The groups of devices">
+  <a href="chip-devices.html" class="l-devices"><rect x="0" y="0" width="290" height="58" rx="8"/><text class="name" x="145" y="26">Devices of the chip</text><text class="sub" x="145" y="45">pins, buses, LEDs</text></a>
+  <a href="external-chips.html" class="l-devices"><rect x="305" y="0" width="290" height="58" rx="8"/><text class="name" x="450" y="26">External chips</text><text class="sub" x="450" y="45">expanders, motor driver</text></a>
+  <a href="sensors.html" class="l-devices"><rect x="610" y="0" width="290" height="58" rx="8"/><text class="name" x="755" y="26">Sensors</text><text class="sub" x="755" y="45">climate, distance</text></a>
+  <a href="power-chips.html" class="l-devices"><rect x="0" y="76" width="290" height="58" rx="8"/><text class="name" x="145" y="102">Power chips</text><text class="sub" x="145" y="121">supply and measuring</text></a>
+  <a href="displays.html" class="l-devices"><rect x="305" y="76" width="290" height="58" rx="8"/><text class="name" x="450" y="102">Displays</text><text class="sub" x="450" y="121">colour, on SPI</text></a>
+  <a href="virtual-devices.html" class="l-devices"><rect x="610" y="76" width="290" height="58" rx="8"/><text class="name" x="755" y="102">Virtual devices</text><text class="sub" x="755" y="121">servo, DC motor</text></a>
+</svg>
+</figure>
+<p>A driver is part of the firmware or a <a class="term" href="words.html#package">package</a>, which a board gets only when it needs it. Both kinds are written in the same way, against the <a href="device-interface.html">Device interface</a>.</p>
+<!-- drivers -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Device</th><th>Its name in the app</th><th>Contracts</th><th>Its driver is in</th></tr></thead>
+<tbody>
+<tr><td><a href="chip-devices.html#pins">Pins</a></td><td>ESP32-S3 GPIO, ESP32 GPIO</td><td><a href="contract-io.html">IO pins</a></td><td>the firmware</td></tr>
+<tr><td><a href="chip-devices.html#i2c">I2C</a></td><td>ESP32-S3 I2C Bus, ESP32 I2C Bus</td><td><a href="contract-buses.html">I2C bus</a></td><td>the firmware</td></tr>
+<tr><td><a href="chip-devices.html#spi">SPI</a></td><td>ESP32-S3 SPI Bus, ESP32 SPI Bus</td><td><a href="contract-buses.html">SPI bus</a></td><td>the firmware</td></tr>
+<tr><td><a href="chip-devices.html#uart">UART</a></td><td>ESP32-S3 UART Port, ESP32 UART Port</td><td><a href="contract-uart.html">UART bus</a></td><td>the firmware</td></tr>
+<tr><td><a href="chip-devices.html#led">LED strip</a></td><td>LED strip</td><td></td><td>the firmware</td></tr>
+<tr><td><a href="external-chips.html#pwm">PWM expander</a></td><td>PCA9685 PWM expander</td><td><a href="contract-io.html">IO pins</a></td><td>the firmware</td></tr>
+<tr><td><a href="external-chips.html#io">I/O expander</a></td><td>TCA6424A GPIO expander</td><td><a href="contract-io.html">IO pins</a></td><td>the firmware</td></tr>
+<tr><td><a href="external-chips.html#motor-driver">Motor driver</a></td><td>DRV8962 motor driver</td><td><a href="contract-hbridge.html">H-bridge</a>, <a href="contract-power.html">Power monitor</a></td><td>the firmware</td></tr>
+<tr><td><a href="external-chips.html#voltage-meter">Voltage meter</a></td><td>ADS7128 ADC</td><td><a href="contract-io.html">IO pins</a></td><td>a package</td></tr>
+<tr><td><a href="external-chips.html#voltage-output">Voltage output</a></td><td>DAC53202 dual DAC</td><td><a href="contract-io.html">IO pins</a></td><td>a package</td></tr>
+<tr><td><a href="sensors.html#climate">Climate sensor</a></td><td>BME280 climate sensor</td><td><a href="contract-sensor.html">Sensor</a></td><td>a package</td></tr>
+<tr><td><a href="sensors.html#humidity">Humidity sensor</a></td><td>DHT22 temperature and humidity</td><td><a href="contract-sensor.html">Sensor</a></td><td>a package</td></tr>
+<tr><td><a href="sensors.html#thermometers">Thermometers</a></td><td>DS18B20 temperature sensors</td><td><a href="contract-sensor.html">Sensor</a></td><td>a package</td></tr>
+<tr><td><a href="sensors.html#distance">Distance sensor</a></td><td>HC-SR04 distance sensor</td><td><a href="contract-sensor.html">Sensor</a></td><td>a package</td></tr>
+<tr><td><a href="power-chips.html#usb-c">USB-C power chip</a></td><td>AP33772S USB-C PD sink</td><td><a href="contract-power.html">Regulator</a>, <a href="contract-power.html">USB-PD sink</a>, <a href="contract-power.html">Power monitor</a></td><td>a package</td></tr>
+<tr><td><a href="power-chips.html#regulator">Regulator</a></td><td>TPS55289 buck-boost regulator</td><td><a href="contract-power.html">Regulator</a></td><td>a package</td></tr>
+<tr><td><a href="power-chips.html#monitor">Power monitor</a></td><td>INA3221 power monitor</td><td><a href="contract-power.html">Power monitor</a></td><td>a package</td></tr>
+<tr><td><a href="power-chips.html#switch">Power switch</a></td><td>Power mux (ideal diodes)</td><td><a href="contract-power.html">Power mux</a></td><td>a package</td></tr>
+<tr><td><a href="displays.html#colour-display">Colour display</a></td><td>SPI colour display</td><td><a href="contract-display.html">Display</a></td><td>a package</td></tr>
+<tr><td><a href="virtual-devices.html#servo">Servo</a></td><td>Servo</td><td></td><td>the firmware</td></tr>
+<tr><td><a href="virtual-devices.html#dc-motor">DC motor</a></td><td>DC motor</td><td></td><td>the firmware</td></tr>
+<tr><td><a href="virtual-devices.html#test-device">Test device</a></td><td>Test device</td><td><a href="contract-io.html">IO pins</a>, <a href="contract-buses.html">I2C bus</a>, <a href="contract-event.html">Event notification</a>, <a href="contract-power.html">Power monitor</a>, <a href="contract-power.html">Regulator</a>, <a href="contract-power.html">USB-PD sink</a>, <a href="contract-power.html">Power mux</a>, <a href="contract-hbridge.html">H-bridge</a>, <a href="contract-uart.html">UART bus</a></td><td>the firmware</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /drivers -->
+
+<h2>Where devices come from</h2>
+<p>Only the pins of the chip are fixed in the firmware. All others are made by commands: those of the board come from its <a href="board-start.html">profile</a>, yours from the <a class="term" href="words.html#project">project</a>. So a changed pin or a new servo needs no new firmware.</p>
+<p>The <a href="device-registry.html">Device registry</a> makes them, knows who uses what and removes them.</p>
+
+</main>
+</body>
+</html>

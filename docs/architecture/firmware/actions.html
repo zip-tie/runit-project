@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actions · runIT architecture</title>
+<meta name="description" content="Actions: lists of commands stored on the board, how they are written, kept and run.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Actions</h1>
+<p>An <em>action</em> is a list of commands stored on the board under one ID. Running it does the same as sending the commands one after another. The settings of the board are actions too. Only its ID and name are stored apart, and the variables a program keeps. Follow one on the <a href="index.html#run-diagram">diagram</a>, under "An action".</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 230" role="group" aria-label="How an action is written and run">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M190 53H230" marker-end="url(#tip)"/>
+  <path class="flow" d="M420 53H460" marker-end="url(#tip)"/>
+  <path class="flow" d="M650 53H690" marker-end="url(#tip)"/>
+  <path class="flow" d="M795 82V154" marker-end="url(#tip)"/>
+  <path class="flow" d="M690 183H650" marker-end="url(#tip)"/>
+  <path class="flow" d="M460 183H420" marker-end="url(#tip)"/>
+  <text class="case" x="0" y="14">writing</text>
+  <g class="outside"><rect x="0" y="24" width="190" height="58" rx="8"/><text class="name" x="95" y="50">App</text><text class="sub" x="95" y="69">sends it in pieces</text></g>
+  <g class="m-keeps"><rect x="230" y="24" width="190" height="58" rx="8"/><text class="name" x="325" y="50">Draft</text><text class="sub" x="325" y="69">in memory only</text></g>
+  <g class="m-keeps"><rect x="460" y="24" width="190" height="58" rx="8"/><text class="name" x="555" y="50">Check</text><text class="sub" x="555" y="69">whole and undamaged?</text></g>
+  <g class="l-core"><rect x="690" y="24" width="210" height="58" rx="8"/><text class="name" x="795" y="50">NVS</text><text class="sub" x="795" y="69">stored in one write</text></g>
+  <text class="case" x="690" y="144">running</text>
+  <g class="m-keeps"><rect x="690" y="154" width="210" height="58" rx="8"/><text class="name" x="795" y="180">Action</text><text class="sub" x="795" y="199">one command after another</text></g>
+  <a href="router.html" class="l-core"><rect x="460" y="154" width="190" height="58" rx="8"/><text class="name" x="555" y="180">Router</text><text class="sub" x="555" y="199">runs each of them</text></a>
+  <a href="sys.html" class="l-sys"><rect x="230" y="154" width="190" height="58" rx="8"/><text class="name" x="325" y="180">Modules</text><text class="sub" x="325" y="199">Wi-Fi, devices, log</text></a>
+</svg>
+</figure>
+
+<h2>What is stored</h2>
+<div class="bytes"><span><code>id</code>kind and number</span><span><code>firmware</code>version</span><span><code>length</code>of the command</span><span><code>command</code>key, side, values</span><span><code>length</code>of the next</span><span><code>command</code>key, side, values</span></div>
+<p>Actions are kept in <a class="term" href="words.html#nvs">NVS</a>. The kind in the ID keeps groups apart:</p>
+<div class="table">
+<table>
+<thead><tr><th>Action</th><th>What is in it</th><th>Who runs it</th></tr></thead>
+<tbody>
+<tr><td>Board</td><td>creates the parts of the board, from its <a class="term" href="words.html#profile">profile</a></td><td>the board, at start</td></tr>
+<tr><td>Settings</td><td>Wi-Fi, MQTT, links to boards, log, power, screens</td><td>the board, at start</td></tr>
+<tr><td>Devices</td><td>create your <a class="term" href="words.html#device">devices</a> and set them up</td><td>the board, at start</td></tr>
+<tr><td>Project</td><td>runs the actions the <a class="term" href="words.html#project">project</a> is made of, in order</td><td>the board, at start</td></tr>
+<tr><td>Your own</td><td>anything, such as "Park": servo to 0°, motor off</td><td>the app, the <a class="term" href="words.html#program">program</a>, or a device as its reaction to an error</td></tr>
+</tbody>
+</table>
+</div>
+<p>Every board also has a few ready ones: resume, suspend or reset all devices, and restart.</p>
+
+<h2>Why settings are commands</h2>
+<ul>
+<li><strong>What works live also works after a restart.</strong> The stored setting is the very command that was tried, and it goes through the same checks.</li>
+<li><strong>No module needs code to save its settings.</strong> Whatever can be set by a command can be stored.</li>
+<li><strong>A known start.</strong> The board starts with nothing set up and then runs its actions. Remove one, and its setting is gone at the next start.</li>
+<li><strong>The app can read it back,</strong> also from a board it did not set up.</li>
+</ul>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>Written whole or not at all.</strong> The pieces are collected in memory and stored in one write. If the connection breaks before, the old action stays.</li>
+<li><strong>One writer at a time.</strong> A new one replaces an unfinished draft, so an app that has gone does not block the next.</li>
+<li><strong>Run only by the router's task.</strong> Others ask for a run and it waits in the <a class="term" href="words.html#queue">queue</a>. So the commands of an action never mix with those of the app.</li>
+<li><strong>Two ways to run.</strong> One stops at the first error: for your own actions. The other goes on and reports each error: for the start of the board, where one broken sensor should not keep the rest from starting.</li>
+<li><strong>An action can run another one,</strong> as the project does. The depth is limited, so one that runs itself comes to an end.</li>
+<li><strong>An old one is not run.</strong> Each has the version of the firmware it was written for. If the meaning of the commands has changed since, the app has to write it again.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_actions -->
+<p class="uses">From core: <a href="core.html#crc">Checksum</a>, <a href="core.html#nvs_store">NVS store</a>, <a href="core.html#router_queue">Command queue</a>. Other modules: <a href="device-registry.html">Device registry</a>, <a href="safe-state.html">Safe state</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands ACTIONS -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Run an action</td><td>write</td><td>Replays the command list of the given record ID (stops at the first error).</td></tr>
+<tr><td><code>03</code></td><td>Start writing a record</td><td>write</td><td>Opens a ready-made action record image of the given length in bytes for writing, owned by the sender; it replaces a record another write left open.</td></tr>
+<tr><td><code>04</code></td><td>Write a chunk</td><td>write</td><td>Writes a chunk of the record being written at the given offset.</td></tr>
+<tr><td><code>05</code></td><td>Commit the record</td><td>write</td><td>Checks the CRC-32 and stores the action record in Flash.</td></tr>
+<tr><td><code>07</code></td><td>Read the action's image</td><td>read</td><td>Sends back the stored image of the action from the given offset, as many bytes as fit in one answer (none at the end). Read from 0 up to INFO's size and check its CRC-32.</td></tr>
+<tr><td><code>08</code></td><td>Read the action's metadata</td><td>read</td><td>Returns the size, the number of stored frames and the CRC-32 of the given record.</td></tr>
+<tr><td><code>09</code></td><td>List of action records</td><td>read</td><td>Returns the IDs of the action records stored in Flash, starting from the given ID.</td></tr>
+<tr><td><code>0A</code></td><td>Remove an action record</td><td>write</td><td>Removes the given action record from Flash.</td></tr>
+<tr><td><code>06</code></td><td>Abort the record being written</td><td>write</td><td>Drops the caller's record being written and the data not stored yet; another peer's is left.</td></tr>
+<tr><td><code>02</code></td><td>Run every frame of an action</td><td>write</td><td>Replays every frame of the action record without stopping at an error (the first error is returned).</td></tr>
+<tr><td><code>0B</code></td><td>Remove all action records</td><td>write</td><td>Removes every stored record (settings, devices, the project and the user's actions). Refused while a record is being written.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_ACTION_NOT_FOUND</code></td><td>medium</td><td>{id} does not exist</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_ACTION_NO_DRAFT</code></td><td>medium</td><td>No record is being written</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_ACTION_TOO_BIG</code></td><td>medium</td><td>The action is {len} bytes; at most {max} fit</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_ACTION_INCOMPLETE</code></td><td>medium</td><td>The record is incomplete ({got} of {want} bytes)</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_ACTION_CRC</code></td><td>medium</td><td>The record is damaged (checksum {got}, expected {want})</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_ACTION_BAD_FRAME</code></td><td>medium</td><td>The action is broken at byte {offset}</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_ACTION_EMPTY</code></td><td>low</td><td>The record has no command</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_ACTION_DEPTH</code></td><td>medium</td><td>Actions run each other {depth} levels deep: too deep</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_ACTION_WRONG_TASK</code></td><td>high</td><td>An action was started from the wrong place</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_ACTION_STEP</code></td><td>context</td><td>In step {step} of {id}</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_ACTION_BAD_ID</code></td><td>high</td><td>Action ID 0 is not valid</td></tr>
+<tr><td><code>0C</code></td><td><code>ERR_ACTION_FIRMWARE</code></td><td>high</td><td>{id} was written for firmware version {got}; this firmware is version {want}, so it does not run</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Run</h3>
+<!-- api sys/sys_actions/sys_actions.h: sys_actions_run sys_actions_request -->
+<section class="api" id="sys_actions_run">
+<h4>sys_actions_run</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_run(uint32_t id, bool keep_going)</code></pre>
+<p>Runs a record now: every frame through <a href="router.html#router_route"><code>router_route</code></a>, in order. Answers are dropped. A failing frame is wrapped in <code>ERR_ACTION_STEP</code>. With <code>keep_going</code> false the run stops at the first failure; with true it runs every frame (the way to start a project: one failing device doesn't leave the rest unconfigured), reports each later failure (<a href="errors.html#err_report"><code>err_report</code></a>) and returns the first. Only on a router task (<code>ERR_ACTION_WRONG_TASK</code> otherwise); a RUN in a record nests up to <code>CONFIG_SYS_ACTIONS_MAX_DEPTH</code>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The record's ID</td></tr>
+<tr><td><code>keep_going</code></td><td>false: stop at the first failing frame; true: run every frame</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_ACTION_NOT_FOUND</code>, <code>ERR_ACTION_WRONG_TASK</code>, or the (first) failing frame wrapped in <code>ERR_ACTION_STEP</code></p>
+</section>
+<section class="api" id="sys_actions_request">
+<h4>sys_actions_request</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_request(uint32_t id, bool urgent)</code></pre>
+<p>Queues a RUN of <code>id</code> as the board's own command (<code>router_inject</code>), for callers that aren't a router task (events, the VM). Never blocks. NULL = queued, not done: the run's errors are reported by the router.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The record's ID</td></tr>
+<tr><td><code>urgent</code></td><td>Queue it as an urgent command</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The error of queueing the RUN</p>
+</section>
+<!-- /api -->
+<h3>Write</h3>
+<!-- api sys/sys_actions/sys_actions.h: sys_actions_record_begin sys_actions_record_write sys_actions_record_commit sys_actions_set sys_actions_remove -->
+<section class="api" id="sys_actions_record_begin">
+<h4>sys_actions_record_begin</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_record_begin(uint32_t id, uint16_t len)</code></pre>
+<p>Writes a whole image: begin, write in order, commit. Commit checks the length, the CRC and the framing, stores the image (replacing a record with that ID) and closes the draft, also on failure. One draft at a time, owned by the peer that began it (<code>router_origin</code>'s src): a BEGIN replaces any open draft, so one left by a link that ended never blocks; only the owner writes, commits or aborts it. The image is on the heap only while it is written.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The record's ID</td></tr>
+<tr><td><code>len</code></td><td>Image size in bytes</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_ACTION_TOO_BIG</code>, <code>ERR_NO_MEM</code></p>
+</section>
+<section class="api" id="sys_actions_record_write">
+<h4>sys_actions_record_write</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_record_write(uint16_t offset, const uint8_t* data, uint16_t len)</code></pre>
+<p>The next bytes of the caller's draft.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>offset</code></td><td>Must equal the bytes written so far</td></tr>
+<tr><td><code>data</code></td><td>The bytes</td></tr>
+<tr><td><code>len</code></td><td>Number of bytes</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_ACTION_NO_DRAFT</code> (none of the caller's: another BEGIN replaced it), <code>ERR_BAD_OFFSET</code></p>
+</section>
+<section class="api" id="sys_actions_record_commit">
+<h4>sys_actions_record_commit</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_record_commit(uint32_t crc32)</code></pre>
+<p>Checks the caller's draft (length, CRC, framing) and stores it; the draft is closed also on failure.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>crc32</code></td><td>CRC-32 of the whole image</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_ACTION_NO_DRAFT</code>, the error of the check or of the store</p>
+</section>
+<section class="api" id="sys_actions_set">
+<h4>sys_actions_set</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_set(uint32_t id, const uint8_t* image, uint16_t len)</code></pre>
+<p>Stores a whole image from the firmware (the onboard actions), replacing a record with that ID. The framing is checked like a commit's; nothing is written when the same image is already stored. Does not touch an open draft.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The record's ID</td></tr>
+<tr><td><code>image</code></td><td>Frames back to back, each [u16 len LE][keys + payload]</td></tr>
+<tr><td><code>len</code></td><td>Image size in bytes</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_ACTION_BAD_FRAME</code> for a damaged image, or the error of the store</p>
+</section>
+<section class="api" id="sys_actions_remove">
+<h4>sys_actions_remove</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_remove(uint32_t id)</code></pre>
+<p>Removes a stored record.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The record's ID</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_ACTION_NOT_FOUND</code>, or the error of the store</p>
+</section>
+<!-- /api -->
+<h3>Read</h3>
+<!-- api sys/sys_actions/sys_actions.h: sys_actions_list sys_actions_info sys_actions_read -->
+<section class="api" id="sys_actions_list">
+<h4>sys_actions_list</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_list(uint32_t start, uint32_t* ids, uint16_t cap, uint16_t* count,
+                       uint16_t* total)</code></pre>
+<p>The stored IDs from <code>start</code> up, ascending, at most <code>cap</code> of them.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>start</code></td><td>First ID to list</td></tr>
+<tr><td><code>ids</code></td><td>Buffer for the IDs</td></tr>
+<tr><td><code>cap</code></td><td>Size of ids</td></tr>
+<tr><td><code>count</code></td><td>Set to the number written</td></tr>
+<tr><td><code>total</code></td><td>Number of stored records (all IDs); may be NULL</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The error of the read</p>
+</section>
+<section class="api" id="sys_actions_info">
+<h4>sys_actions_info</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_info(uint32_t id, sys_actions_info_t* out)</code></pre>
+<p>Reads size, frame count and CRC of a stored record.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The record's ID</td></tr>
+<tr><td><code>out</code></td><td>Size, frame count, CRC-32</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_ACTION_NOT_FOUND</code>, or the error of the read</p>
+</section>
+<section class="api" id="sys_actions_read">
+<h4>sys_actions_read</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_read(uint32_t id, uint16_t offset, uint8_t* buf, uint32_t cap, uint32_t* len)</code></pre>
+<p>Copies the stored image from byte <code>offset</code> into <code>buf</code>: as many bytes as are left, at most <code>cap</code> (<code>*len</code>; 0 at the end). The mirror of an upload's writes; the image is what INFO's CRC covers.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The record's ID</td></tr>
+<tr><td><code>offset</code></td><td>Byte to start from</td></tr>
+<tr><td><code>buf</code></td><td>Buffer for the bytes</td></tr>
+<tr><td><code>cap</code></td><td>Size of buf</td></tr>
+<tr><td><code>len</code></td><td>Number of bytes written</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_ACTION_NOT_FOUND</code>, <code>ERR_BAD_OFFSET</code> for an offset past the image</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

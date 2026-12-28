@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Providers · runIT architecture</title>
+<meta name="description" content="How providers behave: the ways bytes enter and leave a board.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+</head>
+<body>
+<main>
+<h1>Providers</h1>
+<p>A provider is one way for bytes to enter and leave the board. Every provider has the same interface, so the rest of the
+firmware does not know whether a command came over a wire or by radio. How that interface looks in C is in
+<a href="provider-interface.html">Provider interface</a>.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 900 240" role="group" aria-label="The providers between the outside and the data matrix">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M102.5 58V90" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M333.5 58V90" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M564.5 58V90" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M796.5 58V90" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M102.5 148V180" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M333.5 148V180" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M564.5 148V180" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M796.5 148V180" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="0" width="205" height="58" rx="8"/><text class="name" x="102.5" y="26">Computer</text><text class="sub" x="102.5" y="45">a cable</text></g>
+  <g class="outside"><rect x="231" y="0" width="205" height="58" rx="8"/><text class="name" x="333.5" y="26">Another board</text><text class="sub" x="333.5" y="45">a wire</text></g>
+  <g class="outside"><rect x="462" y="0" width="205" height="58" rx="8"/><text class="name" x="564.5" y="26">App, another board</text><text class="sub" x="564.5" y="45">radio</text></g>
+  <g class="outside"><rect x="693" y="0" width="207" height="58" rx="8"/><text class="name" x="796.5" y="26">Broker</text><text class="sub" x="796.5" y="45">a network</text></g>
+  <a href="provider-console.html" class="l-providers"><rect x="0" y="90" width="205" height="58" rx="8"/><text class="name" x="102.5" y="116">Console</text><text class="sub" x="102.5" y="135">USB and UART0</text></a>
+  <a href="provider-uart.html" class="l-providers"><rect x="231" y="90" width="205" height="58" rx="8"/><text class="name" x="333.5" y="116">UART</text><text class="sub" x="333.5" y="135">a wire to a board</text></a>
+  <a href="provider-bluetooth.html" class="l-providers"><rect x="462" y="90" width="205" height="58" rx="8"/><text class="name" x="564.5" y="116">Bluetooth</text><text class="sub" x="564.5" y="135">one of its channels</text></a>
+  <a href="provider-mqtt.html" class="l-providers"><rect x="693" y="90" width="207" height="58" rx="8"/><text class="name" x="796.5" y="116">MQTT</text><text class="sub" x="796.5" y="135">a pair of topics</text></a>
+  <a href="data-matrix.html" class="l-core"><rect x="0" y="180" width="900" height="50" rx="8"/><text class="name" x="450" y="202">Data matrix</text><text class="sub" x="450" y="221">from here on nobody knows which way a message came</text></a>
+</svg>
+</figure>
+
+<h2>The ways there are</h2>
+<div class="table">
+<table>
+<thead><tr><th>Provider</th><th>Good for</th><th>Works while</th></tr></thead>
+<tbody>
+<tr><td><a href="provider-console.html">Console</a></td><td>the first contact, repairs, a computer next to the board</td><td>always</td></tr>
+<tr><td><a href="provider-uart.html">UART</a></td><td>two boards side by side that work closely together</td><td>the <a class="term" href="words.html#i2c">UART</a> <a class="term" href="words.html#device">device</a> exists</td></tr>
+<tr><td><a href="provider-bluetooth.html">Bluetooth</a></td><td>a phone or a computer in the room, a board without a wire</td><td>the other side is connected</td></tr>
+<tr><td><a href="provider-mqtt.html">MQTT</a></td><td>reaching a board from another place</td><td>the <a class="term" href="words.html#broker">broker</a> is connected</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>How every provider behaves</h2>
+<ul>
+<li>It carries bytes and does not know what they mean.</li>
+<li>It is one <a class="term" href="words.html#port">port</a> of the <a href="data-matrix.html">data matrix</a>. It has no other way for data.</li>
+<li>It is <strong>framed</strong> when it delivers whole <a class="term" href="words.html#frame">frames</a>, which a <a class="term" href="words.html#session">session</a> needs, or <strong>raw</strong> when it carries plain bytes, such as logs on an MQTT <a class="term" href="words.html#topic">topic</a>.</li>
+<li>It says when its line goes up or down. That is an <a class="term" href="words.html#event">event</a>, not data.</li>
+<li>What the line does not take is lost. A provider waits for room for a limited time, or not at all when the sender says so.</li>
+</ul>
+
+</main>
+</body>
+</html>

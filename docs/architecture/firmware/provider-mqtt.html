@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MQTT provider · runIT architecture</title>
+<meta name="description" content="The MQTT providers: topics instead of a cable.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>MQTT provider</h1>
+<p>Over MQTT there is no line between the app and the board. Both are connected to a <em>broker</em>, a server that passes messages on by their <em>topic</em>. An MQTT provider is a pair of topics: one the board listens on and one it sends on.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="The MQTT providers of a board">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M150 154H180V29H210" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M180 154V114H210"/>
+  <path class="flow" d="M180 154V199H210"/>
+  <path class="flow" d="M180 154V284H210" marker-end="url(#tip)"/>
+  <path class="flow" d="M440 29H640" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M640 114H440" marker-end="url(#tip)"/>
+  <path class="flow" d="M640 199H440" marker-end="url(#tip)"/>
+  <path class="flow" d="M440 284H640" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="125" width="150" height="58" rx="8"/><text class="name" x="75" y="151">Broker</text><text class="sub" x="75" y="170">on the network</text></g>
+  <g class="l-providers"><rect x="210" y="0" width="230" height="58" rx="8"/><text class="name" x="325" y="26">For the session</text><text class="sub" x="325" y="45">commands, events, errors</text></g>
+  <g class="l-providers"><rect x="210" y="85" width="230" height="58" rx="8"/><text class="name" x="325" y="111">Logs</text><text class="sub" x="325" y="130">lines of text, out only</text></g>
+  <g class="l-providers"><rect x="210" y="170" width="230" height="58" rx="8"/><text class="name" x="325" y="196">Live values</text><text class="sub" x="325" y="215">watched values, out only</text></g>
+  <g class="l-providers"><rect x="210" y="255" width="230" height="58" rx="8"/><text class="name" x="325" y="281">Bridge</text><text class="sub" x="325" y="300">from board to board</text></g>
+  <a href="sessions.html" class="m-talks"><rect x="640" y="0" width="260" height="58" rx="8"/><text class="name" x="770" y="26">Session</text><text class="sub" x="770" y="45">sorts what comes</text></a>
+  <a href="log.html" class="m-says"><rect x="640" y="85" width="260" height="58" rx="8"/><text class="name" x="770" y="111">Log</text><text class="sub" x="770" y="130">without a session</text></a>
+  <a href="watches.html" class="m-says"><rect x="640" y="170" width="260" height="58" rx="8"/><text class="name" x="770" y="196">Watches</text><text class="sub" x="770" y="215">without a session</text></a>
+  <a href="data-matrix.html" class="outside"><rect x="640" y="255" width="260" height="58" rx="8"/><text class="name" x="770" y="281">What it is linked with</text><text class="sub" x="770" y="300">nothing at first</text></a>
+  <text class="case" x="540" y="20" text-anchor="middle">data matrix</text>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>All share one connection.</strong> The <a class="term" href="words.html#module">module</a> <a href="mqtt.html">MQTT</a> keeps it up. A provider only says which topics are its own.</li>
+<li><strong>Every board has its own topics.</strong> The address of the board is in their names, so many boards can use one broker.</li>
+<li><strong>Its own messages do not come back.</strong> If it listens and sends on one topic, the broker returns what the board has sent. The provider leaves that out.</li>
+</ul>
+
+<h2>Your own channels</h2>
+<p>A <a class="term" href="words.html#project">project</a> can add providers with topics of its own. A <a class="term" href="words.html#program">program</a> uses them with the blocks "MQTT send" and "MQTT receive", for example to join a smart home. The topics can be changed while the board runs.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screens · runIT architecture</title>
+<meta name="description" content="Screens: how a display shows what the app designed and the program changes.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Screens</h1>
+<p>A board with a display can show screens made in the app: texts, bars, gauges, lamps, charts. The board draws them itself, so they work without the app.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 290" role="group" aria-label="From a command to the picture">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M200 29H225V74H250" marker-end="url(#tip)"/>
+  <path class="flow" d="M200 119H225V74"/>
+  <path class="flow" d="M430 74H470" marker-end="url(#tip)"/>
+  <path class="flow" d="M650 74H690" marker-end="url(#tip)"/>
+  <path class="flow" d="M795 103V200" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M690 229H650" marker-end="url(#tip)"/>
+  <path class="flow" d="M470 229H430" marker-end="url(#tip)"/>
+  <path class="flow" d="M250 229H200" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">App</text><text class="sub" x="100" y="45">builds the screens</text></g>
+  <a href="vm.html" class="l-vm"><rect x="0" y="90" width="200" height="58" rx="8"/><text class="name" x="100" y="116">Program</text><text class="sub" x="100" y="135">changes the values</text></a>
+  <a href="router.html" class="l-core"><rect x="250" y="45" width="180" height="58" rx="8"/><text class="name" x="340" y="71">Router</text><text class="sub" x="340" y="90">commands for screens</text></a>
+  <g class="m-has"><rect x="470" y="45" width="180" height="58" rx="8"/><text class="name" x="560" y="71">Queue</text><text class="sub" x="560" y="90">in order</text></g>
+  <g class="m-has"><rect x="690" y="45" width="210" height="58" rx="8"/><text class="name" x="795" y="71">Drawing task</text><text class="sub" x="795" y="90">changes, then draws</text></g>
+  <g class="m-has"><rect x="690" y="200" width="210" height="58" rx="8"/><text class="name" x="795" y="226">Graphics engine</text><text class="sub" x="795" y="245">LVGL</text></g>
+  <g class="m-has"><rect x="470" y="200" width="180" height="58" rx="8"/><text class="name" x="560" y="226">Draw buffer</text><text class="sub" x="560" y="245">a part of the picture</text></g>
+  <a href="devices.html" class="l-devices"><rect x="250" y="200" width="180" height="58" rx="8"/><text class="name" x="340" y="226">Display</text><text class="sub" x="340" y="245">a device like others</text></a>
+  <g class="outside"><rect x="0" y="200" width="200" height="58" rx="8"/><text class="name" x="100" y="226">Panel</text><text class="sub" x="100" y="245">what you see</text></g>
+</svg>
+</figure>
+
+<h2>Two modules</h2>
+<ul>
+<li><strong>Screens</strong> know what is on them: which text, which bar, where and in what colour. They are a tree: a screen, in it containers, in them widgets.</li>
+<li><strong>Drawing</strong> puts them on the display. It has its own <a class="term" href="words.html#task">task</a>, memory and buffers. The engine behind it is <a class="term" href="words.html#lvgl">LVGL</a>, reached through one interface, so it can be exchanged or replaced in tests.</li>
+</ul>
+
+<h2>Why there is a queue</h2>
+<p>Drawing one picture takes longer than most commands. If a command waited for it, every other <a class="term" href="words.html#module">module</a> would wait too. So changes are collected and made between two pictures, in the order they came.</p>
+
+<h2>States of drawing</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 150" role="group" aria-label="The states of drawing">
+  <path class="flow" d="M200 52H340" marker-end="url(#tip)"/>
+  <path class="flow" d="M340 78H200" marker-end="url(#tip)"/>
+  <path class="flow" d="M540 52H690" marker-end="url(#tip)"/>
+  <path class="flow" d="M690 78H540" marker-end="url(#tip)"/>
+  <path class="flow" d="M795 94V122H100V94" marker-end="url(#tip)"/>
+  <g class="m-has"><rect x="0" y="36" width="200" height="58" rx="8"/><text class="name" x="100" y="62">Empty</text><text class="sub" x="100" y="81">no display, no memory</text></g>
+  <g class="m-has"><rect x="340" y="36" width="200" height="58" rx="8"/><text class="name" x="440" y="62">Stopped</text><text class="sub" x="440" y="81">ready, does not draw</text></g>
+  <g class="m-has"><rect x="690" y="36" width="210" height="58" rx="8"/><text class="name" x="795" y="62">Running</text><text class="sub" x="795" y="81">draws what changes</text></g>
+  <text class="case" x="270" y="44" text-anchor="middle">install</text>
+  <text class="case" x="270" y="98" text-anchor="middle">reset</text>
+  <text class="case" x="615" y="44" text-anchor="middle">start</text>
+  <text class="case" x="615" y="98" text-anchor="middle">stop</text>
+  <text class="case" x="440" y="142" text-anchor="middle">reset</text>
+</svg>
+</figure>
+<p>When the display is <a class="term" href="words.html#suspend">suspended</a>, drawing pauses and goes on after it is resumed.</p>
+
+<h2>Good to know</h2>
+<ul>
+<li>One display at a time.</li>
+<li>All screens share one block of memory. How many fit depends on what is on them. A new widget is refused when there is no room, and what is there stays.</li>
+<li>The screens are stored as an <a href="actions.html">action</a> and made again at every start.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_screen sys_render -->
+<p class="uses">From core: <a href="core.html#mem">Memory</a>, <a href="core.html#router_queue">Command queue</a>, <a href="core.html#time">Clock</a>. Other modules: <a href="device-registry.html">Device registry</a>, <a href="events.html">Events</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<p>For what is on the screens.</p>
+<!-- commands SCREEN -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>02</code></td><td>Add screen or widget</td><td>write</td><td>Make a screen (type SCREEN, parent 0) or a widget of a type inside a screen or a widget that exists, under a free ID.</td></tr>
+<tr><td><code>03</code></td><td>Remove</td><td>write</td><td>Remove a screen or a widget and every object inside it; their IDs are free again.</td></tr>
+<tr><td><code>04</code></td><td>Set property</td><td>write</td><td>Set a property of a screen or a widget: x, y, width and height (every widget), text (a label), value (a bar, an arc, a LED's brightness, a chart's next point), range (a bar, an arc, a chart), a chart's points, colours of the text, the background, a border and the indicator (a bar's or an arc's filled part, a LED's light, a chart's line), the text's font (a text's colour and font are inherited inside). The value is the rest of the frame, packed, little-endian; empty (0 bytes) resets width, height, colours or font back to the engine's default.</td></tr>
+<tr><td><code>05</code></td><td>Show screen</td><td>write</td><td>Show a screen on the display.</td></tr>
+<tr><td><code>06</code></td><td>Screen shown</td><td>read</td><td>The screen on the display: the last one shown while it exists, else 0 (none shown yet, or the one shown removed). The app watches it on change to draw what the display shows.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_SCREEN_ID_OUT_OF_RANGE</code></td><td>medium</td><td>Screen object {id} is outside 1..{max}</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_SCREEN_ID_TAKEN</code></td><td>medium</td><td>Screen object {id} already exists</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_SCREEN_NO_OBJECT</code></td><td>medium</td><td>Screen object {id} does not exist</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_SCREEN_TYPE_UNKNOWN</code></td><td>medium</td><td>Screen object {id}: the screen has no widget {type}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_SCREEN_PARENT</code></td><td>medium</td><td>Screen object {id} can't go in {parent}</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_SCREEN_CREATE_FAILED</code></td><td>high</td><td>No memory for screen object {id}</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_SCREEN_PROP_UNKNOWN</code></td><td>medium</td><td>Screen object {id} has no {prop}</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_SCREEN_PROP_LEN</code></td><td>medium</td><td>Screen object {id}: {prop} got {len} bytes, it takes {need}</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_SCREEN_NOT_A_SCREEN</code></td><td>medium</td><td>Screen object {id} is a widget, not a screen</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_SCREEN_PROP_VALUE</code></td><td>medium</td><td>Screen object {id}: {prop} got {value}, at most {max}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+
+<h3>Commands for drawing</h3>
+<!-- commands RENDER -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Install</td><td>read, write</td><td>Read or install the LVGL render adapter on a DISPLAY device with a memory pool and refresh rate.</td></tr>
+<tr><td><code>02</code></td><td>Reset</td><td>write</td><td>Stop LVGL, free the pool and draw buffers, and detach from the display.</td></tr>
+<tr><td><code>03</code></td><td>Rotation</td><td>read, write</td><td>Read or change the display orientation (turns both the panel and LVGL layout).</td></tr>
+<tr><td><code>04</code></td><td>Start</td><td>write</td><td>Start LVGL rendering and invalidate the full screen.</td></tr>
+<tr><td><code>05</code></td><td>Stop</td><td>write</td><td>Pause LVGL rendering after the active flush; widgets stay in memory.</td></tr>
+<tr><td><code>06</code></td><td>Test screen</td><td>write</td><td>Draw the built-in diagnostic LVGL test screen (RGB swatches, border, animated bar and live counter).</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>350001</code></td><td>Render reset</td><td>Published inline right before the render adapter releases its display and pool.</td></tr>
+<tr><td><code>350002</code></td><td>Render state changed</td><td>Published when the render adapter changes between Empty, Running, Stopped and Paused.</td></tr>
+<tr><td><code>350003</code></td><td>Rotation changed</td><td>Published when the render adapter completes a display rotation change.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_RENDER_ALREADY_INSTALLED</code></td><td>medium</td><td>The screen is already set up</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_RENDER_NOT_INSTALLED</code></td><td>medium</td><td>The screen is not set up</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_RENDER_PIXEL_FORMAT_UNSUPPORTED</code></td><td>high</td><td>{id}: the screen cannot draw in {format}</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_RENDER_ROW_EXCEEDS_FLUSH_MAX</code></td><td>high</td><td>{id} takes at most {flush_max} bytes at once, less than one row ({row})</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_RENDER_ALLOC_FAILED</code></td><td>high</td><td>No memory for the screen: {bytes} bytes needed, the largest free block has {free}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_RENDER_HEAP_BYTES_OUT_OF_RANGE</code></td><td>medium</td><td>A screen memory of {heap_bytes} bytes is outside {min}..{max}</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_RENDER_POOL_BELOW_RESERVE</code></td><td>medium</td><td>{need} more bytes would leave the screen less than its reserve of {reserve} ({free} free)</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_RENDER_REFRESH_HZ_OUT_OF_RANGE</code></td><td>medium</td><td>A refresh of {refresh_hz} Hz is outside {min}..{max}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Screens and widgets</h3>
+<!-- api sys/display/sys_screen/sys_screen.h: sys_screen_add sys_screen_set sys_screen_remove sys_screen_show sys_screen_shown -->
+<section class="api" id="sys_screen_add">
+<h4>sys_screen_add</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_add(uint8_t id, uint8_t type, uint8_t parent)</code></pre>
+<p>Makes object <code>id</code> of <code>type</code> and puts it in the table: an empty screen (<code>SYS_SCREEN_TYPE_SCREEN</code>, no parent) or a widget inside <code>parent</code> (a screen or a widget).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>1 .. <code>CONFIG_SYS_SCREEN_OBJECTS_MAX</code>, free</td></tr>
+<tr><td><code>type</code></td><td><a href="#sys_screen_type_e"><code>sys_screen_type_e</code></a></td></tr>
+<tr><td><code>parent</code></td><td>A widget's: the ID of an object that exists; a screen's: <code>SYS_SCREEN_ID_NONE</code></td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_SCREEN_ID_OUT_OF_RANGE</code>{id, max}, <code>ERR_SCREEN_TYPE_UNKNOWN</code>{id, type}, <code>ERR_SCREEN_PARENT</code>{id, parent}, <code>ERR_SCREEN_ID_TAKEN</code>{id}, the errors of <code>sys_render_pool_check</code> (<code>ERR_RENDER_NOT_INSTALLED</code>, <code>ERR_RENDER_POOL_BELOW_RESERVE</code>), <code>ERR_SCREEN_CREATE_FAILED</code>{id}, or NULL</p>
+</section>
+<section class="api" id="sys_screen_set">
+<h4>sys_screen_set</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_set(uint8_t id, uint8_t prop, const void* data, uint32_t len)</code></pre>
+<p>Sets property <code>prop</code> of object <code>id</code> (a screen or a widget) to <code>data</code> (the property's value, <a href="#sys_screen_prop_e"><code>sys_screen_prop_e</code></a>). Through the router: the app's layout, look and fixed texts, the program's values (<code>vm_screen_adapter</code>).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>A screen or a widget that exists</td></tr>
+<tr><td><code>prop</code></td><td><a href="#sys_screen_prop_e"><code>sys_screen_prop_e</code></a>, one of the object's type</td></tr>
+<tr><td><code>data</code></td><td>The value: packed, little-endian</td></tr>
+<tr><td><code>len</code></td><td>Its bytes: the property's size (0 resets size, colours or font), a text's up to <code>CONFIG_SYS_SCREEN_TEXT_MAX</code></td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_SCREEN_ID_OUT_OF_RANGE</code>{id, max}, <code>ERR_SCREEN_NO_OBJECT</code>{id}, <code>ERR_SCREEN_PROP_UNKNOWN</code>{id, type, prop}, <code>ERR_SCREEN_PROP_LEN</code>{id, prop, len, need}, <code>ERR_SCREEN_PROP_VALUE</code>{id, prop, value, max} (a colour past 0xFFFFFF, a font past <code>SYS_SCREEN_FONT_LAST</code>), <code>ERR_NULL_PTR</code> (no data with a length), the errors of <code>sys_render_pool_check</code> (what the engine copies: a text's bytes and its NUL, a chart's points), or NULL</p>
+</section>
+<section class="api" id="sys_screen_remove">
+<h4>sys_screen_remove</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_remove(uint8_t id)</code></pre>
+<p>Removes object <code>id</code>, a screen or a widget, and every object inside it; their IDs are free again.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>1 .. <code>CONFIG_SYS_SCREEN_OBJECTS_MAX</code></td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_SCREEN_ID_OUT_OF_RANGE</code>{id, max}, <code>ERR_SCREEN_NO_OBJECT</code>{id}, or NULL</p>
+</section>
+<section class="api" id="sys_screen_show">
+<h4>sys_screen_show</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_show(uint8_t id)</code></pre>
+<p>Shows screen <code>id</code> on the display.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>A screen that exists</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_SCREEN_ID_OUT_OF_RANGE</code>{id, max}, <code>ERR_SCREEN_NO_OBJECT</code>{id}, <code>ERR_SCREEN_NOT_A_SCREEN</code>{id}, or NULL</p>
+</section>
+<section class="api" id="sys_screen_shown">
+<h4>sys_screen_shown</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_shown(sys_screen_id_t* out)</code></pre>
+<p>The screen on the display: the last one shown while it exists, else <code>SYS_SCREEN_ID_NONE</code> (none shown yet, or the one shown removed: the display's own blank screen is back).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>out</code></td><td>The ID of that screen</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_NULL_PTR</code>, or NULL</p>
+</section>
+<!-- /api -->
+<h3>Kinds and properties</h3>
+<!-- api sys/display/sys_screen/sys_screen.h: sys_screen_type_e sys_screen_prop_e -->
+<section class="api" id="sys_screen_type_e">
+<h4>sys_screen_type_e</h4>
+<pre><code>typedef enum sys_screen_type_e sys_screen_type_e</code></pre>
+<p>A widget's type. Wire format: never renumber.</p>
+</section>
+<section class="api" id="sys_screen_prop_e">
+<h4>sys_screen_prop_e</h4>
+<pre><code>typedef enum sys_screen_prop_e sys_screen_prop_e</code></pre>
+<p>An object's property (<code>SCREEN_OP_SET</code>): its value is the bytes after the head, packed, little-endian. A colour is a u32 0xRRGGBB. Width, height, colours, font, radius and border width take 0 bytes to reset back to the engine's default (or inherited). Wire format: never renumber.</p>
+</section>
+<!-- /api -->
+<h3>Drawing</h3>
+<!-- api sys/display/sys_render/sys_render.h: sys_render_install sys_render_start sys_render_stop sys_render_reset sys_render_lock sys_render_unlock -->
+<section class="api" id="sys_render_install">
+<h4>sys_render_install</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_render_install(const sys_render_install_t* install)</code></pre>
+<p>Installs the render on a display: reads its GEOMETRY and ORIENTATION, takes the pool and the draw buffers, starts the engine and listens to the display's events. The state becomes STOPPED. A failure frees everything it made and leaves the adapter EMPTY.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>install</code></td><td>The display, the pool size and the refresh rate. Checked in this order: not NULL, not installed, <code>refresh_hz</code> and <code>heap_bytes</code> inside their ranges (both ends are allowed), then the display</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_NULL_PTR</code>, <code>ERR_RENDER_ALREADY_INSTALLED</code>, <code>ERR_RENDER_REFRESH_HZ_OUT_OF_RANGE</code>, <code>ERR_RENDER_HEAP_BYTES_OUT_OF_RANGE</code>, the display's own error (its GEOMETRY or ORIENTATION, as it is), <code>ERR_RENDER_PIXEL_FORMAT_UNSUPPORTED</code>, <code>ERR_RENDER_ROW_EXCEEDS_FLUSH_MAX</code>, <code>ERR_RENDER_ALLOC_FAILED</code>, or the error of the event subscription</p>
+</section>
+<section class="api" id="sys_render_start">
+<h4>sys_render_start</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_render_start(void)</code></pre>
+<p>Starts drawing, the whole screen redrawn. A suspended display leaves the adapter PAUSED. Starting a running or paused adapter does nothing.</p>
+<h5>Returns</h5>
+<p><code>ERR_RENDER_NOT_INSTALLED</code> when empty, or the error of reading the display's INFO (the state is then unchanged)</p>
+</section>
+<section class="api" id="sys_render_stop">
+<h4>sys_render_stop</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_render_stop(void)</code></pre>
+<p>Stops drawing after the last FLUSH; the objects stay. A flush that times out resets the display. Stopping a stopped adapter does nothing.</p>
+<h5>Returns</h5>
+<p><code>ERR_RENDER_NOT_INSTALLED</code> when empty</p>
+</section>
+<section class="api" id="sys_render_reset">
+<h4>sys_render_reset</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_render_reset(void)</code></pre>
+<p>Waits for the last FLUSH, publishes <code>RENDER_EV_RESET</code>, deletes the display, stops the engine, frees the pool and the buffers and stops listening to the display. The state becomes EMPTY. Empty: nothing to do.</p>
+<h5>Returns</h5>
+<p>NULL</p>
+</section>
+<section class="api" id="sys_render_lock">
+<h4>sys_render_lock</h4>
+<pre><code>void sys_render_lock(void)</code></pre>
+<p>Takes the render lock (a recursive mutex), waiting as long as it takes. Every call into the engine outside the render task is made under it. Never under the registry's lock, never from an ISR.</p>
+</section>
+<section class="api" id="sys_render_unlock">
+<h4>sys_render_unlock</h4>
+<pre><code>void sys_render_unlock(void)</code></pre>
+<p>Releases the render lock taken by <a href="#sys_render_lock"><code>sys_render_lock()</code></a>.</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device interface · runIT architecture</title>
+<meta name="description" content="The device interface: what a driver has to give, what it gets, and how to write one.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Device interface</h1>
+<p>The device interface is what stands between those who use a device and the driver that knows the part. Both sides are the same for every device. So a new driver works at once with the app, with programs and with other boards.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 290" role="group" aria-label="The two sides of the device interface">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M200 59H225V145H250" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M200 145H250" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M200 231H225V145"/>
+  <path class="flow" d="M400 145H440" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M610 145H655" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M610 145H632V59H655" marker-end="url(#tip)"/>
+  <path class="flow" d="M632 145V231H655" marker-end="url(#tip)"/>
+  <text class="case" x="0" y="14">who uses a device</text>
+  <text class="case" x="655" y="14">what the driver uses</text>
+  <a href="vm.html" class="l-vm"><rect x="0" y="30" width="200" height="58" rx="8"/><text class="name" x="100" y="56">Program</text><text class="sub" x="100" y="75">a block</text></a>
+  <a href="router.html" class="l-core"><rect x="0" y="116" width="200" height="58" rx="8"/><text class="name" x="100" y="142">Router</text><text class="sub" x="100" y="161">the app, other boards</text></a>
+  <a href="devices.html" class="l-devices"><rect x="0" y="202" width="200" height="58" rx="8"/><text class="name" x="100" y="228">Another device</text><text class="sub" x="100" y="247">a servo needs a pin</text></a>
+  <a href="device-registry.html" class="m-has"><rect x="250" y="116" width="150" height="58" rx="8"/><text class="name" x="325" y="142">Registry</text><text class="sub" x="325" y="161">checks and locks</text></a>
+  <g class="l-devices"><rect x="440" y="116" width="170" height="58" rx="8"/><text class="name" x="525" y="142">Driver</text><text class="sub" x="525" y="161">knows the part</text></g>
+  <a href="devices.html" class="l-devices"><rect x="655" y="30" width="245" height="58" rx="8"/><text class="name" x="777.5" y="56">Another device</text><text class="sub" x="777.5" y="75">a pin, a bus</text></a>
+  <g class="outside"><rect x="655" y="116" width="245" height="58" rx="8"/><text class="name" x="777.5" y="142">The hardware</text><text class="sub" x="777.5" y="161">only drivers of the chip</text></g>
+  <a href="events.html" class="m-says"><rect x="655" y="202" width="245" height="58" rx="8"/><text class="name" x="777.5" y="228">Events and errors</text><text class="sub" x="777.5" y="247">what happened</text></a>
+</svg>
+</figure>
+
+<h2>What a driver gives</h2>
+<div class="table">
+<table>
+<thead><tr><th>Part</th><th>When it is called</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Create</td><td>the device is made</td><td>Checks its settings, takes its pins or <a class="term" href="words.html#bus">bus</a> and prepares the part.</td></tr>
+<tr><td>Commands</td><td>somebody uses the device</td><td>One small function for each: check the value, do it.</td></tr>
+<tr><td>Suspend</td><td>stop, or before it is removed</td><td>Makes the part safe: motor off, output dark.</td></tr>
+<tr><td>Resume</td><td>work goes on</td><td>Brings back what was there before.</td></tr>
+</tbody>
+</table>
+</div>
+<p>That is all. There is no "remove", because the registry gives back everything the driver took.</p>
+
+<h2>What it does not have to do</h2>
+<ul>
+<li><strong>Lock.</strong> Only one command of a device runs at a time.</li>
+<li><strong>Check who, when and how much.</strong> A command of the wrong length, for a <a class="term" href="words.html#suspend">suspended</a> device or during a stop does not reach the driver.</li>
+<li><strong>Clean up.</strong> Pins, timers and bus addresses are given back by the registry, also when "create" fails half way.</li>
+<li><strong>Know about the app or other boards.</strong> For a driver a command is a command.</li>
+</ul>
+
+<h2>Its own commands or those of a kind</h2>
+<p>If the part has pins, is a sensor or drives a motor, the driver takes the <a href="contracts.html">contract</a> of that kind and fills in its commands. Everything that works with this kind then works with the new part. What only this part can do gets a command of its own.</p>
+
+<h2>A device that works by itself</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 180" role="group" aria-label="What sets a driver going">
+  <path class="flow" d="M230 29H300V84H340" marker-end="url(#tip)"/>
+  <path class="flow" d="M230 139H300V84"/>
+  <path class="flow" d="M570 84H640" marker-end="url(#tip)"/>
+  <a href="core.html#timer" class="l-core"><rect x="0" y="0" width="230" height="58" rx="8"/><text class="name" x="115" y="26">Timer</text><text class="sub" x="115" y="45">every few milliseconds</text></a>
+  <a href="events.html" class="m-says"><rect x="0" y="110" width="230" height="58" rx="8"/><text class="name" x="115" y="136">Event</text><text class="sub" x="115" y="155">a pin has changed</text></a>
+  <g class="l-devices"><rect x="340" y="55" width="230" height="58" rx="8"/><text class="name" x="455" y="81">Command of its own</text><text class="sub" x="455" y="100">for the driver only</text></g>
+  <g class="l-devices"><rect x="640" y="55" width="260" height="58" rx="8"/><text class="name" x="770" y="81">Next step</text><text class="sub" x="770" y="100">ramp, measuring, effect</text></g>
+</svg>
+</figure>
+<p>A motor ramps up and a sensor measures without being asked. The driver sets a timer or listens to an <a class="term" href="words.html#event">event</a>, and that calls one of its own commands. It goes through the registry like any other. So a step never runs on a device that is suspended or already gone.</p>
+
+<h2 id="own">Your own driver</h2>
+<ol>
+<li><strong>Write it.</strong> One source file, as in the example below.</li>
+<li><strong>Describe it.</strong> A <a class="term" href="words.html#json">JSON</a> file next to it says what settings and commands it has, with names and limits. The app makes the forms and blocks from it.</li>
+<li><strong>Add it.</strong> Put the folder with the other drivers and build the firmware, or build it as a <a href="packages.html">package</a> and install it on a running board. The source is the same.</li>
+</ol>
+<details class="ref">
+<summary>Example: the driver of a lamp</summary>
+<p>A lamp on a pin with PWM. This is the whole driver.</p>
+<pre><code>#include "sys_device_driver.h"
+#include "sys_io_driver.h"
+
+SYS_DEVICE_TYPE_DECLARE(LAMP, 0x1234)   // a number no other driver has
+
+typedef struct __attribute__((packed)) {
+  uint8_t percent;
+} lamp_brightness_t;
+
+#define OWN_LAMP_OPERATIONS(X, P)                                \
+  X(P, OP_BRIGHTNESS, 0x01, cmd_none_t, lamp_brightness_t, 0)
+SYS_DEVICE_OWN_DECLARE(OWN_LAMP)        // its own command: brightness
+
+typedef struct __attribute__((packed)) {
+  sys_io_pin_t pin;                     // what "create" is given
+} lamp_cfg_t;
+
+typedef struct {
+  sys_io_claim_t claim;
+  sys_io_pin_t pin;
+  uint8_t percent;
+} lamp_t;                               // what it remembers
+#define SYS_DEVICE_CTX lamp_t           // the commands below see it as c
+
+static err_h lamp_show(lamp_t* c, uint8_t percent) {
+  return SYS_IO_WRITE(c-&gt;pin, OP_PWM_DUTY, .duty = percent * IO_PWM_DUTY_MAX / 100u);
+}
+
+OP_DECLARE_WRITE(OWN_LAMP, OP_BRIGHTNESS) {
+  ERR_CHECK_RANGE(args-&gt;percent, 0, 100);
+  c-&gt;percent = args-&gt;percent;
+  return lamp_show(c, c-&gt;percent);
+}
+
+OP_DECLARE_READ(OWN_LAMP, OP_BRIGHTNESS) {
+  return CMD_REPLY(OWN_LAMP, OP_BRIGHTNESS, .percent = c-&gt;percent);
+}
+
+static err_h create(uint8_t id, lamp_t* c, const lamp_cfg_t* cfg) {
+  c-&gt;pin = cfg-&gt;pin;
+  return sys_io_claim(id, &amp;c-&gt;claim, cfg-&gt;pin, SYS_IO_MODE_PWM, 0, 0);
+}
+
+static err_h suspend(lamp_t* c) { return lamp_show(c, 0); }            // safe: dark
+static err_h resume(lamp_t* c)  { return lamp_show(c, c-&gt;percent); }   // as it was
+
+static const sys_device_op_t k_ops[] = {OP_ENTRY(OWN_LAMP, OP_BRIGHTNESS)};
+
+SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code></pre>
+</details>
+
+<h2>Rules</h2>
+<ul>
+<li>Only drivers of the chip itself use the functions of <a class="term" href="words.html#esp-idf">ESP-IDF</a>. The others go through devices.</li>
+<li>A driver never asks which driver another device has. It asks whether that device can do what it needs.</li>
+<li>Suspend must leave the part really safe. It is also the last thing called before the device is removed.</li>
+<li>A pin or a bus address is taken in "create" and used only from the driver's own commands.</li>
+<li>A value out of range is an error. It is never quietly changed to one that fits.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>What a driver is</h3>
+<!-- api sys/sys_device/sys_device_driver.h: sys_device_type_t SYS_DEVICE_TYPE_DECLARE SYS_DEVICE_TYPE_DEFINE sys_device_op_t -->
+<section class="api" id="sys_device_type_t">
+<h4>sys_device_type_t</h4>
+<pre><code>struct sys_device_type_t {
+  uint16_t cfg_size;
+  uint16_t ctx_size;
+  <a href="errors.html#err_h">err_h</a> (*create)(uint8_t id, void* ctx, const void* cfg);
+  <a href="errors.html#err_h">err_h</a> (*suspend)(void* ctx);
+  <a href="errors.html#err_h">err_h</a> (*resume)(void* ctx);
+  const <a href="#sys_device_op_t">sys_device_op_t</a>* ops;
+  uint16_t op_count;
+  bool (*has_op)(const void* ctx, uint16_t op);
+};</code></pre>
+<p>A device type as the registry keeps it: everything it needs to make, run and remove the type's instances. A driver does not fill it: <a href="#SYS_DEVICE_TYPE_DEFINE"><code>SYS_DEVICE_TYPE_DEFINE</code></a> does, from the driver's typed hooks.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>cfg_size</code></td><td>Size of the create struct, exactly (<code>ERR_CMD_BAD_LEN</code> otherwise)</td></tr>
+<tr><td><code>ctx_size</code></td><td>Size of the driver's struct, allocated zeroed by the registry</td></tr>
+<tr><td><code>create</code></td><td>Builds the device: checks the cfg, fills the struct, sets up the hardware. What it takes (a pin, a bus address, a subscription, a timer, a peripheral) is a resource of the device (<a href="#sys_device_res_add"><code>sys_device_res_add</code></a>; the take functions of the contracts add theirs). On a failure the registry releases the resources added so far and frees the struct. <code>id</code> is the device's ID; <code>cfg</code> is the packed create struct (<code>cfg_size</code> bytes; may be unaligned).</td></tr>
+<tr><td><code>suspend</code></td><td>SUSPEND: the safe state (outputs, pins). The registry sets the flag afterwards, even when this fails (a half-safe device refuses writes). A NOLOCK op in flight is not waited for: it may still be running (the driver's to guard), and the next one of a write is refused (<code>ERR_DEV_SUSPENDED</code>, ALWAYS aside). It is also the device's last state: REMOVE runs it on a device not suspended yet (no NOLOCK op in flight), then releases the resources.</td></tr>
+<tr><td><code>resume</code></td><td>RESUME: back to work. Called only while suspended; the registry clears the flag when it succeeds.</td></tr>
+<tr><td><code>ops</code></td><td>The type's own ops (RESET is one); never REMOVE / INFO / OPS / SUSPEND / RESUME</td></tr>
+<tr><td><code>op_count</code></td><td>Number of rows in <code>ops</code></td></tr>
+<tr><td><code>has_op</code></td><td>Optional: false for an op of the table this device can't run as wired (the DRV8962's <code>POWER_MONITOR</code> without its IPROPI pins): left out of OPS and answered <code>ERR_DEV_UNKNOWN_OP</code>. NULL: every op of the table.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="SYS_DEVICE_TYPE_DECLARE">
+<h4>SYS_DEVICE_TYPE_DECLARE</h4>
+<pre><code>SYS_DEVICE_TYPE_DECLARE(NAME, id)</code></pre>
+<p>Gives the driver with prefix NAME its type ID, once, at the top of its source: <code>NAME_TYPE</code>, for everything that is numbered by the type (the module of its own events, <code>SYS_EVENT_MODULE_TYPE</code>(<code>NAME_TYPE</code>)) and for <a href="#SYS_DEVICE_TYPE_DEFINE"><code>SYS_DEVICE_TYPE_DEFINE</code></a>. The ID is the driver's own: no list of types to add it to. It is written as four hex digits (0x0041): the macro defines the global symbol <code>sys_device__type_0x0041</code>, so two drivers with one ID fail to link (multiple definition). The ID is wire format (CREATE, INFO): never renumber it.</p>
+<h5>Example</h5>
+<pre><code>SYS_DEVICE_TYPE_DECLARE(PCA9685, 0x0041)  // PCA9685_TYPE</code></pre>
+</section>
+<section class="api" id="SYS_DEVICE_TYPE_DEFINE">
+<h4>SYS_DEVICE_TYPE_DEFINE</h4>
+<pre><code>SYS_DEVICE_TYPE_DEFINE(NAME, cfg_t, create_fn, suspend_fn, resume_fn, k_ops)</code></pre>
+<p>Defines the type of the driver with prefix NAME and adds it under <code>NAME_TYPE</code> to the linker set <code>sys_device_types</code> (<code>linker_set.h</code>; nothing runs before <code>app_main</code>): the last line of the driver's source. The sizes come from the types (<code>cfg_t</code>, <code>SYS_DEVICE_CTX</code>), the op count from the table. The hooks are the driver's, typed: <a href="errors.html#err_h"><code>err_h</code></a> create(<code>uint8_t</code> id, <code>SYS_DEVICE_CTX*</code> c, const <code>cfg_t*</code> cfg) builds the device (<a href="#sys_device_type_t"><code>sys_device_type_t</code></a>.create); <code>cfg</code> is the frame's bytes, read in place <a href="errors.html#err_h"><code>err_h</code></a> suspend(<code>SYS_DEVICE_CTX*</code> c) the safe state, and the device's last state <a href="errors.html#err_h"><code>err_h</code></a> resume(<code>SYS_DEVICE_CTX*</code> c) back to work All three are required. The component must be linked as <code>WHOLE_ARCHIVE</code>: nothing references it, and the linker would leave its entry out.</p>
+<h5>Example</h5>
+<pre><code>SYS_DEVICE_TYPE_DEFINE(PCA9685, pca9685_cfg_t, create, suspend, resume, k_ops)</code></pre>
+</section>
+<section class="api" id="sys_device_op_t">
+<h4>sys_device_op_t</h4>
+<pre><code>struct sys_device_op_t {
+  uint16_t op;
+  <a href="router.html#cmd_f">cmd_f</a> read;
+  <a href="router.html#cmd_f">cmd_f</a> write;
+  uint8_t flags;
+};</code></pre>
+<p>One entry of a device's op table: the op and its two sides (NULL = the device has no such side). Each gets the driver's struct as ctx and the side's args only.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>op</code></td><td>The op number, <code>SYS_DEVICE_OP</code>(contract, n)</td></tr>
+<tr><td><code>read</code></td><td>The read side's handler; NULL: the device has no read side for this op</td></tr>
+<tr><td><code>write</code></td><td>The write side's handler; NULL: the device has no write side for this op</td></tr>
+<tr><td><code>flags</code></td><td><code>SYS_DEVICE_OP_*</code> flags of the op</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<h3>Its commands</h3>
+<!-- api sys/sys_device/sys_device_driver.h: OP_DECLARE_READ OP_DECLARE_WRITE OP_ENTRY -->
+<section class="api" id="OP_DECLARE_READ">
+<h4>OP_DECLARE_READ</h4>
+<pre><code>OP_DECLARE_READ(P, name)</code></pre>
+<p>Declares the read handler of op <code>name</code> of table P: its key type is <code>P_key_</code>&lt;name&gt;_t.</p>
+</section>
+<section class="api" id="OP_DECLARE_WRITE">
+<h4>OP_DECLARE_WRITE</h4>
+<pre><code>OP_DECLARE_WRITE(P, name)</code></pre>
+<p>Declares the write handler of op <code>name</code> of table P: its value type is <code>P_value_</code>&lt;name&gt;_t (no tail).</p>
+</section>
+<section class="api" id="OP_ENTRY">
+<h4>OP_ENTRY</h4>
+<pre><code>OP_ENTRY(P, name)</code></pre>
+<p>Table row of op <code>name</code> of table P with both sides (the read and write handlers, when declared).</p>
+</section>
+<!-- /api -->
+<h3>What it takes</h3>
+<!-- api sys/sys_device/sys_device_driver.h: sys_device_res_add sys_device_require_op -->
+<section class="api" id="sys_device_res_add">
+<h4>sys_device_res_add</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_res_add(uint8_t owner, sys_device_res_t* res, sys_device_res_f release, void* arg)</code></pre>
+<p>Makes <code>res</code> a resource of device <code>owner</code>: the registry calls <code>release(arg)</code> when the device is removed and when its create() fails, the last added first, with the lock of <code>owner</code> held and the driver's struct still there. Called from the owner's create() (or an op of it), before the resource is taken; a driver has no teardown of its own.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>owner</code></td><td>The device being created</td></tr>
+<tr><td><code>res</code></td><td>The resource's node, in the driver's struct; not added yet</td></tr>
+<tr><td><code>release</code></td><td>Gives the resource back</td></tr>
+<tr><td><code>arg</code></td><td>Passed to <code>release</code>; valid as long as the driver's struct</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_DEV_BAD_ID</code>{owner}, <code>ERR_BAD_ARG</code> for a NULL or a node added already, <code>ERR_DEV_NOT_LOCKED</code>{owner} for a caller without the lock of <code>owner</code></p>
+<h5>Example</h5>
+<pre><code><a href="errors.html#ERR_TRY">ERR_TRY</a>(sys_device_res_add(id, &amp;c-&gt;bus_res, bus_release, c));
+<a href="errors.html#ERR_TRY">ERR_TRY</a>(ERR_ESP(i2c_new_master_bus(&amp;cfg, &amp;c-&gt;bus)));  // bus_release deletes c-&gt;bus unless it is NULL</code></pre>
+</section>
+<section class="api" id="sys_device_require_op">
+<h4>sys_device_require_op</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_require_op(uint8_t user, uint8_t dep, uint16_t op, uint8_t dir)</code></pre>
+<p>Declares that device <code>user</code> uses device <code>dep</code>, and checks that <code>dep</code> runs <code>op</code> on <code>dir</code> as wired, so a wrong pin reference fails in create() and not at the first write. Called by the driver's create() for every device it will call, before using it. The registry then refuses to REMOVE <code>dep</code> while <code>user</code> exists (<code>ERR_DEV_IN_USE</code>) and sweeps in an order where users come first. Declaring the same dep twice is fine.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>user</code></td><td>The device being created</td></tr>
+<tr><td><code>dep</code></td><td>The device used: it exists, and is not <code>user</code></td></tr>
+<tr><td><code>op</code></td><td>Op number, <code>SYS_DEVICE_OP</code>(contract, n); <code>SYS_DEVICE_OP_NONE</code>: any device does (<code>sys_device_use</code>)</td></tr>
+<tr><td><code>dir</code></td><td><a href="router.html#cmd_dir_e"><code>cmd_dir_e</code></a>: the side the driver will call</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_DEV_NOT_FOUND</code>{dep} unless it exists and is not being removed, <code>ERR_DEV_CYCLE</code>{user, dep} when <code>dep</code> uses <code>user</code> already, itself or through other devices, <code>ERR_DEV_UNKNOWN_OP</code>{op} unless it has that op and side</p>
+<h5>Example</h5>
+<pre><code><a href="errors.html#ERR_TRY">ERR_TRY</a>(sys_device_require_op(id, c-&gt;oe.device, CONTRACT_IO_OP_LEVEL, CMD_DIR_WRITE));</code></pre>
+</section>
+<!-- /api -->
+<h3>Pins</h3>
+<!-- api sys/devices_contracts/sys_io_contract/sys_io_contract.h: SYS_IO_WRITE SYS_IO_READ -->
+<section class="api" id="SYS_IO_WRITE">
+<h4>SYS_IO_WRITE</h4>
+<pre><code>SYS_IO_WRITE(p, name, ...)</code></pre>
+<p>Writes op <code>OP_NAME</code> of the IO contract on pin <code>p</code>: its <code>value_t</code> from the contract table, the pin and the fields given (none for <code>OP_TOGGLE</code>, <code>OP_RESET</code>, <code>OP_LOCK</code>, <code>OP_UNLOCK</code>). The compiler checks the field names against the op's frame.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>p</code></td><td>The pin (<a href="contract-io.html#sys_io_pin_t"><code>sys_io_pin_t</code></a>)</td></tr>
+<tr><td><code>name</code></td><td>The op's name, e.g. <code>OP_LEVEL</code></td></tr>
+<tr><td><code>...</code></td><td>The fields of the op's <code>value_t</code>, by name</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_DEV_UNKNOWN_OP</code> if the device has no such op, <code>ERR_DEV_PIN_LOCKED</code>{owner} for a pin another device locked, <code>ERR_DEV_PIN_NOT_OWNED</code>{owner} for UNLOCK of one, <code>ERR_RANGE</code>, or the error of the device write</p>
+<h5>Example</h5>
+<pre><code><a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_IO_WRITE(pin, OP_LEVEL, .level = 1));
+<a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_IO_WRITE(pin, OP_PWM_DUTY, .duty = duty));
+<a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_IO_WRITE(pin, OP_INTR, .cfg = {.mode = SYS_IO_INTR_MODE_FALLING_EDGE}));
+<a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_IO_WRITE(pin, OP_LOCK));</code></pre>
+</section>
+<section class="api" id="SYS_IO_READ">
+<h4>SYS_IO_READ</h4>
+<pre><code>SYS_IO_READ(p, name, answer)</code></pre>
+<p>Reads op <code>OP_NAME</code> of the IO contract on pin <code>p</code> into <code>*answer</code> (the op's <code>value_t</code>, from the contract table).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>p</code></td><td>The pin (<a href="contract-io.html#sys_io_pin_t"><code>sys_io_pin_t</code></a>)</td></tr>
+<tr><td><code>name</code></td><td>The op's name, e.g. <code>OP_VOLTAGE</code></td></tr>
+<tr><td><code>answer</code></td><td>Pointer to the op's <code>value_t</code></td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>As <a href="device-registry.html#SYS_DEVICE_GET"><code>SYS_DEVICE_GET</code></a></p>
+<h5>Example</h5>
+<pre><code>io_voltage_args_t v; <a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_IO_READ(pin, OP_VOLTAGE, &amp;v));</code></pre>
+</section>
+<!-- /api -->
+<h3>Timers</h3>
+<!-- api sys/sys_device_timer/sys_device_timer.h: sys_device_timer_init -->
+<section class="api" id="sys_device_timer_init">
+<h4>sys_device_timer_init</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_timer_init(uint8_t owner, sys_device_timer_t* t, uint16_t op)</code></pre>
+<p>Sets up a stopped timer of device <code>owner</code> whose expiry is the step <code>op</code> of it. Called from the owner's create(), which already has the device's generation (<code>sys_device_gen</code>).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>owner</code></td><td>The device being created</td></tr>
+<tr><td><code>t</code></td><td>The timer, not set up yet</td></tr>
+<tr><td><code>op</code></td><td>The owner's own op (<code>SYS_DEVICE_OWN_OP</code>) the timers' task writes, without args</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_BAD_ARG</code> for an op not the device's own, else the error of <a href="#sys_device_res_add"><code>sys_device_res_add</code></a></p>
+<h5>Example</h5>
+<pre><code><a href="errors.html#ERR_TRY">ERR_TRY</a>(sys_device_timer_init(id, &amp;c-&gt;timer, OWN_DC_MOTOR_OP_TICK));</code></pre>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

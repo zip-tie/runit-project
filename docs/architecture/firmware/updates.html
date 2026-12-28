@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Updates · runIT architecture</title>
+<meta name="description" content="Updates: how a new firmware gets to the board and what happens when it is bad.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Updates</h1>
+<p>A new firmware can come the same way as everything else: over USB, Bluetooth or MQTT, in commands. The board works on while it comes, and if the new one is bad, it goes back to the old one by itself.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="The way of a new firmware">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M200 29H240" marker-end="url(#tip)"/>
+  <path class="flow" d="M430 29H470" marker-end="url(#tip)"/>
+  <path class="flow" d="M660 29H700" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 58V120" marker-end="url(#tip)"/>
+  <path class="flow" d="M700 149H660" marker-end="url(#tip)"/>
+  <path class="flow" d="M470 149H430" marker-end="url(#tip)"/>
+  <path class="flow" d="M565 178V240" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">App</text><text class="sub" x="100" y="45">sends it packed</text></g>
+  <g class="m-keeps"><rect x="240" y="0" width="190" height="58" rx="8"/><text class="name" x="335" y="26">Unpack</text><text class="sub" x="335" y="45">piece by piece</text></g>
+  <g class="l-core"><rect x="470" y="0" width="190" height="58" rx="8"/><text class="name" x="565" y="26">Free slot</text><text class="sub" x="565" y="45">the old one still runs</text></g>
+  <g class="m-keeps"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Check</text><text class="sub" x="800" y="45">whole and for this chip</text></g>
+  <g class="outside"><rect x="700" y="120" width="200" height="58" rx="8"/><text class="name" x="800" y="146">Restart</text><text class="sub" x="800" y="165">when the app says so</text></g>
+  <g class="m-keeps"><rect x="470" y="120" width="190" height="58" rx="8"/><text class="name" x="565" y="146">On trial</text><text class="sub" x="565" y="165">the new firmware runs</text></g>
+  <text class="case" x="450" y="112" text-anchor="middle">works</text>
+  <g class="m-keeps"><rect x="240" y="120" width="190" height="58" rx="8"/><text class="name" x="335" y="146">Kept</text><text class="sub" x="335" y="165">it is the firmware now</text></g>
+  <text class="case" x="577" y="214">crash, power cut, or it cannot be reached</text>
+  <g class="l-core"><rect x="470" y="240" width="190" height="58" rx="8"/><text class="name" x="565" y="266">Back to the old</text><text class="sub" x="565" y="285">by itself</text></g>
+</svg>
+</figure>
+
+<h2>Two slots</h2>
+<p>The <a class="term" href="words.html#flash">flash</a> has room for two firmwares. One runs, the other place takes the new one. Until the last check nothing has changed, so a broken connection costs nothing. The app can ask how much has arrived and go on from there.</p>
+
+<h2>The trial</h2>
+<p>After the restart the new firmware has to prove itself. It is kept when the app connects and says so, or when it has run for a while. If the board restarts before that, it starts the old one. During the trial no other update is taken, because the other slot is the way back.</p>
+
+<h2>Good to know</h2>
+<ul>
+<li><strong>Your things stay.</strong> The <a class="term" href="words.html#project">project</a>, the <a class="term" href="words.html#profile">profile</a> and the <a class="term" href="words.html#package">packages</a> are kept elsewhere in the flash.</li>
+<li><strong>Short stops.</strong> While flash is written, the <a class="term" href="words.html#program">program</a> stops for a moment. It happens many times during an update, so do not update a machine that is moving.</li>
+<li><strong>Not on every chip.</strong> A board with one slot, such as the classic ESP32, takes its firmware over USB only.</li>
+<li><strong>It is not a lock.</strong> The check finds a damaged firmware, not one from a stranger. Whoever can connect to the board can change its firmware.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_update -->
+<p class="uses">From core: <a href="core.html#board_id">Board identity</a>, <a href="core.html#mem">Memory</a>, <a href="core.html#time">Clock</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands UPDATE -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Firmware</td><td>read</td><td>Which firmware runs, whether it is kept, and where an update is.</td></tr>
+<tr><td><code>02</code></td><td>Start an update</td><td>write</td><td>Makes the other slot ready for a new firmware, which comes as a zlib stream.</td></tr>
+<tr><td><code>03</code></td><td>Write a part</td><td>write</td><td>The next bytes of the stream, in order. A failure ends the update.</td></tr>
+<tr><td><code>04</code></td><td>Finish the update</td><td>write</td><td>Checks the firmware and makes it the one the next restart starts.</td></tr>
+<tr><td><code>05</code></td><td>Drop the update</td><td>write</td><td>Forgets what came in.</td></tr>
+<tr><td><code>06</code></td><td>Keep this firmware</td><td>write</td><td>A client reached the board after an update: the new firmware stays.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_UPDATE_NONE</code></td><td>medium</td><td>No firmware update is under way</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_UPDATE_ORDER</code></td><td>medium</td><td>A part of the firmware came for byte {at}, the next one is {need}</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_UPDATE_NO_ROOM</code></td><td>medium</td><td>The firmware takes {size} and the board has room for {room}</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_UPDATE_BAD_IMAGE</code></td><td>medium</td><td>This is no whole firmware for this board</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_UPDATE_BUSY</code></td><td>low</td><td>Another command works on the update</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_UPDATE_UNSURE</code></td><td>medium</td><td>The firmware that runs now is new and not confirmed yet</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Update</h3>
+<!-- api sys/sys_update/sys_update.h: sys_update_begin sys_update_write sys_update_end sys_update_abort sys_update_confirm sys_update_info -->
+<section class="api" id="sys_update_begin">
+<h4>sys_update_begin</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_update_begin(uint32_t size, uint32_t packed)</code></pre>
+<p>Starts an update; one that was under way is dropped.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>size</code></td><td>Bytes of the firmware</td></tr>
+<tr><td><code>packed</code></td><td>Bytes that will come: the firmware as a zlib stream (RFC 1950)</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_UPDATE_NO_ROOM</code>, <code>ERR_UPDATE_UNSURE</code>, <code>ERR_NO_MEM</code>, <code>ERR_UPDATE_BUSY</code>, the flash's error</p>
+</section>
+<section class="api" id="sys_update_write">
+<h4>sys_update_write</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_update_write(uint32_t at, const void* data, uint32_t len)</code></pre>
+<p>The next bytes. A failure ends the update.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>at</code></td><td>Where they belong: right after the ones before</td></tr>
+<tr><td><code>data</code></td><td>The bytes</td></tr>
+<tr><td><code>len</code></td><td>How many</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_UPDATE_NONE</code>, <code>ERR_UPDATE_ORDER</code>, <code>ERR_UPDATE_BAD_IMAGE</code>, <code>ERR_UPDATE_BUSY</code>, the flash's error</p>
+</section>
+<section class="api" id="sys_update_end">
+<h4>sys_update_end</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_update_end(void)</code></pre>
+<p>All of it came: checks the firmware and makes it the one the next restart starts.</p>
+</section>
+<section class="api" id="sys_update_abort">
+<h4>sys_update_abort</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_update_abort(void)</code></pre>
+<p>Drops the update that comes in. With none: nothing.</p>
+</section>
+<section class="api" id="sys_update_confirm">
+<h4>sys_update_confirm</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_update_confirm(void)</code></pre>
+<p>Keeps the firmware that runs: a client reached it after the update.</p>
+</section>
+<section class="api" id="sys_update_info">
+<h4>sys_update_info</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_update_info(sys_update_info_t* info)</code></pre>
+<p>Where the update is and what runs.</p>
+</section>
+<!-- /api -->
+<h3>State</h3>
+<!-- api sys/sys_update/sys_update.h: sys_update_state_e -->
+<section class="api" id="sys_update_state_e">
+<h4>sys_update_state_e</h4>
+<pre><code>enum sys_update_state_e {
+  SYS_UPDATE_IDLE = 0,
+  SYS_UPDATE_WRITING = 1,
+  SYS_UPDATE_READY = 2,
+  SYS_UPDATE_TAKEN_BACK = 3,
+};</code></pre>
+<p>Where an update is.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_UPDATE_IDLE</code></td><td>No update is under way</td></tr>
+<tr><td><code>SYS_UPDATE_WRITING</code></td><td>The new firmware is being taken</td></tr>
+<tr><td><code>SYS_UPDATE_READY</code></td><td>The new firmware is whole: the next restart starts it</td></tr>
+<tr><td><code>SYS_UPDATE_TAKEN_BACK</code></td><td>The last new firmware did not work: the one before it runs</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

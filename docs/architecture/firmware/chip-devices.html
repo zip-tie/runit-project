@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devices of the chip · runIT architecture</title>
+<meta name="description" content="The devices of the ESP32 itself: pins, I2C, SPI, UART and LED strips.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Devices of the chip</h1>
+<p>These <a class="term" href="words.html#device">devices</a> are the hardware inside the ESP32. Only their <a class="term" href="words.html#driver">drivers</a> touch it. Every other device goes through them, so they are the ground everything stands on.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 200" role="group" aria-label="The devices of the chip">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M85 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M267.5 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M632.5 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M815 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="0" width="170" height="58" rx="8"/><text class="name" x="85" y="26">Buttons, servos</text><text class="sub" x="85" y="45">motors, lamps</text></g>
+  <g class="outside"><rect x="182.5" y="0" width="170" height="58" rx="8"/><text class="name" x="267.5" y="26">Chips</text><text class="sub" x="267.5" y="45">expanders, sensors</text></g>
+  <g class="outside"><rect x="365" y="0" width="170" height="58" rx="8"/><text class="name" x="450" y="26">Displays</text><text class="sub" x="450" y="45">fast chips</text></g>
+  <g class="outside"><rect x="547.5" y="0" width="170" height="58" rx="8"/><text class="name" x="632.5" y="26">Another board</text><text class="sub" x="632.5" y="45">modems, modules</text></g>
+  <g class="outside"><rect x="730" y="0" width="170" height="58" rx="8"/><text class="name" x="815" y="26">Colour LEDs</text><text class="sub" x="815" y="45">strip, ring, matrix</text></g>
+  <g class="l-devices"><rect x="0" y="126" width="170" height="58" rx="8"/><text class="name" x="85" y="152">Pins</text><text class="sub" x="85" y="171">one device</text></g>
+  <g class="l-devices"><rect x="182.5" y="126" width="170" height="58" rx="8"/><text class="name" x="267.5" y="152">I2C</text><text class="sub" x="267.5" y="171">one for each bus</text></g>
+  <g class="l-devices"><rect x="365" y="126" width="170" height="58" rx="8"/><text class="name" x="450" y="152">SPI</text><text class="sub" x="450" y="171">one for each bus</text></g>
+  <g class="l-devices"><rect x="547.5" y="126" width="170" height="58" rx="8"/><text class="name" x="632.5" y="152">UART</text><text class="sub" x="632.5" y="171">one for each line</text></g>
+  <g class="l-devices"><rect x="730" y="126" width="170" height="58" rx="8"/><text class="name" x="815" y="152">LED strip</text><text class="sub" x="815" y="171">one for each strip</text></g>
+</svg>
+</figure>
+
+<h2 id="pins">Pins</h2>
+<p>All pins of the chip are one device. It is the only one the board makes by itself; all others come from the <a href="board-start.html">profile</a> or the <a class="term" href="words.html#project">project</a>.</p>
+<ul>
+<li><strong>In and out.</strong> On, off, read, and an <a class="term" href="words.html#event">event</a> when a pin changes. A button that bounces can be smoothed.</li>
+<li><strong>PWM.</strong> Pins with the same frequency share a timer of the chip, and the driver sorts that out by itself.</li>
+<li><strong>Voltage.</strong> Only some of the pins can measure one. They do it all the time in the background. A read gives a fresh average, and an event can tell when a limit is passed.</li>
+<li><strong>Forbidden pins.</strong> Those the chip needs for its own memory and USB are locked. No project can break the board with them.</li>
+</ul>
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver esp32s3_gpio esp32_gpio -->
+<div class="commands">
+<p>In the firmware. Contracts: <a href="contract-io.html">IO pins</a>. Datasheet: <a href="https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf">ESP32-S3</a>, <a href="https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32_datasheet_en.pdf">ESP32</a>.</p>
+<h5>Not from the contract</h5>
+<div class="table">
+<table>
+<thead><tr><th>Contract</th><th>What it cannot do</th></tr></thead>
+<tbody>
+<tr><td>IO pins</td><td>Voltage (write)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="i2c">I2C</h2>
+<p>A <a class="term" href="words.html#bus">bus</a> on two pins for many chips.</p>
+<ul>
+<li><strong>It looks first.</strong> When a chip is added, the driver checks that it answers.</li>
+<li><strong>It frees itself.</strong> If a chip hangs and blocks the bus, the driver can free it.</li>
+</ul>
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver esp32s3_i2c esp32_i2c -->
+<div class="commands">
+<p>In the firmware. Contracts: <a href="contract-buses.html">I2C bus</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>I2C controller port</td><td>I2C0, I2C1; default I2C0</td><td>ESP32-S3 hardware I2C peripheral port number (0 or 1)</td></tr>
+<tr><td>SDA pin</td><td>a pin</td><td>ESP32-S3 GPIO pin used for SDA</td></tr>
+<tr><td>SCL pin</td><td>a pin</td><td>ESP32-S3 GPIO pin used for SCL</td></tr>
+<tr><td>Internal pull-ups</td><td>Disabled, Enabled; default Enabled</td><td>Enable internal weak pull-ups on SDA and SCL GPIOs</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="spi">SPI</h2>
+<p>A fast bus, above all for displays.</p>
+<ul>
+<li><strong>Nobody waits.</strong> Large pieces go out by themselves while the <a class="term" href="words.html#program">program</a> works on.</li>
+<li><strong>Each in its turn.</strong> Each chip on it has a <a class="term" href="words.html#queue">queue</a> of its own.</li>
+</ul>
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver esp32s3_spi esp32_spi -->
+<div class="commands">
+<p>In the firmware. Contracts: <a href="contract-buses.html">SPI bus</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>SPI controller</td><td>ESP32-S3: SPI2, SPI3; default SPI2<br>ESP32: SPI2 (HSPI), SPI3 (VSPI); default SPI3 (VSPI)</td><td>ESP32-S3 hardware SPI controller; SPI2 is the fastest on its native pins (GPIO 10 to 13)</td></tr>
+<tr><td>SCLK pin</td><td>a pin</td><td>ESP32-S3 GPIO pin for the clock</td></tr>
+<tr><td>MOSI pin</td><td>a pin; may be left out</td><td>ESP32-S3 GPIO pin for data to the chips (optional if they only send)</td></tr>
+<tr><td>MISO pin</td><td>a pin; may be left out</td><td>ESP32-S3 GPIO pin for data from the chips (optional if they only listen)</td></tr>
+<tr><td>Largest transfer</td><td>ESP32-S3: 1 to 65536 B; default 16384 B<br>ESP32: 1 to 32768 B; default 4096 B</td><td>The most bytes in one transfer; at least a display's largest transfer (12800 by default)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="uart">UART</h2>
+<p>A line to one other side.</p>
+<ul>
+<li><strong>Nobody waits.</strong> It has a <a class="term" href="words.html#task">task</a> that reads and one that sends, so a slow line holds nothing up.</li>
+<li><strong>Three ways to use it.</strong> It carries whole messages to <a href="provider-uart.html">another board</a>, lines of text or plain bytes.</li>
+</ul>
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver esp32s3_uart esp32_uart -->
+<div class="commands">
+<p>In the firmware. Contracts: <a href="contract-uart.html">UART bus</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>UART port</td><td>ESP32-S3: UART0, UART1, UART2; default UART1<br>ESP32: UART0, UART1, UART2; default UART2</td><td>ESP32-S3 hardware UART peripheral number (0..2)</td></tr>
+<tr><td>Message ends</td><td>runIT frames, After a pause, At a line feed; default runIT frames</td><td>Where a message on the line ends: after a pause, at a line feed, or a runIT frame (the link to another board)</td></tr>
+<tr><td>Baud rate</td><td>1200 to 5000000 baud; default 115200 baud</td><td></td></tr>
+<tr><td>Parity</td><td>None, Even, Odd; default None</td><td></td></tr>
+<tr><td>Stop bits</td><td>1 stop bit, 2 stop bits; default 1 stop bit</td><td>Number of stop bits (8 data bits)</td></tr>
+<tr><td>TX pin</td><td>a pin; may be left out</td><td>ESP32-S3 GPIO pin for UART TX (optional if RX only)</td></tr>
+<tr><td>RX pin</td><td>a pin; may be left out</td><td>ESP32-S3 GPIO pin for UART RX (optional if TX only)</td></tr>
+<tr><td>RTS pin</td><td>a pin; may be left out</td><td>Optional GPIO pin for hardware RTS flow control</td></tr>
+<tr><td>CTS pin</td><td>a pin; may be left out</td><td>Optional GPIO pin for hardware CTS flow control</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="led">LED strip</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="The LED strip">
+  <path class="flow" d="M180 39H220" marker-end="url(#tip)"/>
+  <path class="flow" d="M420 39H460" marker-end="url(#tip)"/>
+  <path class="flow" d="M680 39H720" marker-end="url(#tip)"/>
+  <a href="vm.html" class="l-vm"><rect x="0" y="10" width="180" height="58" rx="8"/><text class="name" x="90" y="36">Program</text><text class="sub" x="90" y="55">a colour, an effect</text></a>
+  <g class="l-devices"><rect x="220" y="10" width="200" height="58" rx="8"/><text class="name" x="320" y="36">LED strip</text><text class="sub" x="320" y="55">keeps the picture</text></g>
+  <a href="chip-devices.html#pins" class="l-devices"><rect x="460" y="10" width="220" height="58" rx="8"/><text class="name" x="570" y="36">One pin</text><text class="sub" x="570" y="55">fast pulses</text></a>
+  <g class="outside"><rect x="720" y="10" width="180" height="58" rx="8"/><text class="name" x="810" y="36">Colour LEDs</text><text class="sub" x="810" y="55">each its own colour</text></g>
+</svg>
+</figure>
+<p>Shows colours on a strip, ring or matrix of LEDs over one wire.</p>
+<ul>
+<li><strong>Only a pin of the ESP32 itself.</strong> The pulses are too fast for an expander.</li>
+<li><strong>It keeps a picture.</strong> The driver has the colour of every LED and sends them all: one colour, a bar, or single LEDs.</li>
+<li><strong>Effects run by themselves.</strong> The program only starts them.</li>
+<li><strong>A limit.</strong> The brightest level can be limited, because a long strip takes a lot of current.</li>
+<li><strong>On a stop</strong> the strip goes dark. Afterwards the picture is back, and an effect goes on.</li>
+</ul>
+<!-- guide led_strip -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Pin</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td>5V</td><td>5 V of a supply: up to 60 mA for each LED at full white</td></tr>
+    <tr><td>DIN</td><td>A pin of the ESP itself, not of an expander</td></tr>
+    <tr><td>GND</td><td>GND, the board's and the supply's together</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="warning">Do not feed a long strip from the board: give it a 5 V supply of its own.</p>
+<h5>First steps</h5>
+<ol>
+  <li>Add the <strong>LED strip</strong>, choose its <strong>Data pin</strong> and say how many <strong>LEDs</strong> it has.</li>
+  <li>Leave <strong>Highest brightness</strong> low at first: it bounds the current.</li>
+  <li>Put the block <strong>LED strip</strong> into a program and choose <strong>Colour</strong>.</li>
+</ol>
+<h5>Effects</h5>
+<p>With <strong>Effect</strong> the strip blinks, breathes or runs a rainbow by itself: the program only starts it. The next colour or level ends it.</p>
+<h5>When it does not work</h5>
+<details><summary>Red and green are swapped</summary><p>Choose the other <strong>LED type</strong>: it says the order of the colours.</p></details>
+<details><summary>Only the first LEDs light</summary><p><strong>LEDs</strong> in the settings is lower than the strip has.</p></details>
+<details><summary>The colours flicker or are wrong</summary><p>The grounds are not connected, or the 3.3 V signal is too low for the strip: raise it to 5 V with a level
+shifter.</p></details>
+<details><summary>The device cannot be made</summary><p>An ESP32-S3 runs 2 strips, an ESP32 runs 4.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver led_strip -->
+<div class="commands">
+<p>In the firmware. No contract, only its own commands.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Data pin</td><td>a pin</td><td>The strip's DIN, on a pin of the chip itself. A long strip needs its own 5 V supply with a common ground, and may need the 3.3 V signal raised to 5 V</td></tr>
+<tr><td>LEDs</td><td>1 to 300; default 8</td><td>How many LEDs the strip has</td></tr>
+<tr><td>LED type</td><td>WS2812 / SK6812 (GRB), WS2811 (RGB), SK6812 RGBW; default WS2812 / SK6812 (GRB)</td><td>The order of the colours: when red and green are swapped, choose the other one</td></tr>
+<tr><td>Highest brightness</td><td>1 to 100 %; default 50 %</td><td>What a brightness of 100 % gives. A lower one draws less current: at full white an LED takes up to 60 mA</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Commands of its own</h5>
+<div class="table">
+<table>
+<thead><tr><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Colour</td><td>write</td><td>The whole strip in one colour</td></tr>
+<tr><td>Fill</td><td>write</td><td>Some of the LEDs in one colour; the others stay as they are</td></tr>
+<tr><td>Level</td><td>write</td><td>The strip as a bar: that much of it is lit, from its start</td></tr>
+<tr><td>Effect</td><td>write</td><td>An effect the strip runs by itself until something else is shown</td></tr>
+<tr><td>Brightness</td><td>read, write</td><td>How bright everything on the strip is, the effects too</td></tr>
+<tr><td>Off</td><td>write</td><td>Dark, and the effect ended; the brightness stays</td></tr>
+<tr><td>Pixels</td><td>write</td><td>Some of the LEDs, each in its own colour; the others stay as they are</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+</main>
+</body>
+</html>

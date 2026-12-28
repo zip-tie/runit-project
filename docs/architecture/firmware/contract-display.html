@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Display contract · runIT architecture</title>
+<meta name="description" content="The display contract: what every colour panel offers.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Display contract</h1>
+<p>Colour displays have different chips and sizes. For whoever draws they are all the same: an area with a width and a height that takes pictures.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="From the screens to the panel">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M190 39H240" marker-end="url(#tip)"/>
+  <path class="flow" d="M460 39H510" marker-end="url(#tip)"/>
+  <path class="flow" d="M690 39H740" marker-end="url(#tip)"/>
+  <a href="screens.html" class="m-has"><rect x="0" y="10" width="190" height="58" rx="8"/><text class="name" x="95" y="36">Screens</text><text class="sub" x="95" y="55">draw</text></a>
+  <g class="l-sys"><rect x="240" y="10" width="220" height="58" rx="8"/><text class="name" x="350" y="36">Display contract</text><text class="sub" x="350" y="55">size, picture, light</text></g>
+  <a href="displays.html" class="l-devices"><rect x="510" y="10" width="180" height="58" rx="8"/><text class="name" x="600" y="36">Driver</text><text class="sub" x="600" y="55">of the panel's chip</text></a>
+  <a href="contract-buses.html" class="l-devices"><rect x="740" y="10" width="160" height="58" rx="8"/><text class="name" x="820" y="36">SPI</text><text class="sub" x="820" y="55">the fast bus</text></a>
+</svg>
+</figure>
+
+<h2>What it can do</h2>
+<div class="table">
+<table>
+<thead><tr><th>Command</th><th>What it is for</th><th>Who uses it</th></tr></thead>
+<tbody>
+<tr><td>Size</td><td>width, height and colour format, as the display stands now</td><td>screens, the app</td></tr>
+<tr><td>Brightness</td><td>the light behind the picture</td><td>the app, a <a class="term" href="words.html#program">program</a></td></tr>
+<tr><td>Turn</td><td>the picture in the panel itself</td><td>screens</td></tr>
+<tr><td>Piece of a picture</td><td>goes out by itself; the end is told</td><td>screens</td></tr>
+<tr><td>Health</td><td>does the panel still answer?</td><td>the app, screens</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Good to know</h2>
+<ul>
+<li>The picture goes out in pieces, so the board does not need memory for all of it.</li>
+<li>A display can lose power for a moment and come back empty. "Health" notices it, if the display has a wire to answer on, and it is set up again.</li>
+<li>While it is <a class="term" href="words.html#suspend">suspended</a>, the light is off.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Commands, events and errors</summary>
+<!-- commands DISPLAY -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Size</td><td>read</td><td>The size of the picture in the current orientation and the pixel format the panel takes.</td></tr>
+<tr><td><code>01</code></td><td>Brightness</td><td>read, write</td><td>The brightness of the backlight (its PWM duty).</td></tr>
+<tr><td><code>04</code></td><td>Health</td><td>read</td><td>Whether the panel still answers and runs; read only when its SDO line is wired (the Readable option), else Unknown.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_DISPLAY_BAD_WINDOW</code></td><td>high</td><td>{id}: the area {x1},{y1} to {x2},{y2} is empty, outside the screen or does not match the picture sent</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_DISPLAY_FLUSH_BUSY</code></td><td>high</td><td>{id} is still drawing the previous picture</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_DISPLAY_FLUSH_TIMEOUT</code></td><td>high</td><td>{id} did not finish drawing within {timeout_ms}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Panel</h3>
+<!-- api sys/devices_contracts/sys_display_contract/sys_display_contract.h: sys_display_set_backlight sys_display_set_orientation sys_display_flush sys_display_health_e -->
+<section class="api" id="sys_display_set_backlight">
+<h4>sys_display_set_backlight</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_display_set_backlight(uint8_t device, uint16_t brightness_duty)</code></pre>
+<p>Sets the backlight (op BACKLIGHT).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>device</code></td><td>Display device id</td></tr>
+<tr><td><code>brightness_duty</code></td><td>PWM duty, 0 .. 4095</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_RANGE</code> for a duty above 4095, or the error of the device write</p>
+</section>
+<section class="api" id="sys_display_set_orientation">
+<h4>sys_display_set_orientation</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_display_set_orientation(uint8_t device, uint8_t orientation)</code></pre>
+<p>Turns the picture (op ORIENTATION, write; local); GEOMETRY then answers the new size. Refused while a FLUSH is in flight (<code>ERR_DISPLAY_FLUSH_BUSY</code>).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>device</code></td><td>Display device id</td></tr>
+<tr><td><code>orientation</code></td><td><code>sys_display_orientation_e</code></td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_RANGE</code> for an orientation past 270 deg, or the error of the device write</p>
+</section>
+<section class="api" id="sys_display_flush">
+<h4>sys_display_flush</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_display_flush(uint8_t device, const void* pixels, uint32_t len,
+                        const display_window_t* window, display_flush_done_f done, void* done_ctx)</code></pre>
+<p>Draws a window of pixels on the panel (op FLUSH). It returns once the driver has queued the transfer; <code>done</code> is called from its interrupt when it ends, and the pixels stay untouched until then.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>device</code></td><td>Display device id</td></tr>
+<tr><td><code>pixels</code></td><td>The window's pixels in the GEOMETRY format, in DMA-capable memory</td></tr>
+<tr><td><code>len</code></td><td>Bytes: window width x height x bytes per pixel, at most GEOMETRY's <code>flush_max</code></td></tr>
+<tr><td><code>window</code></td><td>The window to draw</td></tr>
+<tr><td><code>done</code></td><td>The end of the transfer (ISR context)</td></tr>
+<tr><td><code>done_ctx</code></td><td>Passed to done</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_BAD_ARG</code> for a NULL window or done, or the driver's error passed (<code>BAD_ARG</code>, <code>BAD_WINDOW</code>, <code>FLUSH_BUSY</code>, TRANSFER, or the bus's own error from a driver on <code>sys_spi_contract</code>: the bus refused it; SUSPENDED...): then done is not called and nothing is sent</p>
+</section>
+<section class="api" id="sys_display_health_e">
+<h4>sys_display_health_e</h4>
+<pre><code>typedef enum sys_display_health_e sys_display_health_e</code></pre>
+<p>What HEALTH answers.</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board and start · runIT architecture</title>
+<meta name="description" content="The board profile and what happens when a board starts.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Board and start</h1>
+<p>The same firmware runs on every board. What a particular board has, its <a class="term" href="words.html#bus">buses</a>, chips and connectors, is in its <em>profile</em>. The profile is stored on the board, so an app that sees it for the first time knows at once what it is.</p>
+
+<h2>What happens at start</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="The order of the start">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M270 29H315" marker-end="url(#tip)"/>
+  <path class="flow" d="M585 29H630" marker-end="url(#tip)"/>
+  <path class="flow" d="M765 58V120" marker-end="url(#tip)"/>
+  <path class="flow" d="M630 149H585" marker-end="url(#tip)"/>
+  <path class="flow" d="M315 149H270" marker-end="url(#tip)"/>
+  <path class="flow" d="M135 178V240" marker-end="url(#tip)"/>
+  <g class="l-core"><rect x="0" y="0" width="270" height="58" rx="8"/><text class="name" x="135" y="26">1. The basics</text><text class="sub" x="135" y="45">memory, ID of the board, log</text></g>
+  <a href="providers.html" class="l-providers"><rect x="315" y="0" width="270" height="58" rx="8"/><text class="name" x="450" y="26">2. Ways to communicate</text><text class="sub" x="450" y="45">USB and Bluetooth first</text></a>
+  <g class="m-has"><rect x="630" y="0" width="270" height="58" rx="8"/><text class="name" x="765" y="26">3. Crash check</text><text class="sub" x="765" y="45">did the last starts crash?</text></g>
+  <a href="actions.html" class="m-keeps"><rect x="630" y="120" width="270" height="58" rx="8"/><text class="name" x="765" y="146">4. Profile</text><text class="sub" x="765" y="165">creates what the board has</text></a>
+  <a href="boards.html" class="m-talks"><rect x="315" y="120" width="270" height="58" rx="8"/><text class="name" x="450" y="146">5. Network and links</text><text class="sub" x="450" y="165">Wi-Fi, MQTT, other boards</text></a>
+  <a href="actions.html" class="m-keeps"><rect x="0" y="120" width="270" height="58" rx="8"/><text class="name" x="135" y="146">6. Project</text><text class="sub" x="135" y="165">your devices and settings</text></a>
+  <a href="vm.html" class="l-vm"><rect x="0" y="240" width="270" height="58" rx="8"/><text class="name" x="135" y="266">7. Program</text><text class="sub" x="135" y="285">if it is set to start itself</text></a>
+</svg>
+</figure>
+<p>Steps 4 to 6 run stored <a href="actions.html">actions</a>. The <a class="term" href="words.html#program">program</a> is part of the <a class="term" href="words.html#project">project</a>.</p>
+
+<h2>When a board keeps crashing</h2>
+<p>A wrong setting could crash the board at every start, and nobody could connect to correct it. So the board counts crashes that follow each other.</p>
+<div class="table">
+<table>
+<thead><tr><th>After</th><th>What is left out</th><th>What still works</th></tr></thead>
+<tbody>
+<tr><td>a few crashes</td><td>profile, links to boards, project</td><td>USB, Bluetooth, Wi-Fi, MQTT</td></tr>
+<tr><td>more of them</td><td>also Wi-Fi and MQTT</td><td>USB and Bluetooth</td></tr>
+</tbody>
+</table>
+</div>
+<p>Nothing stored is erased, and the app shows what was left out. A start that lasts a while clears the count.</p>
+
+<h2>The profile has two parts</h2>
+<ul>
+<li><strong>The commands</strong> that create the <a class="term" href="words.html#device">devices</a>. The board only runs them.</li>
+<li><strong>A description in JSON</strong> that only the app reads. The board keeps it and gives it back.</li>
+</ul>
+<p>When the app connects, it compares the description with the profile of the open project. If they differ, it changes nothing: the user chooses to write the project's profile to the board or to use the one from the board. A board with no profile gets the one of the project and restarts.</p>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_board -->
+<p class="uses">From core: <a href="core.html#nvs_store">NVS store</a>, <a href="core.html#router_queue">Command queue</a>, <a href="core.html#timer">Timers</a>. Other modules: <a href="actions.html">Actions</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands BOARD -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Append to the board's JSON</td><td>write</td><td>Adds one chunk at the end of the file. The offset must be the file's length.</td></tr>
+<tr><td><code>02</code></td><td>Erase the board's JSON</td><td>write</td><td>Empties the file.</td></tr>
+<tr><td><code>03</code></td><td>Board's JSON info</td><td>read</td><td>The file's length, CRC-32 and number of chunks.</td></tr>
+<tr><td><code>04</code></td><td>Read the board's JSON</td><td>read</td><td>Sends back one chunk of the file.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_BOARD_BOOT_LOOP</code></td><td>high</td><td>The project was not started: the board crashed {resets} times in a row soon after its start</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Start</h3>
+<!-- api sys/sys_board/sys_board.h: sys_board_boot_guard sys_board_boot sys_board_boot_project -->
+<section class="api" id="sys_board_boot_guard">
+<h4>sys_board_boot_guard</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_board_boot_guard(void)</code></pre>
+<p>Counts the crashes (a panic, a watchdog, a brownout) that follow each other, each within 30 s of its start, and holds back what may cause them (<code>sys_board.md</code> "Boot loop"). Boot, once, before <a href="#sys_board_boot"><code>sys_board_boot</code></a>; a start that lasts clears the count.</p>
+<h5>Returns</h5>
+<p><code>ERR_BOARD_BOOT_LOOP</code> when records are held back at this start, else NULL</p>
+</section>
+<section class="api" id="sys_board_boot">
+<h4>sys_board_boot</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_board_boot(void)</code></pre>
+<p>Queues a <code>RUN_ALL</code> of the profile's record on the router: a failing frame is reported, the next ones run. No record, or one held back (<a href="#sys_board_boot_guard"><code>sys_board_boot_guard</code></a>): nothing is queued. Boot, once the router runs and the board's own devices (its GPIO) exist.</p>
+<h5>Returns</h5>
+<p>NULL when queued or there is nothing to queue; the error of queueing it</p>
+</section>
+<section class="api" id="sys_board_boot_project">
+<h4>sys_board_boot_project</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_board_boot_project(void)</code></pre>
+<p>Queues a <code>RUN_ALL</code> of each of the stored Wi-Fi, MQTT, links and project records on the router, in this order, so the network, the project's settings (such as USB-PD voltage) and its devices/start commands replay automatically at every boot, right after <a href="#sys_board_boot"><code>sys_board_boot()</code></a>. No record, or one held back (<a href="#sys_board_boot_guard"><code>sys_board_boot_guard</code></a>): nothing is queued for it. One that cannot be queued holds up none after it.</p>
+<h5>Returns</h5>
+<p>NULL when queued or there is nothing to queue; the first error of queueing one</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

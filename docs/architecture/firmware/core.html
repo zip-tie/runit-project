@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>core · runIT architecture</title>
+<meta name="description" content="core: the building blocks every module of runit-esp is made from.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>core</h1>
+<p>The <strong>core</strong> layer holds the building blocks. They know nothing of devices, apps or boards. Every module is made from them, so all modules queue, count time and report errors in the same way.</p>
+<p>What to take for what, with an example, is in <a href="core-tools.html">Ready-made tools</a>.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 250" role="group" aria-label="What core gives to a module">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M140 58V96H450"/>
+  <path class="flow" d="M450 58V120" marker-end="url(#tip)"/>
+  <path class="flow" d="M760 58V96H450"/>
+  <path class="flow" d="M310 149H280" marker-end="url(#tip)"/>
+  <path class="flow" d="M590 149H620" marker-end="url(#tip)"/>
+  <a href="core-tools.html#talking" class="l-core"><rect x="0" y="0" width="280" height="58" rx="8"/><text class="name" x="140" y="26">Talking</text><text class="sub" x="140" y="45">router, data matrix, queues</text></a>
+  <a href="core-tools.html#memory" class="l-core"><rect x="310" y="0" width="280" height="58" rx="8"/><text class="name" x="450" y="26">Remembering</text><text class="sub" x="450" y="45">NVS store, memory</text></a>
+  <a href="core-tools.html#time" class="l-core"><rect x="620" y="0" width="280" height="58" rx="8"/><text class="name" x="760" y="26">Time</text><text class="sub" x="760" y="45">clock, timers</text></a>
+  <a href="sys.html" class="l-sys"><rect x="310" y="120" width="280" height="58" rx="8"/><text class="name" x="450" y="146">A module</text><text class="sub" x="450" y="165">adds only what is its own</text></a>
+  <a href="errors.html" class="l-core"><rect x="0" y="120" width="280" height="58" rx="8"/><text class="name" x="140" y="146">Errors</text><text class="sub" x="140" y="165">every failure, one way</text></a>
+  <a href="core-tools.html#wrong" class="l-core"><rect x="620" y="120" width="280" height="58" rx="8"/><text class="name" x="760" y="146">Counters</text><text class="sub" x="760" y="165">what was lost</text></a>
+</svg>
+</figure>
+
+<h2>The parts</h2>
+<div class="table">
+<table class="words">
+<tbody>
+<tr id="cmd"><td><strong>Command format</strong></td><td>How a command and an answer look in memory, and how a module takes one apart.</td></tr>
+<tr id="router"><td><strong>Router</strong></td><td>Finds the module a command is for. See <a href="router.html">Router</a>.</td></tr>
+<tr id="router_queue"><td><strong>Command queue</strong></td><td>Where commands wait for their turn, with a separate one for urgent commands. Also sends this board's own commands to another board.</td></tr>
+<tr id="data_matrix"><td><strong>Data matrix</strong></td><td>Passes messages between ports. See <a href="data-matrix.html">Data matrix</a>.</td></tr>
+<tr id="errors"><td><strong>Errors</strong></td><td>Error chains and where they are reported. See <a href="errors.html">Errors</a>.</td></tr>
+<tr id="nvs_store"><td><strong>NVS store</strong></td><td>Keeps named values in flash, so they survive a power cut.</td></tr>
+<tr id="timer"><td><strong>Timers</strong></td><td>Run something later or again and again.</td></tr>
+<tr id="time"><td><strong>Clock</strong></td><td>What time it is, and how long something took.</td></tr>
+<tr id="mem"><td><strong>Memory</strong></td><td>Hands out memory: the fast one inside the chip or the large one beside it.</td></tr>
+<tr id="board_id"><td><strong>Board identity</strong></td><td>The board's ID in the project, its name, and a number made new at each start.</td></tr>
+<tr id="link_frame"><td><strong>Framing</strong></td><td>Cuts a long message into pieces for a line and joins them on the other side. Finds damaged ones.</td></tr>
+<tr id="link_txq"><td><strong>Send queue</strong></td><td>Messages waiting for a line: urgent ones first, and those that can be lost do not take the last room.</td></tr>
+<tr id="crc"><td><strong>Checksum</strong></td><td>A number made from data. If it differs on the other side, the data is damaged.</td></tr>
+<tr id="stats_counter"><td><strong>Counters</strong></td><td>Count what was lost where nobody could be told, such as in a full queue.</td></tr>
+<tr id="package"><td><strong>Package loader</strong></td><td>Loads drivers that are not part of the firmware. See <a href="packages.html">Packages</a>.</td></tr>
+<tr id="random"><td><strong>Random numbers</strong></td><td>From the chip's generator.</td></tr>
+<tr id="board_log"><td><strong>Driver log</strong></td><td>Lets a driver write a line to the <a href="log.html">log</a>.</td></tr>
+<tr id="uart_fifo"><td><strong>UART repair</strong></td><td>Puts right a UART that hands its bytes over late.</td></tr>
+<tr id="utils"><td><strong>Building blocks</strong></td><td>Small helpers, and the way modules add themselves to the firmware when it is built.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Why it is separate</h2>
+<ul>
+<li><strong>One place to repair.</strong> A mistake in a queue is put right once, for Bluetooth, UART and MQTT together.</li>
+<li><strong>Easy to test.</strong> What depends on the chip is hidden behind these parts. In a test on a computer they are replaced, and time can be moved by hand. See <a href="testing.html">Testing</a>.</li>
+<li><strong>Another chip.</strong> Only these parts and the drivers of the chip have to change, not the modules.</li>
+</ul>
+</main>
+</body>
+</html>

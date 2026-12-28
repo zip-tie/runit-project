@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor contract · runIT architecture</title>
+<meta name="description" content="The sensor contract: one command for everything that measures.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Sensor contract</h1>
+<p>This is the smallest contract: one command, "give me the value". It is enough for every sensor, because what the value means is in the sensor's description.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 312" role="group" aria-label="Sensor contract: who asks and who answers">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M100 58L348.889 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58L450 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 58L551.111 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M348.889 184L100 252" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 184L450 252" marker-end="url(#tip)"/>
+  <path class="flow" d="M551.111 184L800 252" marker-end="url(#tip)"/>
+  <a href="vm.html" class="l-vm"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Program</text><text class="sub" x="100" y="45">if too hot, stop</text></a>
+  <a href="watches.html" class="m-says"><rect x="350" y="0" width="200" height="58" rx="8"/><text class="name" x="450" y="26">Watches</text><text class="sub" x="450" y="45">live values in the app</text></a>
+  <a href="boards.html" class="outside"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Another board</text><text class="sub" x="800" y="45">reads it from afar</text></a>
+  <g class="l-sys"><rect x="250" y="126" width="400" height="58" rx="8"/><text class="name" x="450" y="152">Sensor contract</text><text class="sub" x="450" y="171">one command: value</text></g>
+  <a href="sensors.html#climate" class="l-devices"><rect x="0" y="252" width="200" height="58" rx="8"/><text class="name" x="100" y="278">BME280</text><text class="sub" x="100" y="297">climate</text></a>
+  <a href="sensors.html#thermometers" class="l-devices"><rect x="350" y="252" width="200" height="58" rx="8"/><text class="name" x="450" y="278">DS18B20</text><text class="sub" x="450" y="297">temperature</text></a>
+  <a href="sensors.html#distance" class="l-devices"><rect x="700" y="252" width="200" height="58" rx="8"/><text class="name" x="800" y="278">HC-SR04</text><text class="sub" x="800" y="297">distance</text></a>
+</svg>
+</figure>
+
+<h2>Channels</h2>
+<p>A sensor has one channel for each thing it measures. The names and units, such as °C or %, are in the description of the <a class="term" href="words.html#driver">driver</a>, and the app shows them. The board sends only numbers: whole ones, in thousandths of the unit.</p>
+
+<h2>Reading does not measure</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="A sensor measures in its own time">
+  <path class="flow" d="M180 39H230" marker-end="url(#tip)"/>
+  <path class="flow" d="M430 39H480" marker-end="url(#tip)"/>
+  <path class="flow" d="M660 39H710" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="10" width="180" height="58" rx="8"/><text class="name" x="90" y="36">Sensor</text><text class="sub" x="90" y="55">slow</text></g>
+  <g class="l-devices"><rect x="230" y="10" width="200" height="58" rx="8"/><text class="name" x="330" y="36">Driver</text><text class="sub" x="330" y="55">measures by itself</text></g>
+  <g class="l-devices"><rect x="480" y="10" width="180" height="58" rx="8"/><text class="name" x="570" y="36">Last value</text><text class="sub" x="570" y="55">with its state</text></g>
+  <a href="vm.html" class="l-vm"><rect x="710" y="10" width="190" height="58" rx="8"/><text class="name" x="805" y="36">Whoever reads</text><text class="sub" x="805" y="55">at once</text></a>
+</svg>
+</figure>
+<p>Some sensors need almost a second. The driver measures with a timer, and a read takes the last value and never waits.</p>
+
+<h2>When there is no value</h2>
+<p>An old value never stands in for a missing one. The read is then an error that says why: not measured yet, no answer, damaged data or out of range. So a <a class="term" href="words.html#program">program</a> does not go on heating because a cable has come off.</p>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Commands, events and errors</summary>
+<!-- commands SENSOR -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Value</td><td>read</td><td>The last reading of a channel, in the channel's unit.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_SENSOR_BAD_CHANNEL</code></td><td>medium</td><td>{id} has no channel {channel}: it has {count}</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_SENSOR_NO_VALUE</code></td><td>low</td><td>{id} has not measured channel {channel} yet</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_SENSOR_NO_ANSWER</code></td><td>medium</td><td>{id} does not answer</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_SENSOR_BAD_DATA</code></td><td>medium</td><td>A reading of {id} came damaged</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_SENSOR_WRONG_CHIP</code></td><td>high</td><td>Another chip answers {id}: it says {got}, not {want}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_SENSOR_OUT_OF_RANGE</code></td><td>low</td><td>{id} finds nothing within its range</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>A reading</h3>
+<!-- api sys/devices_contracts/sys_sensor_contract/sys_sensor_contract.h: sys_sensor_state_e sys_sensor_reading_t -->
+<section class="api" id="sys_sensor_state_e">
+<h4>sys_sensor_state_e</h4>
+<pre><code>enum sys_sensor_state_e {
+  SYS_SENSOR_NOT_YET,
+  SYS_SENSOR_OK,
+  SYS_SENSOR_NO_ANSWER,
+  SYS_SENSOR_BAD_DATA,
+  SYS_SENSOR_OUT_OF_RANGE,
+};</code></pre>
+<p>How a channel's reading is.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_SENSOR_NOT_YET</code></td><td></td></tr>
+<tr><td><code>SYS_SENSOR_OK</code></td><td></td></tr>
+<tr><td><code>SYS_SENSOR_NO_ANSWER</code></td><td></td></tr>
+<tr><td><code>SYS_SENSOR_BAD_DATA</code></td><td></td></tr>
+<tr><td><code>SYS_SENSOR_OUT_OF_RANGE</code></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_sensor_reading_t">
+<h4>sys_sensor_reading_t</h4>
+<pre><code>struct sys_sensor_reading_t {
+  int32_t value;
+  uint8_t state;
+};</code></pre>
+<p>The last reading of a channel, as a driver keeps it.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>value</code></td><td>In thousandths of the channel's unit, when <code>state</code> is <code>SYS_SENSOR_OK</code></td></tr>
+<tr><td><code>state</code></td><td><a href="#sys_sensor_state_e"><code>sys_sensor_state_e</code></a></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

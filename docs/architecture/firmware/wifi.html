@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wi-Fi · runIT architecture</title>
+<meta name="description" content="Wi-Fi: joining a network and staying in it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Wi-Fi</h1>
+<p>This <a class="term" href="words.html#module">module</a> joins the board to one Wi-Fi network and keeps it there. It does nothing else with the network. Who sends data over it, such as <a href="mqtt.html">MQTT</a>, only waits until it is connected.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 180" role="group" aria-label="The states of Wi-Fi">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M200 66H330" marker-end="url(#tip)"/>
+  <path class="flow" d="M550 66H680" marker-end="url(#tip)"/>
+  <path class="flow" d="M680 94H550" marker-end="url(#tip)"/>
+  <path class="flow" d="M330 94H200" marker-end="url(#tip)"/>
+  <path class="flow" d="M790 108V150H100V108" marker-end="url(#tip)"/>
+  <g class="m-lines"><rect x="0" y="50" width="200" height="58" rx="8"/><text class="name" x="100" y="76">Off</text><text class="sub" x="100" y="95">the radio does nothing</text></g>
+  <g class="m-lines"><rect x="330" y="50" width="220" height="58" rx="8"/><text class="name" x="440" y="76">Connecting</text><text class="sub" x="440" y="95">joins, waits for an address</text></g>
+  <g class="m-lines"><rect x="680" y="50" width="220" height="58" rx="8"/><text class="name" x="790" y="76">Connected</text><text class="sub" x="790" y="95">others can use it</text></g>
+  <text class="case" x="265" y="56" text-anchor="middle">connect</text>
+  <text class="case" x="615" y="56" text-anchor="middle">joined</text>
+  <text class="case" x="615" y="114" text-anchor="middle">lost</text>
+  <text class="case" x="265" y="114" text-anchor="middle">disconnect</text>
+  <text class="case" x="445" y="168" text-anchor="middle">disconnect</text>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>Connect means "I want to be connected".</strong> The command returns at once. The status says when it worked.</li>
+<li><strong>It comes back by itself.</strong> While it is wanted, the board tries again after every loss or refusal, with a pause between tries. The last reason can be read.</li>
+<li><strong>One owner.</strong> Only the app and the stored setting switch Wi-Fi on or off. MQTT does not, so two parts never argue about it.</li>
+<li><strong>Memory only when needed.</strong> The Wi-Fi <a class="term" href="words.html#driver">driver</a> is made at the first use. A board that never uses Wi-Fi does not pay for it.</li>
+</ul>
+
+<h2>Looking for networks</h2>
+<p>A scan works in every state. It gives a list of networks, the strongest first. If the board is just connecting, that waits until the scan ends. So you can see the networks also when the one you set is not found.</p>
+
+<h2>What it uses below</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="What uses Wi-Fi">
+  <path class="flow" d="M200 39H240" marker-end="url(#tip)"/>
+  <path class="flow" d="M440 39H480" marker-end="url(#tip)"/>
+  <path class="flow" d="M660 39H700" marker-end="url(#tip)"/>
+  <a href="mqtt.html" class="m-lines"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">MQTT</text><text class="sub" x="100" y="55">talks to a broker</text></a>
+  <g class="m-lines"><rect x="240" y="10" width="200" height="58" rx="8"/><text class="name" x="340" y="36">TCP</text><text class="sub" x="340" y="55">opens connections</text></g>
+  <g class="m-lines"><rect x="480" y="10" width="180" height="58" rx="8"/><text class="name" x="570" y="36">Wi-Fi</text><text class="sub" x="570" y="55">in a network</text></g>
+  <g class="outside"><rect x="700" y="10" width="200" height="58" rx="8"/><text class="name" x="800" y="36">Driver</text><text class="sub" x="800" y="55">of the chip</text></g>
+</svg>
+</figure>
+<p><a class="term" href="words.html#tcp">TCP</a> is a small module of its own, with no commands. Any part that needs a connection to a server uses it.</p>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_wifi sys_tcp -->
+<p class="uses">From core: <a href="core.html#mem">Memory</a>, <a href="core.html#timer">Timers</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands WIFI -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Read Wi-Fi status</td><td>read</td><td>Returns the Wi-Fi state (Off, Connecting, Connected), the reason of the last drop, the IPv4 address, the configured SSID and whether a scan runs.</td></tr>
+<tr><td><code>02</code></td><td>Wi-Fi credentials</td><td>read, write</td><td>Sets or reads Wi-Fi station credentials (read returns SSID with an empty password field). While joined or joining, the board joins the new network at once.</td></tr>
+<tr><td><code>03</code></td><td>Connect Wi-Fi</td><td>write</td><td>Starts joining the configured network and returns at once; the board keeps it joined (rejoins after a drop) until DISCONNECT. STATUS shows when it is connected.</td></tr>
+<tr><td><code>04</code></td><td>Disconnect Wi-Fi</td><td>write</td><td>Leaves the network and stops the radio; the board no longer rejoins it.</td></tr>
+<tr><td><code>05</code></td><td>Scan Wi-Fi networks</td><td>write</td><td>Starts a scan of the networks in range and returns at once, in any state (a join in progress goes on after it). STATUS shows scanning until it is done; SCAN_RESULTS then lists what it found.</td></tr>
+<tr><td><code>06</code></td><td>Found Wi-Fi networks</td><td>read</td><td>The networks the last scan found, strongest first, one per SSID; hidden networks are left out.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_WIFI_BAD_ARG</code></td><td>high</td><td>Invalid Wi-Fi argument or parameter</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_WIFI_BAD_STATE</code></td><td>high</td><td>Wi-Fi has no network set (state {state})</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_WIFI_NO_MEM</code></td><td>high</td><td>Failed to create the Wi-Fi station's network interface</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_WIFI_HW</code></td><td>high</td><td>Wi-Fi hardware driver error ({esp_err})</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_WIFI_BUF_TOO_SMALL</code></td><td>medium</td><td>Wi-Fi output buffer too small: needed {needed_len} bytes, available {buffer_len}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Network</h3>
+<!-- api sys/wireless/sys_wifi/sys_wifi.h: sys_wifi_configure sys_wifi_connect sys_wifi_disconnect sys_wifi_get_state sys_wifi_is_connected sys_wifi_get_last_error -->
+<section class="api" id="sys_wifi_configure">
+<h4>sys_wifi_configure</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_wifi_configure(const char* ssid, const char* password)</code></pre>
+<p>Sets the network: <code>ssid</code> 1..32 characters, <code>password</code> 0..64 ("" = an open network). When connected or connecting, it joins the new network at once.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ssid</code></td><td>Network name, NUL-terminated.</td></tr>
+<tr><td><code>password</code></td><td>Password, NUL-terminated; "" for an open network.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_WIFI_BAD_ARG</code> for a NULL argument or a length out of range, else the driver's error.</p>
+</section>
+<section class="api" id="sys_wifi_connect">
+<h4>sys_wifi_connect</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_wifi_connect(void)</code></pre>
+<p>Wants the network joined: starts joining and returns at once. Kept joined from then on: after a drop or a failed try it tries again every <code>CONFIG_SYS_WIFI_RETRY_MS</code>, until <a href="#sys_wifi_disconnect"><code>sys_wifi_disconnect</code></a>.</p>
+<h5>Returns</h5>
+<p><code>ERR_WIFI_BAD_STATE</code> when no network is set, else the driver's error.</p>
+</section>
+<section class="api" id="sys_wifi_disconnect">
+<h4>sys_wifi_disconnect</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_wifi_disconnect(void)</code></pre>
+<p>Wants the network left: the radio stops. A socket over it is its owner's to close.</p>
+<h5>Returns</h5>
+<p>NULL; the result of the radio's stop is not reported.</p>
+</section>
+<section class="api" id="sys_wifi_get_state">
+<h4>sys_wifi_get_state</h4>
+<pre><code>sys_wifi_state_t sys_wifi_get_state(void)</code></pre>
+<p>The station's state.</p>
+<h5>Returns</h5>
+<p><code>SYS_WIFI_STATE_OFF</code>, <code>SYS_WIFI_STATE_CONNECTING</code> or <code>SYS_WIFI_STATE_CONNECTED</code>.</p>
+</section>
+<section class="api" id="sys_wifi_is_connected">
+<h4>sys_wifi_is_connected</h4>
+<pre><code>bool sys_wifi_is_connected(void)</code></pre>
+<p>Whether the board is on the network with an IPv4 address (<code>SYS_WIFI_STATE_CONNECTED</code>).</p>
+<h5>Returns</h5>
+<p>true when the state is <code>SYS_WIFI_STATE_CONNECTED</code>.</p>
+</section>
+<section class="api" id="sys_wifi_get_last_error">
+<h4>sys_wifi_get_last_error</h4>
+<pre><code>int32_t sys_wifi_get_last_error(void)</code></pre>
+<p>The last reason the network was lost (<code>wifi_err_reason_t</code>) or the driver's error; 0 once joined.</p>
+<h5>Returns</h5>
+<p>The last error code, 0 when there is none.</p>
+</section>
+<!-- /api -->
+<h3>Scan</h3>
+<!-- api sys/wireless/sys_wifi/sys_wifi.h: sys_wifi_scan sys_wifi_get_scan -->
+<section class="api" id="sys_wifi_scan">
+<h4>sys_wifi_scan</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_wifi_scan(void)</code></pre>
+<p>Starts a scan of the networks in range and returns at once (a scan running already: nothing). Works in every state: when off, the radio runs for the scan only; a join in progress waits for it and goes on after it. <code>sys_wifi_is_scanning</code> tells when it is done.</p>
+<h5>Returns</h5>
+<p>NULL when the scan started, else <code>ERR_WIFI_HW</code> (the driver's error) or <code>ERR_WIFI_NO_MEM</code>.</p>
+</section>
+<section class="api" id="sys_wifi_get_scan">
+<h4>sys_wifi_get_scan</h4>
+<pre><code>size_t sys_wifi_get_scan(sys_wifi_ap_t* aps, size_t max)</code></pre>
+<p>The networks the last scan found, strongest first, at most <code>max</code> (<code>SYS_WIFI_SCAN_MAX</code> are kept).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>aps</code></td><td>Receives the networks, up to <code>max</code> entries.</td></tr>
+<tr><td><code>max</code></td><td>Number of entries <code>aps</code> can hold.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>How many were written.</p>
+</section>
+<!-- /api -->
+<h3>TCP</h3>
+<!-- api sys/wireless/sys_tcp/sys_tcp.h: sys_tcp_open sys_tcp_send sys_tcp_receive sys_tcp_close -->
+<section class="api" id="sys_tcp_open">
+<h4>sys_tcp_open</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_tcp_open(sys_tcp_t* sock, const char* host, uint16_t port, uint32_t timeout_ms)</code></pre>
+<p>Opens <code>sock</code> to <code>host</code> (a name or an IPv4 address) and <code>port</code>, closing it first when open, waiting up to <code>timeout_ms</code> for the connect.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>sock</code></td><td>The socket to open; it is closed first when open.</td></tr>
+<tr><td><code>host</code></td><td>A host name or an IPv4 address, NUL-terminated.</td></tr>
+<tr><td><code>port</code></td><td>The TCP port.</td></tr>
+<tr><td><code>timeout_ms</code></td><td>The wait for the connect [ms].</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_TCP_BAD_ARG</code>, <code>ERR_TCP_RESOLVE</code> when the name is not found, <code>ERR_TCP_TIMEOUT</code> when the host does not answer in time, <code>ERR_TCP_CONNECT</code> with the errno otherwise.</p>
+</section>
+<section class="api" id="sys_tcp_send">
+<h4>sys_tcp_send</h4>
+<pre><code>int sys_tcp_send(sys_tcp_t* sock, const uint8_t* data, size_t len)</code></pre>
+<p>Sends all of <code>data</code> (a stalled peer fails it after the send timeout).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>sock</code></td><td>The open socket.</td></tr>
+<tr><td><code>data</code></td><td>The bytes to send.</td></tr>
+<tr><td><code>len</code></td><td>Number of bytes in <code>data</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>len</code>, or -errno (-ENOTCONN when closed, -ECONNRESET when the peer closed).</p>
+</section>
+<section class="api" id="sys_tcp_receive">
+<h4>sys_tcp_receive</h4>
+<pre><code>int sys_tcp_receive(sys_tcp_t* sock, uint8_t* buf, size_t max_len)</code></pre>
+<p>Reads what has come, never waiting.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>sock</code></td><td>The socket to read from.</td></tr>
+<tr><td><code>buf</code></td><td>Receives the bytes read.</td></tr>
+<tr><td><code>max_len</code></td><td>Size of <code>buf</code> in bytes.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The count, 0 when nothing has come, or -errno (-ENOTCONN when closed, -ECONNRESET when the peer closed).</p>
+</section>
+<section class="api" id="sys_tcp_close">
+<h4>sys_tcp_close</h4>
+<pre><code>void sys_tcp_close(sys_tcp_t* sock)</code></pre>
+<p>Closes <code>sock</code>, if open.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>sock</code></td><td>The socket; its fd is set to -1.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

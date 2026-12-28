@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power manager · runIT architecture</title>
+<meta name="description" content="The power manager: a budget for the power outputs, the battery, USB-C power and reactions to faults.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Power manager</h1>
+<p>Some boards have several power outputs, called <em>rails</em>, fed from one source. The power manager makes sure that together they do not take more than the source can give. It is optional: a <a class="term" href="words.html#project">project</a> that does not set it up runs without it. It has not run on the real power board yet.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="Source, budget, rails and faults">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M240 29H330" marker-end="url(#tip)"/>
+  <path class="flow" d="M570 29H640" marker-end="url(#tip)"/>
+  <path class="flow" d="M120 58V120" marker-end="url(#tip)"/>
+  <path class="flow" d="M240 149H285V44H330" marker-end="url(#tip)"/>
+  <path class="flow" d="M770 58V120" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M640 160H450V240" marker-end="url(#tip)"/>
+  <path class="flow" d="M120 178V269H330" marker-end="url(#tip)"/>
+  <path class="flow" d="M570 269H640" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="0" width="240" height="58" rx="8"/><text class="name" x="120" y="26">Source</text><text class="sub" x="120" y="45">adapter, USB-C, battery</text></g>
+  <g class="m-has"><rect x="330" y="0" width="240" height="58" rx="8"/><text class="name" x="450" y="26">Budget</text><text class="sub" x="450" y="45">voltage × current it may give</text></g>
+  <g class="m-has"><rect x="640" y="0" width="260" height="58" rx="8"/><text class="name" x="770" y="26">Each rail</text><text class="sub" x="770" y="45">gets its share</text></g>
+  <a href="devices.html" class="l-devices"><rect x="0" y="120" width="240" height="58" rx="8"/><text class="name" x="120" y="146">Input monitor</text><text class="sub" x="120" y="165">measures all the time</text></a>
+  <a href="devices.html" class="l-devices"><rect x="640" y="120" width="260" height="58" rx="8"/><text class="name" x="770" y="146">Regulators</text><text class="sub" x="770" y="165">make the voltage of a rail</text></a>
+  <g class="m-has"><rect x="330" y="240" width="240" height="58" rx="8"/><text class="name" x="450" y="266">Fault</text><text class="sub" x="450" y="285">too much, too hot, too low</text></g>
+  <a href="safe-state.html" class="m-safe"><rect x="640" y="240" width="260" height="58" rx="8"/><text class="name" x="770" y="266">Reaction</text><text class="sub" x="770" y="285">notify, suspend, reset, stop</text></a>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>The budget</strong> is what the source can give now. It changes when the voltage drops or another source is connected, and the rails are adjusted.</li>
+<li><strong>Two kinds of rails.</strong> A rail with a current you set must fit in the budget. The others share what is left equally.</li>
+<li><strong>It stands in the way of every change.</strong> A command to a regulator first passes the manager, whoever sent it. If it asks for too much, it gets what fits and an <a class="term" href="words.html#event">event</a> says so.</li>
+<li><strong>Faults have a table.</strong> For each rail and for the whole board you choose the reaction to each kind of fault.</li>
+</ul>
+
+<h2>Battery and USB-C</h2>
+<ul>
+<li><strong>Battery.</strong> The charge is estimated from the voltage of a cell. Low and critical are reported once each.</li>
+<li><strong>USB-C.</strong> A charger offers several voltages. The manager asks for the one you want or the closest it can get.</li>
+</ul>
+
+<h2>Its parts</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="The parts of the power manager">
+  <path class="flow" d="M280 39H330" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M570 39H640" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="l-core"><rect x="0" y="10" width="280" height="58" rx="8"/><text class="name" x="140" y="36">Counting</text><text class="sub" x="140" y="55">budget, source, battery</text></g>
+  <g class="m-has"><rect x="330" y="10" width="240" height="58" rx="8"/><text class="name" x="450" y="36">Doing</text><text class="sub" x="450" y="55">rails and reactions</text></g>
+  <a href="devices.html" class="l-devices"><rect x="640" y="10" width="260" height="58" rx="8"/><text class="name" x="770" y="36">Devices</text><text class="sub" x="770" y="55">monitors and regulators</text></a>
+</svg>
+</figure>
+<p>The part that counts touches no <a class="term" href="words.html#device">device</a>. So it is tested on a computer, with any numbers.</p>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_power_manager -->
+<p class="uses">From core: <a href="core.html#time">Clock</a>, <a href="core.html#timer">Timers</a>. Other modules: <a href="device-registry.html">Device registry</a>, <a href="events.html">Events</a>, <a href="safe-state.html">Safe state</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands POWER_MANAGER -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Power manager configuration</td><td>read, write</td><td>Sets how the power budget works: disabled, strict (total system power), or margin (total system power + margin), and the power source on a board without source pins.</td></tr>
+<tr><td><code>03</code></td><td>Set external supply limits</td><td>read, write</td><td>Sets the maximum voltage and current of an external power supply.</td></tr>
+<tr><td><code>04</code></td><td>Set battery parameters</td><td>read, write</td><td>Sets the cell chemistry, the number of cells in series and the low and critical charge thresholds.</td></tr>
+<tr><td><code>07</code></td><td>Read power status</td><td>read</td><td>Returns the active source, the power budget state, the input voltage readings and the battery state.</td></tr>
+<tr><td><code>08</code></td><td>USB-PD request</td><td>read, write</td><td>What to ask the USB-PD charger for on a USB source: its highest offer, or a set voltage at the most current offered there. A fixed profile below the set voltage raises PD_FIXED.</td></tr>
+<tr><td><code>09</code></td><td>Response matrix</td><td>read, write</td><td>The response to each power event, for the board and for each rail: a row per target (0xFF the board, else the rail's device ID). The write matches the rows by target; a target left out keeps its row.</td></tr>
+<tr><td><code>02</code></td><td>Board's power layout</td><td>write</td><td>The board's input and limits, from its profile; refused once a rail is added.</td></tr>
+<tr><td><code>05</code></td><td>Add a rail</td><td>write</td><td>Adds a regulator rail under the budget, from the board's profile; it stays until the board restarts.</td></tr>
+<tr><td><code>06</code></td><td>Remove a rail</td><td>write</td><td>Removes a regulator rail (load) from the power manager at runtime.</td></tr>
+<tr><td><code>0A</code></td><td>Stop power manager</td><td>write</td><td>Stops the power manager task, unsubscribes events, and releases rails until the next LAYOUT.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>330001</code></td><td>Input over-voltage</td><td>The input is above the board's maximum</td></tr>
+<tr><td><code>330007</code></td><td>Battery low</td><td>The battery charge passed the low threshold</td></tr>
+<tr><td><code>330008</code></td><td>Battery critical</td><td>The battery charge passed the critical threshold</td></tr>
+<tr><td><code>330009</code></td><td>Budget exceeded</td><td>The rails ask for more than the budget</td></tr>
+<tr><td><code>33000A</code></td><td>Source changed</td><td>The board is now fed from another source</td></tr>
+<tr><td><code>330010</code></td><td>USB-PD fixed profile</td><td>The charger has no adjustable profile for the set voltage: a lower fixed one is in use</td></tr>
+<tr><td><code>330011</code></td><td>Power limit reached</td><td>A rail command exceeded the power limit and was clamped (or refused below min_mA)</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_PWRM_NOT_READY</code></td><td>high</td><td>The power manager is not ready</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_PWRM_BUDGET_EXCEEDED</code></td><td>medium</td><td>{id} needs {requested_mW}; only {available_mW} is available</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_PWRM_BELOW_ALLOCATION</code></td><td>medium</td><td>The power budget fell to {limit_mW}, below the {allocated_mW} the outputs use</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_PWRM_FAULT</code></td><td>medium</td><td>{kind} on {channel} of {source} ({value}): {response}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_PWRM_RAIL_TAKEN</code></td><td>medium</td><td>{id} is already registered as a power rail</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_PWRM_NOT_RAIL</code></td><td>high</td><td>{id} is not a power rail of the board</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Set up</h3>
+<!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_manager_set_layout sys_power_manager_add_rail sys_power_manager_remove_rail sys_power_manager_stop -->
+<section class="api" id="sys_power_manager_set_layout">
+<h4>sys_power_manager_set_layout</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_layout(const sys_power_layout_t* layout)</code></pre>
+<p>Configures the board power layout and starts the power manager if stopped (on <code>board_timer</code>).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>layout</code></td><td>Board limits, monitor/USB-PD device IDs and source-good pins.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, or validation/startup error.</p>
+</section>
+<section class="api" id="sys_power_manager_add_rail">
+<h4>sys_power_manager_add_rail</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_add_rail(const sys_power_rail_t* rail)</code></pre>
+<p>Adds a regulator rail under the power manager's budget.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>rail</code></td><td>Rail configuration (vreg, optional monitor, minimum current).</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or registration error.</p>
+</section>
+<section class="api" id="sys_power_manager_remove_rail">
+<h4>sys_power_manager_remove_rail</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_remove_rail(const sys_power_rail_ref_t* ref)</code></pre>
+<p>Removes a regulator rail from the power manager's budget.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ref</code></td><td>Reference naming the regulator device ID.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or <code>ERR_PWRM_NOT_FOUND</code>.</p>
+</section>
+<section class="api" id="sys_power_manager_stop">
+<h4>sys_power_manager_stop</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_stop(void)</code></pre>
+<p>Stops the power manager, unhooks the <code>POWER_VREG</code> interceptor and clears all runtime state.</p>
+<h5>Returns</h5>
+<p>NULL on success.</p>
+</section>
+<!-- /api -->
+<h3>Settings</h3>
+<!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_manager_set_config sys_power_manager_set_psu sys_power_manager_set_battery sys_power_manager_set_pd sys_power_manager_set_matrix sys_power_manager_get_status -->
+<section class="api" id="sys_power_manager_set_config">
+<h4>sys_power_manager_set_config</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_config(const sys_power_manager_cfg_t* cfg)</code></pre>
+<p>Updates the budget enforcement mode, soft margin and fallback source.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>cfg</code></td><td>Budget configuration.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation error.</p>
+</section>
+<section class="api" id="sys_power_manager_set_psu">
+<h4>sys_power_manager_set_psu</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_psu(const sys_power_psu_t* psu)</code></pre>
+<p>Configures the external PSU limits (0/0 removes the PSU configuration).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>psu</code></td><td>PSU voltage and current limits.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation error.</p>
+</section>
+<section class="api" id="sys_power_manager_set_battery">
+<h4>sys_power_manager_set_battery</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_battery(const sys_power_battery_t* battery)</code></pre>
+<p>Configures battery chemistry, cell count and low/critical thresholds.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>battery</code></td><td>Battery configuration.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation error.</p>
+</section>
+<section class="api" id="sys_power_manager_set_pd">
+<h4>sys_power_manager_set_pd</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_pd(const sys_power_pd_t* pd)</code></pre>
+<p>Sets the USB-PD sink negotiation policy and applies it if a USB-PD device is configured.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>pd</code></td><td>Requested USB-PD mode and target voltage.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation/device error.</p>
+</section>
+<section class="api" id="sys_power_manager_set_matrix">
+<h4>sys_power_manager_set_matrix</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_matrix(const sys_power_response_row_t* rows, uint8_t count)</code></pre>
+<p>Replaces the fault response matrix for the board and rails.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>rows</code></td><td>Array of response rows.</td></tr>
+<tr><td><code>count</code></td><td>Number of rows in <code>rows</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation error.</p>
+</section>
+<section class="api" id="sys_power_manager_get_status">
+<h4>sys_power_manager_get_status</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_get_status(sys_power_status_t* out)</code></pre>
+<p>Reads a snapshot of the live power manager status.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>out</code></td><td>Destination for the status snapshot.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped.</p>
+</section>
+<!-- /api -->
+<h3>Types</h3>
+<!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_source_e sys_power_budget_mode_e sys_power_response_e -->
+<section class="api" id="sys_power_source_e">
+<h4>sys_power_source_e</h4>
+<pre><code>enum sys_power_source_e {
+  SYS_POWER_SOURCE_UNKNOWN = 0,
+  SYS_POWER_SOURCE_USB = 1,
+  SYS_POWER_SOURCE_PSU = 2,
+  SYS_POWER_SOURCE_BATTERY = 3,
+};</code></pre>
+<p>Optional runtime power manager (<code>sys_power_manager.md</code>). Auto-starts (on <code>board_timer</code>) on the first LAYOUT write and stops cleanly on STOP. Tracks runtime loads (RAIL / <code>RAIL_REMOVE</code> / <code>SYS_DEVICE_EV_REMOVED</code>), detects the active source, negotiates USB-PD, estimates LiPo charge, clamps <code>POWER_VREG</code> writes to the power limit (emitting <code>PWRM_EV_LIMIT_REACHED</code>), and runs the fault response matrix. Active board input power source.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_POWER_SOURCE_UNKNOWN</code></td><td>Source unknown</td></tr>
+<tr><td><code>SYS_POWER_SOURCE_USB</code></td><td>USB source</td></tr>
+<tr><td><code>SYS_POWER_SOURCE_PSU</code></td><td>External power supply</td></tr>
+<tr><td><code>SYS_POWER_SOURCE_BATTERY</code></td><td>Battery source</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_power_budget_mode_e">
+<h4>sys_power_budget_mode_e</h4>
+<pre><code>enum sys_power_budget_mode_e {
+  SYS_POWER_BUDGET_DISABLED = 0,
+  SYS_POWER_BUDGET_STRICT = 1,
+  SYS_POWER_BUDGET_MARGIN = 2,
+};</code></pre>
+<p>Power budget enforcement mode.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_POWER_BUDGET_DISABLED</code></td><td>Measure only; no budget limits enforced</td></tr>
+<tr><td><code>SYS_POWER_BUDGET_STRICT</code></td><td>Hold device draw strictly within total system power</td></tr>
+<tr><td><code>SYS_POWER_BUDGET_MARGIN</code></td><td>Hold device draw within total system power plus soft margin</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_power_response_e">
+<h4>sys_power_response_e</h4>
+<pre><code>enum sys_power_response_e {
+  SYS_POWER_RESPONSE_NOTIFY = 0,
+  SYS_POWER_RESPONSE_DISABLE = 1,
+  SYS_POWER_RESPONSE_RESET = 2,
+  SYS_POWER_RESPONSE_SAFE_STATE = 3,
+};</code></pre>
+<p>Fault response action for a power event.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_POWER_RESPONSE_NOTIFY</code></td><td>Raise event only</td></tr>
+<tr><td><code>SYS_POWER_RESPONSE_DISABLE</code></td><td>Suspend affected output</td></tr>
+<tr><td><code>SYS_POWER_RESPONSE_RESET</code></td><td>Reset affected device</td></tr>
+<tr><td><code>SYS_POWER_RESPONSE_SAFE_STATE</code></td><td>Stop program and enter safe state</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

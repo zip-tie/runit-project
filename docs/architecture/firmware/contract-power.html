@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power contracts · runIT architecture</title>
+<meta name="description" content="The power contracts: measuring, regulating, asking a charger and choosing a source.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Power contracts</h1>
+<p>Power has four contracts, because the chips on a board do four different jobs. One chip can have several of them.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 230" role="group" aria-label="Where the power contracts are on the way of the power">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M180 29H220" marker-end="url(#tip)"/>
+  <path class="flow" d="M410 29H440V84H460" marker-end="url(#tip)"/>
+  <path class="flow" d="M180 139H440V84"/>
+  <path class="flow" d="M590 84H620" marker-end="url(#tip)"/>
+  <path class="flow" d="M750 84H770" marker-end="url(#tip)"/>
+  <path class="flow" d="M685 113V170" marker-end="url(#tip)"/>
+  <path class="flow" d="M835 113V170" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M540 199H315V58" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="0" width="180" height="58" rx="8"/><text class="name" x="90" y="26">Charger</text><text class="sub" x="90" y="45">USB-C</text></g>
+  <g class="outside"><rect x="0" y="110" width="180" height="58" rx="8"/><text class="name" x="90" y="136">Battery</text><text class="sub" x="90" y="155">or an adapter</text></g>
+  <a href="power-chips.html#usb-c" class="l-devices"><rect x="220" y="0" width="190" height="58" rx="8"/><text class="name" x="315" y="26">USB-C power</text><text class="sub" x="315" y="45">asks for a voltage</text></a>
+  <a href="power-chips.html#switch" class="l-devices"><rect x="460" y="55" width="130" height="58" rx="8"/><text class="name" x="525" y="81">Switch</text><text class="sub" x="525" y="100">which one</text></a>
+  <a href="power-chips.html#monitor" class="l-devices"><rect x="620" y="55" width="130" height="58" rx="8"/><text class="name" x="685" y="81">Monitor</text><text class="sub" x="685" y="100">measures</text></a>
+  <a href="power-chips.html#regulator" class="l-devices"><rect x="770" y="55" width="130" height="58" rx="8"/><text class="name" x="835" y="81">Regulator</text><text class="sub" x="835" y="100">one output</text></a>
+  <a href="power.html" class="m-has"><rect x="540" y="170" width="360" height="58" rx="8"/><text class="name" x="720" y="196">Power manager</text><text class="sub" x="720" y="215">keeps all outputs within what there is</text></a>
+</svg>
+</figure>
+
+<h2>Power monitor</h2>
+<p>Measures the voltage, current and power of each channel. Give it a limit, and an <a class="term" href="words.html#event">event</a> tells when the current goes over it: a warning or a critical one. Not every chip can do all of it: a motor driver tells only the current, and some have no limits.</p>
+
+<h2>Regulator</h2>
+<p>One output. It can be switched on and off, and its voltage and highest current can be set. Events tell when the output is ready and when the chip had to protect itself: too much voltage or current, a short circuit, heat.</p>
+<p>If the <a class="term" href="words.html#project">project</a> has a <a href="power.html">power manager</a>, every change goes through it first.</p>
+
+<h2>USB-C power</h2>
+<p>A USB-C charger offers several voltages. This contract shows the offers and asks for one. An event tells when another charger is plugged in.</p>
+
+<h2>Supply switch</h2>
+<p>Chooses between two inputs or none. It always lets go of the first before it takes the second. When it is <a class="term" href="words.html#suspend">suspended</a> both are off, and after that the chosen one comes back.</p>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Commands, events and errors</summary>
+<h3>Power monitor</h3>
+<!-- commands POWER_MONITOR -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Voltage</td><td>read</td><td>Reads the voltage of a channel.</td></tr>
+<tr><td><code>01</code></td><td>Current</td><td>read</td><td>Reads the current of a channel (a reversed shunt reads negative).</td></tr>
+<tr><td><code>02</code></td><td>Current alert</td><td>write</td><td>Arms a hardware alert that publishes an event when the current crosses a threshold.</td></tr>
+<tr><td><code>03</code></td><td>Power</td><td>read</td><td>Reads the power of a channel.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>60004</code></td><td>Over-current warning</td><td>A channel's current crossed its warning threshold</td></tr>
+<tr><td><code>60005</code></td><td>Over-current critical</td><td>A channel's current crossed its critical threshold</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+<h3>Regulator</h3>
+<!-- commands POWER_VREG -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Enable</td><td>write</td><td>Switches the regulator output on or off.</td></tr>
+<tr><td><code>01</code></td><td>Output voltage</td><td>write</td><td>Sets the wanted output voltage; the output follows when it is enabled.</td></tr>
+<tr><td><code>02</code></td><td>Current limit</td><td>write</td><td>Sets the wanted output current limit.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>70001</code></td><td>Over-voltage</td><td>The output went above its limit</td></tr>
+<tr><td><code>70005</code></td><td>Over-current</td><td>The output passed its current limit</td></tr>
+<tr><td><code>70003</code></td><td>Short circuit</td><td>The output is shorted</td></tr>
+<tr><td><code>70002</code></td><td>Under-voltage</td><td>The output fell below its limit</td></tr>
+<tr><td><code>70006</code></td><td>Over-temperature</td><td>The regulator is too hot</td></tr>
+<tr><td><code>70010</code></td><td>Output ready</td><td>The output settled at the wanted voltage</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+<h3>USB-C power</h3>
+<!-- commands POWER_USB_PD -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Request</td><td>read, write</td><td>The voltage and current asked of the charger: the write asks, the read answers the last request the charger took (a refused one leaves it; 5 V and 500 mA at start).</td></tr>
+<tr><td><code>01</code></td><td>Offers</td><td>read</td><td>Every offer of the source (empty slots left out).</td></tr>
+<tr><td><code>02</code></td><td>Limits</td><td>read</td><td>The highest-voltage offer of the source.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>80001</code></td><td>New offers</td><td>The charger's offers are new: one was attached or swapped</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+<h3>Supply switch</h3>
+<!-- commands POWER_SUPPLY -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Source</td><td>read, write</td><td>Which source feeds the load: the write switches, the read answers the one that is on.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Power monitor</h3>
+<!-- api sys/devices_contracts/sys_power_contract/contracts/sys_power_monitor_contract.h: sys_power_alert_e pmon_alert_args_t -->
+<section class="api" id="sys_power_alert_e">
+<h4>sys_power_alert_e</h4>
+<pre><code>typedef enum sys_power_alert_e sys_power_alert_e</code></pre>
+<p>A monitor channel's current alert (<code>sys_power_alert_e</code>): the warning or the critical threshold.</p>
+</section>
+<section class="api" id="pmon_alert_args_t">
+<h4>pmon_alert_args_t</h4>
+<pre><code>struct pmon_alert_args_t {
+  uint8_t channel;
+  uint8_t alert;
+  int32_t threshold_mA;
+};</code></pre>
+<p>ALERT args.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>channel</code></td><td>Measured channel index</td></tr>
+<tr><td><code>alert</code></td><td><a href="#sys_power_alert_e"><code>sys_power_alert_e</code></a></td></tr>
+<tr><td><code>threshold_mA</code></td><td>Current threshold in mA</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<h3>USB-C power</h3>
+<!-- api sys/devices_contracts/sys_power_contract/contracts/sys_power_usb_pd_contract.h: sys_power_usb_pd_option_t sys_power_usb_pd_list_options -->
+<section class="api" id="sys_power_usb_pd_option_t">
+<h4>sys_power_usb_pd_option_t</h4>
+<pre><code>struct sys_power_usb_pd_option_t {
+  uint8_t slot;
+  uint8_t type;
+  uint16_t min_mV;
+  uint16_t max_mV;
+  uint16_t max_mA;
+};</code></pre>
+<p>One power option the source offers: the OPTIONS answer is an array of these.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>slot</code></td><td>1-based offer index from source</td></tr>
+<tr><td><code>type</code></td><td><code>sys_power_usb_pd_option_type_e</code></td></tr>
+<tr><td><code>min_mV</code></td><td>Minimum output voltage in mV</td></tr>
+<tr><td><code>max_mV</code></td><td>Maximum output voltage in mV</td></tr>
+<tr><td><code>max_mA</code></td><td>Maximum current in mA</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_power_usb_pd_list_options">
+<h4>sys_power_usb_pd_list_options</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_usb_pd_list_options(uint8_t device, <a href="#sys_power_usb_pd_option_t">sys_power_usb_pd_option_t</a>* out,
+                                    uint8_t max_options, uint8_t* out_count)</code></pre>
+<p>Reads what the charger offers (op OPTIONS): an answer of any number of options, so not <a href="device-registry.html#SYS_DEVICE_GET"><code>SYS_DEVICE_GET</code></a>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>device</code></td><td>USB-PD device ID</td></tr>
+<tr><td><code>out</code></td><td>Array for the options</td></tr>
+<tr><td><code>max_options</code></td><td>Size of out, at most <code>SYS_POWER_USB_PD_OPTIONS_MAX</code></td></tr>
+<tr><td><code>out_count</code></td><td>How many options were written</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_BAD_ARG</code> for a NULL out or <code>out_count</code>, or a <code>max_options</code> above <code>SYS_POWER_USB_PD_OPTIONS_MAX</code>; <code>ERR_CMD_BAD_LEN</code> for an answer that is not whole options; or the error of the device read</p>
+</section>
+<!-- /api -->
+<h3>Supply switch</h3>
+<!-- api sys/devices_contracts/sys_power_contract/contracts/sys_power_supply_contract.h: sys_power_supply_source_e -->
+<section class="api" id="sys_power_supply_source_e">
+<h4>sys_power_supply_source_e</h4>
+<pre><code>enum sys_power_supply_source_e {
+  SYS_POWER_SUPPLY_OFF = 0,
+  SYS_POWER_SUPPLY_A = 1,
+  SYS_POWER_SUPPLY_B = 2,
+};</code></pre>
+<p>Which source feeds the power mux's load (<code>sys_power_supply_source_e</code>).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_POWER_SUPPLY_OFF</code></td><td>Output unpowered</td></tr>
+<tr><td><code>SYS_POWER_SUPPLY_A</code></td><td>Output fed from source A</td></tr>
+<tr><td><code>SYS_POWER_SUPPLY_B</code></td><td>Output fed from source B</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contracts · runIT architecture</title>
+<meta name="description" content="Contracts: what all devices of one kind can do, and why it makes parts exchangeable.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Contracts</h1>
+<p>A <em>contract</em> is a list of commands that all <a class="term" href="words.html#device">devices</a> of one kind understand. Every device with pins knows "switch on", every sensor knows "give me your value". Who uses a device relies on the contract and not on the chip behind it.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 312" role="group" aria-label="Contract: pins: who asks and who answers">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M100 58L348.889 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58L450 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 58L551.111 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M348.889 184L100 252" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 184L450 252" marker-end="url(#tip)"/>
+  <path class="flow" d="M551.111 184L800 252" marker-end="url(#tip)"/>
+  <a href="virtual-devices.html#servo" class="l-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Servo</text><text class="sub" x="100" y="45">needs a PWM pin</text></a>
+  <a href="external-chips.html#motor-driver" class="l-devices"><rect x="350" y="0" width="200" height="58" rx="8"/><text class="name" x="450" y="26">Motor driver</text><text class="sub" x="450" y="45">needs several pins</text></a>
+  <a href="vm.html" class="l-vm"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Program</text><text class="sub" x="800" y="45">a block "set pin"</text></a>
+  <g class="l-sys"><rect x="250" y="126" width="400" height="58" rx="8"/><text class="name" x="450" y="152">Contract: pins</text><text class="sub" x="450" y="171">switch, read, PWM, measure</text></g>
+  <a href="chip-devices.html#pins" class="l-devices"><rect x="0" y="252" width="200" height="58" rx="8"/><text class="name" x="100" y="278">Pins of the chip</text><text class="sub" x="100" y="297">fast, few</text></a>
+  <a href="external-chips.html#pwm" class="l-devices"><rect x="350" y="252" width="200" height="58" rx="8"/><text class="name" x="450" y="278">PWM expander</text><text class="sub" x="450" y="297">16 more, over I2C</text></a>
+  <a href="external-chips.html#io" class="l-devices"><rect x="700" y="252" width="200" height="58" rx="8"/><text class="name" x="800" y="278">I/O expander</text><text class="sub" x="800" y="297">24 more, over I2C</text></a>
+</svg>
+</figure>
+<p>Above are those who ask, below those who answer. The servo moves to an expander by changing one setting, and its <a class="term" href="words.html#driver">driver</a> stays as it is.</p>
+
+<h2 id="all">The contracts there are</h2>
+<div class="table">
+<table>
+<thead><tr><th>Contract</th><th>What every one can do</th><th>Devices</th></tr></thead>
+<tbody>
+<tr id="kind-IO"><td><a href="contract-io.html">Pins</a></td><td>switch, read, PWM, measure or give a voltage</td><td><a href="chip-devices.html#pins">pins of the chip</a>, <a href="external-chips.html">expanders, voltage meter and output</a></td></tr>
+<tr id="kind-HBRIDGE"><td><a href="contract-hbridge.html">H-bridge</a></td><td>drive a motor both ways, brake</td><td><a href="external-chips.html#motor-driver">motor driver</a></td></tr>
+<tr id="kind-I2C"><td><a href="contract-buses.html">I2C bus</a></td><td>talk to many chips on two shared wires</td><td>the chip's <a class="term" href="words.html#i2c">I2C</a></td></tr>
+<tr id="kind-SPI"><td><a href="contract-buses.html">SPI bus</a></td><td>talk to fast chips, such as displays</td><td>the chip's SPI</td></tr>
+<tr id="kind-UART"><td><a href="contract-uart.html">UART</a></td><td>send and receive on a line to one other side</td><td>the chip's UART</td></tr>
+<tr id="kind-SENSOR"><td><a href="contract-sensor.html">Sensor</a></td><td>give the last measured values</td><td><a href="sensors.html">sensors</a></td></tr>
+<tr id="kind-DISPLAY"><td><a href="contract-display.html">Display</a></td><td>show a piece of a picture, set the light</td><td><a href="displays.html">displays</a></td></tr>
+<tr id="kind-POWER_MONITOR"><td><a href="contract-power.html">Power monitor</a></td><td>measure voltage, current and power</td><td><a href="power-chips.html#monitor">power monitor</a>, USB-C power chip, motor driver</td></tr>
+<tr id="kind-POWER_VREG"><td><a href="contract-power.html">Regulator</a></td><td>switch an output, set its voltage</td><td><a href="power-chips.html#regulator">regulator</a>, USB-C power chip</td></tr>
+<tr id="kind-POWER_USB_PD"><td><a href="contract-power.html">USB-C power</a></td><td>ask a charger for a voltage</td><td><a href="power-chips.html#usb-c">USB-C power chip</a></td></tr>
+<tr id="kind-POWER_SUPPLY"><td><a href="contract-power.html">Supply switch</a></td><td>choose between two inputs</td><td><a href="power-chips.html#switch">power switch</a></td></tr>
+<tr id="kind-EVENT"><td><a href="contract-event.html">Event receiver</a></td><td>be told about an <a class="term" href="words.html#event">event</a></td><td>any device that listens</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>What it gives</h2>
+<ul>
+<li><strong>Parts can be exchanged.</strong> Another motor driver, another display: the <a class="term" href="words.html#program">program</a> stays the same.</li>
+<li><strong>A new chip works at once.</strong> Its driver fills in the commands of a contract. All blocks, screens and other drivers that use the contract work with it.</li>
+<li><strong>It works across boards.</strong> A <a href="boards.html">device of another board</a> has the same contract, so it is used in the same way.</li>
+<li><strong>It can be tested without hardware.</strong> A <a href="virtual-devices.html#test-device">test device</a> answers to most contracts like a real one.</li>
+</ul>
+
+<h2>Contract or its own command</h2>
+<div class="table">
+<table>
+<thead><tr><th></th><th>From a contract</th><th>Its own</th></tr></thead>
+<tbody>
+<tr><td>Who has it</td><td>every device of the kind</td><td>only this type</td></tr>
+<tr><td>Example</td><td><a class="term" href="words.html#pwm">PWM</a> on a pin</td><td>"set target" of a servo</td></tr>
+<tr><td>Who can use it</td><td>anybody who knows the kind</td><td>blocks and forms made for this device</td></tr>
+</tbody>
+</table>
+</div>
+<p>A device can have several contracts. The motor driver is an H-bridge and also a power monitor, because it measures the current of its motors. It can also leave out a command its chip cannot do. Then that command is refused, and the app does not show it.</p>
+
+<h2>What a contract promises</h2>
+<ul>
+<li>The same command means the same everywhere, in the same units.</li>
+<li>A value the chip cannot do is refused. It is never quietly changed.</li>
+<li>What is dangerous is refused while the device is <a class="term" href="words.html#suspend">suspended</a>. Reading mostly still works.</li>
+</ul>
+
+</main>
+</body>
+</html>

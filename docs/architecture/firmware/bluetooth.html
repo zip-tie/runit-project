@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluetooth · runIT architecture</title>
+<meta name="description" content="Bluetooth: how an app connects to a board and a board to another one.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Bluetooth</h1>
+<p>The board uses Bluetooth Low Energy (BLE) in two roles at once. An app connects to it, and it can connect to another board. The <a class="term" href="words.html#module">module</a> moves data and does not look into it. The <a href="providers.html">providers</a> above it do the rest.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="The two roles of Bluetooth">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M200 69H260" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M540 69H600" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M200 279H260" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M540 279H600" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M400 98V145"/>
+  <path class="flow" d="M400 203V250"/>
+  <g class="outside"><rect x="0" y="40" width="200" height="58" rx="8"/><text class="name" x="100" y="66">App</text><text class="sub" x="100" y="85">one at a time</text></g>
+  <g class="m-lines"><rect x="260" y="40" width="280" height="58" rx="8"/><text class="name" x="400" y="66">The board can be found</text><text class="sub" x="400" y="85">services and characteristics</text></g>
+  <a href="providers.html" class="l-providers"><rect x="600" y="40" width="300" height="58" rx="8"/><text class="name" x="750" y="66">Bluetooth providers</text><text class="sub" x="750" y="85">session, logs, live values</text></a>
+  <a href="boards.html" class="outside"><rect x="0" y="250" width="200" height="58" rx="8"/><text class="name" x="100" y="276">Another board</text><text class="sub" x="100" y="295">the same firmware</text></a>
+  <g class="m-lines"><rect x="260" y="250" width="280" height="58" rx="8"/><text class="name" x="400" y="276">The board looks for one</text><text class="sub" x="400" y="295">keeps the link up</text></g>
+  <a href="providers.html" class="l-providers"><rect x="600" y="250" width="300" height="58" rx="8"/><text class="name" x="750" y="276">Provider of the link</text><text class="sub" x="750" y="295">a session with that board</text></a>
+  <g class="m-lines"><rect x="260" y="145" width="280" height="58" rx="8"/><text class="name" x="400" y="171">One task sends for both</text><text class="sub" x="400" y="190">a piece of each in turn</text></g>
+</svg>
+</figure>
+
+<h2>Words of Bluetooth</h2>
+<div class="table">
+<table>
+<thead><tr><th>Word</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Characteristic</td><td>One channel for data. An app can write to it, and the board can send through it.</td></tr>
+<tr><td>Service</td><td>A group of characteristics. The app finds the board by its service.</td></tr>
+<tr><td>MTU</td><td>The longest packet the two sides have agreed on.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>Long messages are cut.</strong> A message longer than one packet is sent in pieces and joined on the other side. If a piece is missing, the whole message is dropped and reported.</li>
+<li><strong>Every characteristic has its own queue.</strong> Urgent messages go first. When it is half full, data that can be lost, such as live values, no longer gets in. The rest is kept for answers.</li>
+<li><strong>Channels can be added while it runs.</strong> Your own characteristics appear without a restart. The board's own service cannot be changed, so the app never loses its connection to it.</li>
+<li><strong>An app that connects and says nothing</strong> is disconnected after a moment. Computers sometimes do that on their own, and the board would be hidden from the app.</li>
+</ul>
+
+<h2>Good to know</h2>
+<p>There is no pairing and no password. Anyone in range can connect to the board.</p>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_ble -->
+<p class="uses">From core: <a href="core.html#board_id">Board identity</a>, <a href="core.html#link_frame">Framing</a>, <a href="core.html#link_txq">Send queue</a>, <a href="core.html#mem">Memory</a>, <a href="core.html#time">Clock</a>. Other modules: <a href="sessions.html">Sessions</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands BLE -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Read BLE status</td><td>read</td><td>Returns the connection state, the negotiated MTU and the number of RX items dropped on a full buffer.</td></tr>
+<tr><td><code>02</code></td><td>Read GATT table</td><td>read</td><td>Returns every service and characteristic of the GATT table as the next APPLY leaves it.</td></tr>
+<tr><td><code>03</code></td><td>Scan for runIT boards</td><td>write</td><td>Starts a non-blocking BLE scan for boards advertising the runIT service.</td></tr>
+<tr><td><code>04</code></td><td>Read scan results</td><td>read</td><td>Returns whether the BLE scan is still active and the discovered runIT boards.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_BLE_STACK</code></td><td>high</td><td>Bluetooth failed (code {rc})</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_BLE_ADV</code></td><td>medium</td><td>The board could not start advertising (code {rc})</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_BLE_GATT</code></td><td>medium</td><td>Bluetooth service {uuid} could not be changed (code {rc})</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_BLE_SVC_LOCKED</code></td><td>low</td><td>Bluetooth service {uuid} cannot be changed</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_BLE_UUID_TAKEN</code></td><td>low</td><td>Bluetooth {uuid} is already in use</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_BLE_NOT_FOUND</code></td><td>medium</td><td>Bluetooth {uuid} does not exist</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_BLE_UUID</code></td><td>context</td><td>In Bluetooth {uuid}</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_BLE_NO_TX</code></td><td>medium</td><td>Bluetooth {uuid} cannot send</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_BLE_TX_FULL</code></td><td>medium</td><td>Bluetooth {uuid} is full: {len} bytes were not sent</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_BLE_TOO_LONG</code></td><td>medium</td><td>{len} bytes are too long for Bluetooth {uuid} (at most {max})</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_BLE_FRAG</code></td><td>low</td><td>Bluetooth {uuid}: a packet came out of order and its frame was dropped</td></tr>
+<tr><td><code>0C</code></td><td><code>ERR_BLE_HOOK</code></td><td>medium</td><td>Bluetooth {uuid} already has a receiver</td></tr>
+<tr><td><code>0D</code></td><td><code>ERR_BLE_CHANNEL</code></td><td>medium</td><td>Bluetooth channel {id} is not on the board</td></tr>
+<tr><td><code>0E</code></td><td><code>ERR_BLE_NO_CLIENT</code></td><td>low</td><td>Nobody listens on Bluetooth {uuid}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Services and characteristics</h3>
+<!-- api sys/wireless/sys_ble/sys_ble.h: sys_ble_service_create sys_ble_send sys_ble_hook -->
+<section class="api" id="sys_ble_service_create">
+<h4>sys_ble_service_create</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_ble_service_create(uint16_t uuid, bool primary)</code></pre>
+<p>The table's calls, the providers' (nothing else changes the table): staged until <code>sys_ble_apply</code> puts them live. A characteristic is in one service and its UUID is unique in the table.</p>
+<h5>Returns</h5>
+<p><code>ERR_BLE_UUID_TAKEN</code>, <code>ERR_BLE_NOT_FOUND</code>, <code>ERR_BLE_SVC_LOCKED</code>, <code>ERR_NO_MEM</code>, <code>ERR_BAD_ARG</code></p>
+</section>
+<section class="api" id="sys_ble_send">
+<h4>sys_ble_send</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_ble_send(uint16_t uuid, cmd_in_t head, cmd_in_t body, uint8_t flags, uint32_t wait_ms)</code></pre>
+<p>Queues one item for the client: a frame on a framed characteristic (split into packets by the BLE task), else bytes sent as notifications of the MTU less 3. No client: dropped, NULL. <code>CMD_SEND_URGENT</code> goes before the other items of a framed characteristic, in turn on one that is not; <code>CMD_SEND_SPARE</code> is refused when it would take more than half of the buffer.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>uuid</code></td><td>The characteristic</td></tr>
+<tr><td><code>head</code></td><td>The item, or its first part: 1..min(its buffer's largest item, <code>CMD_FRAME_MAX</code>) bytes in all</td></tr>
+<tr><td><code>body</code></td><td>The rest of an item in two parts, {0}: none</td></tr>
+<tr><td><code>flags</code></td><td><code>CMD_SEND_*</code></td></tr>
+<tr><td><code>wait_ms</code></td><td>How long to wait for room; not with <code>CMD_SEND_NOWAIT</code> or <code>CMD_SEND_SPARE</code></td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_BLE_NOT_FOUND</code>, <code>ERR_BLE_NO_TX</code>, <code>ERR_BLE_TOO_LONG</code>, <code>ERR_BLE_TX_FULL</code></p>
+</section>
+<section class="api" id="sys_ble_hook">
+<h4>sys_ble_hook</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_ble_hook(uint16_t uuid, sys_ble_rx_f cb, void* ctx, bool* framed)</code></pre>
+<p>Takes the hook of a characteristic, or lets it go (<code>cb</code> NULL; the hook's <code>ctx</code> only, a gone characteristic is NULL; it waits for the call of a hook in flight). A taken hook hears the link's state at once. Never from a hook.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>uuid</code></td><td>The characteristic</td></tr>
+<tr><td><code>cb</code></td><td>The hook, NULL to let it go</td></tr>
+<tr><td><code>ctx</code></td><td>Passed to cb</td></tr>
+<tr><td><code>framed</code></td><td>Whether the characteristic is framed; may be NULL</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_BLE_NOT_FOUND</code>, <code>ERR_BLE_HOOK</code> (another ctx holds it)</p>
+</section>
+<!-- /api -->
+<h3>Link to another board</h3>
+<!-- api sys/wireless/sys_ble/sys_ble.h: sys_ble_central_open sys_ble_central_close sys_ble_central_send -->
+<section class="api" id="sys_ble_central_open">
+<h4>sys_ble_central_open</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_ble_central_open(uint8_t addr_type, const uint8_t addr, uint16_t svc, uint16_t chr,
+                           uint16_t tx_bytes, sys_ble_rx_f cb, void* ctx)</code></pre>
+<p>Opens the board's outgoing BLE central link to another runIT board (one at a time). Connects automatically as soon as NimBLE is ready, discovers <code>svc</code> and its framed session characteristic <code>chr</code>, subscribes to its notifications, and reconnects automatically after any disconnect or peer reset until <a href="#sys_ble_central_close"><code>sys_ble_central_close</code></a>. <code>cb(ctx, NULL, 1)</code> fires once subscribed (UP), <code>cb(ctx, NULL, 0)</code> on disconnect (DOWN), <code>cb(ctx, data, len)</code> on each reassembled session frame.</p>
+<h5>Returns</h5>
+<p><code>ERR_BAD_ARG</code>, <code>ERR_BLE_HOOK</code> (already open), <code>ERR_NO_MEM</code></p>
+</section>
+<section class="api" id="sys_ble_central_close">
+<h4>sys_ble_central_close</h4>
+<pre><code>void sys_ble_central_close(void* ctx)</code></pre>
+<p>Closes the outgoing BLE central link (stops reconnecting, disconnects if connected, lets go of the hook and waits for any callback in flight). Never called from a hook.</p>
+</section>
+<section class="api" id="sys_ble_central_send">
+<h4>sys_ble_central_send</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_ble_central_send(cmd_in_t head, cmd_in_t body, uint8_t flags, uint32_t wait_ms)</code></pre>
+<p>Queues one frame, <code>head</code> and then <code>body</code> ({0}: none), for the connected BLE central peer (split into ATT Write-Without-Response packets on the BLE task), its flags as on a framed characteristic of <a href="#sys_ble_send"><code>sys_ble_send</code></a>. Not connected / not subscribed: dropped, NULL.</p>
+<h5>Returns</h5>
+<p><code>ERR_BLE_TOO_LONG</code>, <code>ERR_BLE_TX_FULL</code></p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

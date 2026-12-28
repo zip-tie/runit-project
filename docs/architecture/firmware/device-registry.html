@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device registry · runIT architecture</title>
+<meta name="description" content="The device registry: how every device of the board is made, called and removed.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Device registry</h1>
+<p>Every pin, <a class="term" href="words.html#bus">bus</a>, chip, motor and sensor is a <em>device</em>. The registry keeps the list of them and is the only way to use one. Whoever wants a servo to move asks the registry, not the <a class="term" href="words.html#driver">driver</a>.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="The way of a call through the device registry">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M140 58V89H82V120" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58V89H82"/>
+  <path class="flow" d="M760 58V89H450"/>
+  <path class="flow" d="M164 149H184" marker-end="url(#tip)"/>
+  <path class="flow" d="M348 149H368" marker-end="url(#tip)"/>
+  <path class="flow" d="M532 149H552" marker-end="url(#tip)"/>
+  <path class="flow" d="M716 149H736" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 178V240" marker-end="url(#tip)"/>
+  <path class="flow" d="M634 178V240" marker-end="url(#tip)"/>
+  <a href="vm.html" class="l-vm"><rect x="0" y="0" width="280" height="58" rx="8"/><text class="name" x="140" y="26">Program</text><text class="sub" x="140" y="45">a block uses a device</text></a>
+  <a href="router.html" class="l-core"><rect x="310" y="0" width="280" height="58" rx="8"/><text class="name" x="450" y="26">Router</text><text class="sub" x="450" y="45">a command for a device</text></a>
+  <a href="devices.html" class="l-devices"><rect x="620" y="0" width="280" height="58" rx="8"/><text class="name" x="760" y="26">Another device</text><text class="sub" x="760" y="45">a servo uses its pin</text></a>
+  <g class="m-has"><rect x="0" y="120" width="164" height="58" rx="8"/><text class="name" x="82" y="146">Guard</text><text class="sub" x="82" y="165">may change or refuse</text></g>
+  <g class="m-has"><rect x="184" y="120" width="164" height="58" rx="8"/><text class="name" x="266" y="146">Lock</text><text class="sub" x="266" y="165">one call at a time</text></g>
+  <g class="m-has"><rect x="368" y="120" width="164" height="58" rx="8"/><text class="name" x="450" y="146">Checks</text><text class="sub" x="450" y="165">exists, not suspended</text></g>
+  <a href="device-interface.html" class="l-devices"><rect x="552" y="120" width="164" height="58" rx="8"/><text class="name" x="634" y="146">Driver</text><text class="sub" x="634" y="165">does the work</text></a>
+  <a href="events.html" class="m-says"><rect x="736" y="120" width="164" height="58" rx="8"/><text class="name" x="818" y="146">Events</text><text class="sub" x="818" y="165">what has changed</text></a>
+  <a href="boards.html" class="outside"><rect x="310" y="240" width="280" height="58" rx="8"/><text class="name" x="450" y="266">Another board</text><text class="sub" x="450" y="285">if the device is there</text></a>
+  <a href="devices.html" class="l-devices"><rect x="620" y="240" width="280" height="58" rx="8"/><text class="name" x="760" y="266">Chip or another device</text><text class="sub" x="760" y="285">pins, buses</text></a>
+</svg>
+</figure>
+
+<p>The guard is the <a href="power.html">power manager</a>, if the board uses it: it looks at commands to regulators. All others go straight to the lock.</p>
+
+<h2>What it does</h2>
+<ul>
+<li><strong>One way in.</strong> A <a class="term" href="words.html#program">program</a>, a command from the app and another driver all go through the same steps. So the checks cannot be passed by.</li>
+<li><strong>One call at a time.</strong> Each device has a <a class="term" href="words.html#lock">lock</a>. Two <a class="term" href="words.html#task">tasks</a> cannot use one device at the same moment, but two devices work side by side.</li>
+<li><strong>It knows who uses what.</strong> A pin has one owner: a servo takes it, and nobody else can switch it. The expander the pin is on cannot be removed as long as the servo is there.</li>
+<li><strong>It cleans up.</strong> What a device takes, such as pins or timers, is written down. When the device goes, the registry gives it all back. A driver cannot forget it.</li>
+</ul>
+
+<h2>The life of a device</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 150" role="group" aria-label="The states of a device">
+  <path class="flow" d="M200 75H300" marker-end="url(#tip)"/>
+  <path class="flow" d="M500 64H640" marker-end="url(#tip)"/>
+  <path class="flow" d="M640 88H500" marker-end="url(#tip)"/>
+  <g class="m-has"><rect x="0" y="46" width="200" height="58" rx="8"/><text class="name" x="100" y="72">Created</text><text class="sub" x="100" y="91">the driver sets it up</text></g>
+  <g class="l-devices"><rect x="300" y="46" width="200" height="58" rx="8"/><text class="name" x="400" y="72">Working</text><text class="sub" x="400" y="91">takes every command</text></g>
+  <g class="m-has"><rect x="640" y="46" width="240" height="58" rx="8"/><text class="name" x="760" y="72">Suspended</text><text class="sub" x="760" y="91">safe: outputs off, no writes</text></g>
+  <text class="case" x="570" y="54" text-anchor="middle">suspend</text>
+  <text class="case" x="570" y="108" text-anchor="middle">resume</text>
+</svg>
+</figure>
+<p>Suspend puts a device into its <a class="term" href="words.html#safe-state">safe state</a>. The same is done before it is removed, so a motor never keeps running after its device is gone. A sweep does it for all devices at once, each one before the devices it uses.</p>
+<p>An ID can be used again for a new device. The registry counts each time it is given out, so a late timer or <a class="term" href="words.html#event">event</a> of the old device never reaches the new one.</p>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_device sys_device_router -->
+<p class="uses">From core: <a href="core.html#mem">Memory</a>. Other modules: <a href="events.html">Events</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<p>They make and remove devices and work on any of them. What a device itself can do is in its <a href="contracts.html#all">contract</a>.</p>
+<!-- commands DEVICE -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Create device</td><td>write</td><td>Creates a new local device instance in the target slot using its device type ID, creation flags, and packed type-specific configuration.</td></tr>
+<tr><td><code>01</code></td><td>Reset device</td><td>write</td><td>Reinitializes hardware registers and driver state back to the default state configured at creation.</td></tr>
+<tr><td><code>02</code></td><td>Suspend device</td><td>write</td><td>Puts the device into a safe low-power or stopped state and rejects non-system operations until resumed.</td></tr>
+<tr><td><code>03</code></td><td>Resume device</td><td>write</td><td>Restores the device after suspension and resumes normal operation. Refused while the board is in its safe state: SYS SAFE_LEAVE resumes every device.</td></tr>
+<tr><td><code>04</code></td><td>Remove device</td><td>write</td><td>Destroys the device instance, frees its slot and hardware resources. Refused for system devices or devices used by others.</td></tr>
+<tr><td><code>05</code></td><td>Device info</td><td>read</td><td>Reads the runtime metadata of an existing device slot (type ID and suspend state).</td></tr>
+<tr><td><code>06</code></td><td>List operations</td><td>read</td><td>Returns all remote-callable operations supported by this device along with their supported directions (LOCAL ops excluded).</td></tr>
+<tr><td><code>07</code></td><td>Create remote device proxy</td><td>write</td><td>Creates a proxy slot for a device running on another board over a session link.</td></tr>
+<tr><td><code>08</code></td><td>List devices</td><td>read</td><td>Lists every device that exists on the board: its ID, type, whether it is suspended and whether it is a device of another board. Sent to the ID that addresses no device (SYS_DEVICE_ID_NONE), in place of an INFO to every ID, which is an error for each that is not there.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>2F0001</code></td><td>Device suspended</td><td>The device entered the suspended state.</td></tr>
+<tr><td><code>2F0002</code></td><td>Device resumed</td><td>The device resumed normal operation.</td></tr>
+<tr><td><code>2F0003</code></td><td>Device reset</td><td>The device was reset to its configured defaults.</td></tr>
+<tr><td><code>2F0004</code></td><td>Device created</td><td>A new device instance was created in this slot.</td></tr>
+<tr><td><code>2F0005</code></td><td>Device removed</td><td>The device instance was removed from this slot.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_DEV_BAD_ID</code></td><td>high</td><td>{id} is not a valid device ID</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_DEV_NOT_FOUND</code></td><td>medium</td><td>{id} does not exist</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_DEV_ID_TAKEN</code></td><td>medium</td><td>The ID of {id} is already taken</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_DEV_TYPE_UNKNOWN</code></td><td>high</td><td>The board does not know {type}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_DEV_SUSPENDED</code></td><td>medium</td><td>{id} is suspended</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_DEV_INSTALL</code></td><td>context</td><td>While creating {id} ({type})</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_DEV_ID</code></td><td>context</td><td>In {id}</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_DEV_BAD_PIN</code></td><td>high</td><td>{id} has no {pin}</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_DEV_OP</code></td><td>context</td><td>In {op}</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_DEV_UNKNOWN_OP</code></td><td>high</td><td>The device cannot do {op}</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_DEV_PIN_LOCKED</code></td><td>high</td><td>{pin} of {id} is held by {owner}</td></tr>
+<tr><td><code>0C</code></td><td><code>ERR_DEV_IN_USE</code></td><td>medium</td><td>{id} cannot be removed: other devices use it ({users})</td></tr>
+<tr><td><code>0D</code></td><td><code>ERR_DEV_FAULT_RESPONSE</code></td><td>high</td><td>The response to an error of {id} failed (step {stage}, {action})</td></tr>
+<tr><td><code>0E</code></td><td><code>ERR_DEV_SYSTEM</code></td><td>medium</td><td>{id} is part of the board and cannot be removed</td></tr>
+<tr><td><code>0F</code></td><td><code>ERR_DEV_REMOTE_DOWN</code></td><td>high</td><td>{id} is on {board}, which cannot be reached</td></tr>
+<tr><td><code>10</code></td><td><code>ERR_DEV_LOCAL_OP</code></td><td>high</td><td>{op} runs only inside the board, not as a command</td></tr>
+<tr><td><code>11</code></td><td><code>ERR_DEV_REENTRY</code></td><td>high</td><td>{id} was called from inside its own call</td></tr>
+<tr><td><code>12</code></td><td><code>ERR_DEV_NOT_LOCKED</code></td><td>high</td><td>{id} was changed without its lock</td></tr>
+<tr><td><code>13</code></td><td><code>ERR_DEV_BUSY</code></td><td>medium</td><td>{id} is busy with {op} and did not answer in time</td></tr>
+<tr><td><code>14</code></td><td><code>ERR_DEV_CYCLE</code></td><td>high</td><td>{id} cannot use {dep}: {dep} already uses {id}</td></tr>
+<tr><td><code>15</code></td><td><code>ERR_DEV_PIN_NOT_OWNED</code></td><td>high</td><td>{pin} of {id} belongs to {owner}: only that device can free it</td></tr>
+<tr><td><code>16</code></td><td><code>ERR_DEV_REMOTE_DEP</code></td><td>low</td><td>{id} uses {dep}, a device of another board: its calls go over the connection</td></tr>
+<tr><td><code>17</code></td><td><code>ERR_DEV_SAFE_STATE</code></td><td>medium</td><td>Refused: the board is in its safe state</td></tr>
+<tr><td><code>18</code></td><td><code>ERR_DEV_TYPE_TAKEN</code></td><td>medium</td><td>The board has {type} already</td></tr>
+<tr><td><code>19</code></td><td><code>ERR_DEV_TYPE_IN_USE</code></td><td>medium</td><td>{id} is a {type}, so its package cannot go</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Using a device</h3>
+<!-- api sys/sys_device/sys_device.h: SYS_DEVICE_SET SYS_DEVICE_GET sys_device_call sys_device_list -->
+<section class="api" id="SYS_DEVICE_SET">
+<h4>SYS_DEVICE_SET</h4>
+<pre><code>SYS_DEVICE_SET(id, P, name, ...)</code></pre>
+<p>Writes op <code>OP_NAME</code> with its value built from the fields given (none for an op without args).</p>
+<h5>Example</h5>
+<pre><code><a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_DEVICE_SET(motor, CONTRACT_HBRIDGE, OP_DRIVE, .channel = 0, .drive = 800));
+<a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_DEVICE_SET(id, CONTRACT_SYS_DEVICE, OP_SUSPEND));</code></pre>
+</section>
+<section class="api" id="SYS_DEVICE_GET">
+<h4>SYS_DEVICE_GET</h4>
+<pre><code>SYS_DEVICE_GET(id, P, name, answer, ...)</code></pre>
+<p>Reads op <code>OP_NAME</code> into <code>*answer</code> (its value type), the key built from the fields given after it (none for an op without a key). <code>ERR_CMD_BAD_LEN</code> unless the device answered exactly that size.</p>
+<h5>Example</h5>
+<pre><code>int32_t mA; <a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_DEVICE_GET(mon, CONTRACT_PMON, OP_CURRENT, &amp;mA, .channel = 1));
+sys_device_info_t info; <a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_DEVICE_GET(id, CONTRACT_SYS_DEVICE, OP_INFO, &amp;info));</code></pre>
+</section>
+<section class="api" id="sys_device_call">
+<h4>sys_device_call</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_call(uint8_t id, uint8_t dir, uint16_t op, cmd_in_t in, cmd_out_t* out)</code></pre>
+<p>Runs side <code>dir</code> (<a href="router.html#cmd_dir_e"><code>cmd_dir_e</code></a>) of op <code>op</code> of device <code>id</code> without a transport: device-to-device calls, the contract wrappers, event listeners, timers, the board creating its devices (op CREATE, a write, args [type u16][flags u8][create struct]). <code>in</code> and <code>out</code> are the op's wire payload and answer, the same types a handler gets (any size: the payload is used in place).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>Device ID</td></tr>
+<tr><td><code>dir</code></td><td><a href="router.html#cmd_dir_e"><code>cmd_dir_e</code></a>: the read or the write side</td></tr>
+<tr><td><code>op</code></td><td>Op number, <code>SYS_DEVICE_OP</code>(contract, n)</td></tr>
+<tr><td><code>in</code></td><td>The op's payload (<code>data</code> may be NULL when <code>len</code> is 0)</td></tr>
+<tr><td><code>out</code></td><td>The answer: a buffer (<code>data</code>, <code>cap</code>) the op fills, <code>len</code> is its size; may be NULL for no answer</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_DEV_NOT_FOUND</code>, <code>ERR_DEV_UNKNOWN_OP</code>, <code>ERR_DEV_SUSPENDED</code>, <code>ERR_DEV_SAFE_STATE</code>, <code>ERR_DEV_BUSY</code> (the device's lock was not free within <code>CONFIG_SYS_DEVICE_LOCK_TIMEOUT_MS</code>), <code>ERR_DEV_REENTRY</code> (the calling task is inside an op of this device), or the op's error, wrapped in <code>ERR_DEV_ID</code> and <code>ERR_DEV_OP</code></p>
+<h5>Example</h5>
+<pre><code>cmd_out_t out = {.data = buf, .cap = sizeof(buf)};
+<a href="errors.html#ERR_TRY">ERR_TRY</a>(sys_device_call(id, CMD_DIR_READ, CONTRACT_SYS_DEVICE_OP_OPS, (cmd_in_t){NULL, 0}, &amp;out));</code></pre>
+</section>
+<section class="api" id="sys_device_list">
+<h4>sys_device_list</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_list(cmd_out_t* out)</code></pre>
+<p>The answer of LIST (a read of <code>CONTRACT_SYS_DEVICE_OP_LIST</code> to <code>SYS_DEVICE_ID_NONE</code>): a <code>sys_device_list_row_t</code> of every device that exists, by ID. One request in place of an INFO to every ID the asker keeps, which is an error for each that does not exist.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>out</code></td><td>The answer</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_CMD_OUT_FULL</code> when the answer does not fit</p>
+</section>
+<!-- /api -->
+<h3>All devices at once</h3>
+<!-- api sys/sys_device/sys_device.h: sys_device_sweep sys_device_safe -->
+<section class="api" id="sys_device_sweep">
+<h4>sys_device_sweep</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_sweep(uint16_t op)</code></pre>
+<p>Runs SUSPEND, RESUME, RESET or REMOVE (<code>op</code>, else <code>ERR_DEV_UNKNOWN_OP</code>) on every device, in the order of the declared uses: a device before the devices it uses, RESUME the other way round. REMOVE leaves the board's own devices (<code>SYS_DEVICE_CREATE_SYSTEM</code>); RESET skips a device whose type has none. Best effort: all are tried, the first error is returned (wrapped in <code>ERR_DEV_ID</code>), the others go to <a href="errors.html#err_report"><code>err_report()</code></a>; a device whose lock is not free in time fails with <code>ERR_DEV_BUSY</code> and the sweep goes on. While SUSPEND runs, a write that comes from no device (a command, the VM, a module) and a CREATE are refused on every device (<code>ERR_DEV_SUSPENDED</code>), also on the ones the sweep has not reached yet; a device's own calls still go through, so a suspend() hook reaches the devices it uses. RESUME is refused while the safe state is latched (<code>sys_device_safe_set</code>). One event tells of the sweep (SUSPENDED / RESUMED / RESET with source <code>SYS_DEVICE_ID_NONE</code>), published with every event of the sweep after its last device; REMOVE publishes each device's REMOVED.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>op</code></td><td><code>CONTRACT_SYS_DEVICE_OP_SUSPEND</code>, _RESUME, _RESET or _REMOVE</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_DEV_UNKNOWN_OP</code> for another op, <code>ERR_DEV_SAFE_STATE</code> for RESUME in the safe state, else the first error of the sweep</p>
+<h5>Example</h5>
+<pre><code><a href="errors.html#err_report">err_report</a>(sys_device_sweep(CONTRACT_SYS_DEVICE_OP_SUSPEND));</code></pre>
+</section>
+<section class="api" id="sys_device_safe">
+<h4>sys_device_safe</h4>
+<pre><code>bool sys_device_safe(void)</code></pre>
+<p>Whether the safe state is latched. Any task, never waits.</p>
+<h5>Returns</h5>
+<p>true while it is</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

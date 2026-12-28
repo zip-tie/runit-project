@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sessions · runIT architecture</title>
+<meta name="description" content="Sessions: how a board knows who is on the other end of a provider.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+<script src="../follow.js"></script>
+</head>
+<body>
+<main>
+<h1>Sessions</h1>
+<p>A session is the conversation with one app or one other board. A <a href="providers.html">provider</a> only carries bytes. The
+session knows who sent them and what kind they are.</p>
+<figure class="diagram ports" id="session-diagram">
+<svg viewBox="0 0 900 246" role="group" aria-label="The way of frames through a session">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <text data-part="matrix-in" class="case" x="222" y="14">data matrix</text>
+  <text data-part="matrix-out" class="case" x="602" y="14">data matrix</text>
+  <path data-part="line" class="flow" d="M180 133H300" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a data-part="provider" href="providers.html" class="l-providers"><rect x="0" y="104" width="180" height="58" rx="8"/><text class="name" x="90" y="130">Provider</text><text class="sub" x="90" y="149">Bluetooth, a wire, MQTT</text></a>
+  <g data-part="session" class="m-talks"><rect x="300" y="30" width="260" height="206" rx="8"/><text class="name" x="358" y="130">Session</text><text class="sub" x="358" y="149">sorts</text></g>
+  <g data-part="commands" class="l-sys tile"><rect x="418" y="38" width="130" height="42" rx="8"/><text class="sub" x="483" y="63">commands</text></g>
+  <path data-part="commands" class="flow" d="M548 59H680" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g data-part="events" class="l-sys tile"><rect x="418" y="112" width="130" height="42" rx="8"/><text class="sub" x="483" y="137">events, errors</text></g>
+  <path data-part="events" class="flow" d="M548 133H680" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g data-part="logs" class="l-sys tile"><rect x="418" y="186" width="130" height="42" rx="8"/><text class="sub" x="483" y="211">logs, values</text></g>
+  <path data-part="logs" class="flow" d="M548 207H680" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a data-part="matrix-in" href="data-matrix.html" class="l-core"><rect x="232" y="30" width="16" height="206" rx="6"/></a>
+  <a data-part="matrix-out" href="data-matrix.html" class="l-core"><rect x="612" y="30" width="16" height="206" rx="6"/></a>
+  <a data-part="router" href="router.html" class="l-core"><rect x="680" y="30" width="200" height="58" rx="8"/><text class="name" x="780" y="56">Router</text><text class="sub" x="780" y="75">runs the commands</text></a>
+  <a data-part="reports" href="events.html" class="m-says"><rect x="680" y="104" width="200" height="58" rx="8"/><text class="name" x="780" y="130">Events, errors</text><text class="sub" x="780" y="149">what the board reports</text></a>
+  <a href="watches.html" class="m-says"><rect x="680" y="178" width="200" height="58" rx="8"/><text class="name" x="780" y="204">Log, watched values</text><text class="sub" x="780" y="223">to an app on USB</text></a>
+</svg>
+</figure>
+
+<ol data-follow="session-diagram" data-name="A frame" data-title="Follow a frame: a command comes in, its answer and an event go out. See what the session checks and what it adds.">
+<li data-show="provider line matrix-in session commands matrix-out router" data-way="M90 133H330V59H780"><strong>A command comes in.</strong> The provider has already taken its own byte off. The session looks only at the first four fields. Is the session open? Is the sender the app it is open with? Is there a port for this type? A command goes out of the port for commands, <em>unchanged</em>. The rest of the frame it does not even read.
+<div class="bytes"><span class="read" data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span class="read" data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SYS_DEVICE"><code>key</code><b>2F</b>devices</span><span data-wire="cmd_hdr_t.seq=18"><code>number</code><b>12 00</b>18</span><span data-wire="sys_device_router_hdr_t.dir=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="sys_device_router_hdr_t.id=12"><code>device</code><b>0C</b>servo, ID 12</span><span data-wire="sys_device_router_hdr_t.op=OWN_SERVO_OP_TARGET"><code>command</code><b>02 FF</b>set target</span><span data-wire="servo_set_t.value_x10=900"><code>value</code><b>84 03</b>90°</span></div>
+<p class="whole">11 bytes: <code>00 F0 2F 12 00 01 0C 02 FF 84 03</code></p></li>
+<li data-show="router matrix-out commands session" data-way="M780 59H330"><strong>The answer has no sender yet.</strong> The router answers with the type, the key and the number of the command. It does not know which board it runs on, so it leaves the sender empty.
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_ANSWER)"><code>type</code><b>40</b>answer, OK</span><span class="read" data-wire="cmd_hdr_t.src=CMD_SRC_NONE"><code>sender</code><b>00</b>nobody yet</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SYS_DEVICE"><code>key</code><b>2F</b>devices</span><span data-wire="cmd_hdr_t.seq=18"><code>number</code><b>12 00</b>18</span></div>
+<p class="whole">5 bytes: <code>40 00 2F 12 00</code></p></li>
+<li data-show="provider line matrix-in session" data-way="M330 133H90"><strong>The session signs it.</strong> It writes the ID of this board into the empty field and sends the frame to the provider. The length stays the same.
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_ANSWER)"><code>type</code><b>40</b>answer, OK</span><span class="read" data-wire="cmd_hdr_t.src=1"><code>sender</code><b>01</b>board 1</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SYS_DEVICE"><code>key</code><b>2F</b>devices</span><span data-wire="cmd_hdr_t.seq=18"><code>number</code><b>12 00</b>18</span></div>
+<p class="whole">5 bytes: <code>40 01 2F 12 00</code></p></li>
+<li data-show="reports matrix-out events session" data-way="M780 133H330"><strong>An event goes out.</strong> The servo was suspended. The events module sends this through every session. Here both the sender and the number are empty.
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_PUSH) | CMD_SEND_URGENT"><code>type</code><b>81</b>stream</span><span class="read" data-wire="cmd_hdr_t.src=CMD_SRC_NONE"><code>sender</code><b>00</b>nobody yet</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SYS_EVENT"><code>key</code><b>2E</b>events</span><span class="read" data-wire="cmd_hdr_t.seq=0"><code>number</code><b>00 00</b>not yet</span><span data-wire="sys_event_key_t.tag=SYS_DEVICE_EV_SUSPENDED"><code>what</code><b>01 00 2F 00</b>suspended</span><span data-wire="sys_event_key_t.source=12"><code>source</code><b>0C 00</b>servo, ID 12</span><span data-wire="sys_event_key_t.channel=0"><code>channel</code><b>00 00</b>none</span><span data-wire="u64=1767268800000"><code>time</code><b>00 D6 6D 79 9B 01 …</b>1 Jan 2026, 12:00</span><span data-wire="sys_event_t.flags=SYS_DEVICE_EV_SUSPENDED_FLAGS"><code>flags</code><b>11 00</b>for the user</span><span data-wire="sys_event_t.len=0"><code>length</code><b>00 00</b>no data</span></div>
+<p class="whole">25 bytes: <code>81 00 2E 00 00 01 00 2F 00 0C 00 00 00 00 D6 6D 79 9B 01 00 00 11 00 00 00</code></p></li>
+<li data-show="provider line matrix-in session" data-way="M330 133H90"><strong>Signed and counted.</strong> The session adds the ID and its own running number. Each session counts for itself, so the app sees a gap when an event was lost on the way. An event never waits for room on the line, because answers are more important.
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_PUSH) | CMD_SEND_URGENT"><code>type</code><b>81</b>stream</span><span class="read" data-wire="cmd_hdr_t.src=1"><code>sender</code><b>01</b>board 1</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SYS_EVENT"><code>key</code><b>2E</b>events</span><span class="read" data-wire="cmd_hdr_t.seq=3"><code>number</code><b>03 00</b>3</span><span data-wire="sys_event_key_t.tag=SYS_DEVICE_EV_SUSPENDED"><code>what</code><b>01 00 2F 00</b>suspended</span><span data-wire="sys_event_key_t.source=12"><code>source</code><b>0C 00</b>servo, ID 12</span><span data-wire="sys_event_key_t.channel=0"><code>channel</code><b>00 00</b>none</span><span data-wire="u64=1767268800000"><code>time</code><b>00 D6 6D 79 9B 01 …</b>1 Jan 2026, 12:00</span><span data-wire="sys_event_t.flags=SYS_DEVICE_EV_SUSPENDED_FLAGS"><code>flags</code><b>11 00</b>for the user</span><span data-wire="sys_event_t.len=0"><code>length</code><b>00 00</b>no data</span></div>
+<p class="whole">25 bytes: <code>81 01 2E 03 00 01 00 2F 00 0C 00 00 00 00 D6 6D 79 9B 01 00 00 11 00 00 00</code></p></li>
+</ol>
+<ol data-follow="session-diagram" data-name="Opening and ending" data-title="Follow the session's own frames: how it opens, how it stays alive and how it ends.">
+<li data-show="provider line matrix-in session" data-way="M330 133H90"><strong>The board says hello.</strong> The line is up, so the session sends the first frame itself. It says who this board is and gives a random number made at this start of the board. It knows nobody yet, so "your start" is zero. It repeats this every second until somebody answers.
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_CONTROL)"><code>type</code><b>C0</b>control</span><span class="read" data-wire="cmd_hdr_t.src=1"><code>sender</code><b>01</b>board 1</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SESSION"><code>key</code><b>2C</b>session</span><span data-wire="cmd_hdr_t.seq=0"><code>number</code><b>00 00</b>0</span><span class="read" data-wire="u8=SYS_SESSION_HELLO"><code>what</code><b>01</b>hello</span><span data-wire="sys_session_hello_t.boot_id=0x5A17C3E8"><code>my start</code><b>E8 C3 17 5A</b>of the board</span><span data-wire="sys_session_hello_t.build_id=0x71FE02A4"><code>my firmware</code><b>A4 02 FE 71</b>of the board</span><span data-wire="sys_session_hello_t.peer_boot_id=0"><code>your start</code><b>00 00 00 00</b>nobody yet</span><span data-wire="sys_session_hello_t.open=0"><code>open here</code><b>00</b>no</span></div>
+<p class="whole">19 bytes: <code>C0 01 2C 00 00 01 E8 C3 17 5A A4 02 FE 71 00 00 00 00 00</code></p></li>
+<li data-show="provider line matrix-in session" data-way="M90 133H330"><strong>The app answers with its own hello.</strong> It repeats the number of the board. So the board knows that its hello has arrived, and that this is not an old answer from before a restart. The session is now open on the side of the board.
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_CONTROL)"><code>type</code><b>C0</b>control</span><span class="read" data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SESSION"><code>key</code><b>2C</b>session</span><span data-wire="cmd_hdr_t.seq=0"><code>number</code><b>00 00</b>0</span><span data-wire="u8=SYS_SESSION_HELLO"><code>what</code><b>01</b>hello</span><span data-wire="sys_session_hello_t.boot_id=0x0D94B26F"><code>my start</code><b>6F B2 94 0D</b>of the app</span><span data-wire="sys_session_hello_t.build_id=0"><code>my firmware</code><b>00 00 00 00</b>none</span><span data-wire="sys_session_hello_t.peer_boot_id=0x5A17C3E8"><code>your start</code><b>E8 C3 17 5A</b>of the board</span><span data-wire="sys_session_hello_t.open=0"><code>open here</code><b>00</b>no</span></div>
+<p class="whole">19 bytes: <code>C0 F0 2C 00 00 01 6F B2 94 0D 00 00 00 00 E8 C3 17 5A 00</code></p></li>
+<li data-show="provider line matrix-in session" data-way="M330 133H90"><strong>The board confirms.</strong> Its second hello repeats the number of the app and says that the session is open here. Now the app opens its side too. Until this moment nothing but hellos passed.
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_CONTROL)"><code>type</code><b>C0</b>control</span><span data-wire="cmd_hdr_t.src=1"><code>sender</code><b>01</b>board 1</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SESSION"><code>key</code><b>2C</b>session</span><span data-wire="cmd_hdr_t.seq=0"><code>number</code><b>00 00</b>0</span><span data-wire="u8=SYS_SESSION_HELLO"><code>what</code><b>01</b>hello</span><span data-wire="sys_session_hello_t.boot_id=0x5A17C3E8"><code>my start</code><b>E8 C3 17 5A</b>of the board</span><span data-wire="sys_session_hello_t.build_id=0x71FE02A4"><code>my firmware</code><b>A4 02 FE 71</b>of the board</span><span data-wire="sys_session_hello_t.peer_boot_id=0x0D94B26F"><code>your start</code><b>6F B2 94 0D</b>of the app</span><span data-wire="sys_session_hello_t.open=1"><code>open here</code><b>01</b>yes</span></div>
+<p class="whole">19 bytes: <code>C0 01 2C 00 00 01 E8 C3 17 5A A4 02 FE 71 6F B2 94 0D 01</code></p></li>
+<li data-show="provider line matrix-in session" data-way="M90 133H330"><strong>Ping.</strong> When a time limit for silence is set, each side sends a ping if there is nothing else to say. Any frame counts as a sign of life, not only this one.
+<div class="bytes"><span class="read" data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_CONTROL)"><code>type</code><b>C0</b>control</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SESSION"><code>key</code><b>2C</b>session</span><span data-wire="cmd_hdr_t.seq=0"><code>number</code><b>00 00</b>0</span><span class="read" data-wire="u8=SYS_SESSION_PING"><code>what</code><b>02</b>ping</span></div>
+<p class="whole">6 bytes: <code>C0 F0 2C 00 00 02</code></p></li>
+<li data-show="provider line matrix-in session" data-way="M330 133H90"><strong>Pong.</strong> A ping is always answered, a pong never. If nothing at all comes for the time that was set, the session ends. With the safety flag the board also stops everything.
+<div class="bytes"><span class="read" data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_CONTROL)"><code>type</code><b>C0</b>control</span><span data-wire="cmd_hdr_t.src=1"><code>sender</code><b>01</b>board 1</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SESSION"><code>key</code><b>2C</b>session</span><span data-wire="cmd_hdr_t.seq=0"><code>number</code><b>00 00</b>0</span><span class="read" data-wire="u8=SYS_SESSION_PONG"><code>what</code><b>04</b>pong</span></div>
+<p class="whole">6 bytes: <code>C0 01 2C 00 00 04</code></p></li>
+<li data-show="provider line matrix-in session" data-way="M90 133H330"><strong>The app leaves.</strong> The session ends at once, without waiting for the silence. Nobody answers. The ports stay, and the board says hello again to whoever comes next.
+<div class="bytes"><span class="read" data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_CONTROL)"><code>type</code><b>C0</b>control</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_SESSION"><code>key</code><b>2C</b>session</span><span data-wire="cmd_hdr_t.seq=0"><code>number</code><b>00 00</b>0</span><span class="read" data-wire="u8=SYS_SESSION_NO_SESSION"><code>what</code><b>03</b>no session</span></div>
+<p class="whole">6 bytes: <code>C0 F0 2C 00 00 03</code></p></li>
+</ol>
+
+<h2 id="frames">What it does with a frame</h2>
+<p>A session reads only the first four <a href="router.html#frame">fields</a> of a <a class="term" href="words.html#frame">frame</a>. On the way in it checks them and picks a <a class="term" href="words.html#port">port</a>. On the way out it fills in what only it knows.</p>
+<div class="table">
+<table>
+<thead><tr><th>Field</th><th>On the way in</th><th>On the way out</th></tr></thead>
+<tbody>
+<tr><td>Type</td><td>picks the port: commands and answers go to the router, <a class="term" href="words.html#stream">streams</a> by their key, control frames stay in the session</td><td>stays as it is</td></tr>
+<tr><td>Sender</td><td>must be the one this session is open with, otherwise the frame is dropped</td><td>if empty, the ID of this board</td></tr>
+<tr><td>Key</td><td>for a stream: which port</td><td>stays as it is</td></tr>
+<tr><td>Number</td><td>not read</td><td>for a stream: the running number of this session. In a command or an answer it stays as it is</td></tr>
+</tbody>
+</table>
+</div>
+<p>A control frame is a message between the two sessions themselves: hello, ping, pong and "no session". It goes no further.</p>
+<h2>Its ports</h2>
+<p>Toward the <a class="term" href="words.html#provider">provider</a> everything goes through one port. On the other side there is one for each kind of data:</p>
+<div class="table">
+<table>
+<thead><tr><th>Port for</th><th>Linked with</th></tr></thead>
+<tbody>
+<tr><td>commands</td><td>the <a class="term" href="words.html#router">router</a></td></tr>
+<tr><td><a class="term" href="words.html#event">events</a> and errors</td><td>those of this board; what comes from another board is passed on to the app</td></tr>
+<tr><td>logs and live values</td><td>the log and the watches, for an app on USB. Over Bluetooth they have channels of their own, past the session</td></tr>
+</tbody>
+</table>
+</div>
+<p>So the ports decide what the other end can do. With no port for commands, it cannot control the board.</p>
+
+<h2>How it opens and ends</h2>
+<p>Follow it on the diagram, under "Opening and ending". The rules behind it:</p>
+<ul>
+<li><strong>Nothing passes before the hellos.</strong> Each side says who it is and repeats the other's start number. Two peers with the same ID are refused.</li>
+<li><strong>A restart is noticed.</strong> The start number is new at each start, so a new one ends the old session.</li>
+<li><strong>Silence can end it.</strong> The time limit is called the <a class="term" href="words.html#dead-man">dead-man</a>. It can also stop the board, see <a href="safe-state.html">Safe state</a>.</li>
+<li><strong>The ports stay</strong> when it ends, so the next hello opens it again.</li>
+</ul>
+
+<h2>Board and client</h2>
+<div class="table">
+<table>
+<thead><tr><th></th><th>Client</th><th>Board</th></tr></thead>
+<tbody>
+<tr><td>Who</td><td>the app or another <a class="term" href="words.html#program">program</a></td><td>a board of the same <a class="term" href="words.html#project">project</a>, see <a href="boards.html">Between boards</a></td></tr>
+<tr><td>What it reaches</td><td>what was opened to it: commands, events and errors; logs only over USB</td><td>the same for every board</td></tr>
+<tr><td>Commands for a third board</td><td>passed on</td><td>refused: a command goes one board far</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_session -->
+<p class="uses">From core: <a href="core.html#board_id">Board identity</a>, <a href="core.html#data_matrix">Data matrix</a>, <a href="core.html#router_queue">Command queue</a>, <a href="core.html#time">Clock</a>, <a href="core.html#timer">Timers</a>. Other modules: <a href="events.html">Events</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands SESSION -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Board id and name</td><td>read, write</td><td>This board's place in the project and its name, kept together in NVS; a new pair is the board's a tick after the write: the BLE advertises the name.</td></tr>
+<tr><td><code>02</code></td><td>List the sessions</td><td>read</td><td>Returns every session.</td></tr>
+<tr><td><code>03</code></td><td>Attach a session</td><td>write</td><td>Makes a framed provider's peer a session: its port, linked with the provider both ways, and its sub-ports. Its hello says who the peer is: a client has the modules listed, a board the same ones as every board, already linked. The same again changes nothing.</td></tr>
+<tr><td><code>04</code></td><td>Detach a session</td><td>write</td><td>Ends the session on a provider and takes its ports out of the data matrix.</td></tr>
+<tr><td><code>05</code></td><td>Forward a command to a board</td><td>write</td><td>Sends an inner router request to an open board session and returns its raw answer without closing this board's session with it.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_SESSION_ID_TAKEN</code></td><td>high</td><td>Two boards have the id {board}</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_SESSION_NO_ROUTE</code></td><td>medium</td><td>{dst} cannot be reached from here</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_SESSION_NOT_FRAMED</code></td><td>medium</td><td>A session needs a link that carries a whole frame; this one is raw, or there is none</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_SESSION_RELAY</code></td><td>medium</td><td>{src} asked this board to pass a command on to {dst}: a command goes one board far</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_SESSION_CLIENT_TAKEN</code></td><td>medium</td><td>Another app tried to connect to this board, which already has one</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<!-- api sys/sys_session/sys_session.h: sys_session_attach sys_session_detach SYS_SESSION_PORT sys_session_port sys_session_request sys_session_deadman_set sys_session_leave sys_session_control_e sys_session_hello_t -->
+<section class="api" id="sys_session_attach">
+<h4>sys_session_attach</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_session_attach(uint8_t provider, uint32_t deadman_ms, uint8_t flags,
+                         const uint8_t* modules, uint32_t n)</code></pre>
+<p>Makes a provider's peer a session: registers its port and its sub-ports and links its port with the provider both ways; when the provider is up, sends the hello. Until each side has the other's hello, only hellos pass. Who the peer is, its hello says: a client has the sub-ports of <code>modules</code>, a board those of <code>sys_session_set_boards</code>, already linked. Attaching the same way again does nothing, so a stored record can run at every start.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>provider</code></td><td>A framed provider (<a href="provider-interface.html#SYS_DATA_PROVIDER_STATE_"><code>SYS_DATA_PROVIDER_STATE_FRAMED</code></a>), id below 0x80.</td></tr>
+<tr><td><code>deadman_ms</code></td><td>0: no dead-man, the session never ends by silence; else its time, <code>SYS_SESSION_DEADMAN_MIN_MS</code>..<code>SYS_SESSION_DEADMAN_MAX_MS</code>, and the keepalive a third of it.</td></tr>
+<tr><td><code>flags</code></td><td><code>SYS_SESSION_SAFETY</code>: the end of the session is a safety event (GONE's <code>safety</code>), or 0.</td></tr>
+<tr><td><code>modules</code></td><td>The modules of a client's sub-ports (<code>MODULE_ID_ROUTER</code> for the commands); NULL with none: a client can only say hello.</td></tr>
+<tr><td><code>n</code></td><td>How many; with the boards' that are not among them, at most <code>CONFIG_SYS_SESSION_PORTS</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL when attached; <code>ERR_FULL</code>, <code>ERR_SESSION_NOT_FRAMED</code> (none, or a raw provider), <code>ERR_BAD_ARG</code> (a bad time, flag or list, or attached with another), or the data matrix's error.</p>
+</section>
+<section class="api" id="sys_session_detach">
+<h4>sys_session_detach</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_session_detach(uint8_t provider)</code></pre>
+<p>Ends the session on a provider and takes its ports out of the data matrix (their links go with them).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>provider</code></td><td>The provider.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, attached or not.</p>
+</section>
+<section class="api" id="SYS_SESSION_PORT">
+<h4>SYS_SESSION_PORT</h4>
+<pre><code>SYS_SESSION_PORT(provider, module)</code></pre>
+<p>A session's port: its own (<code>module</code> 0, linked with its provider) or its sub-port of <code>module</code>.</p>
+</section>
+<section class="api" id="sys_session_port">
+<h4>sys_session_port</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_session_port(uint8_t peer, uint8_t module, <a href="data-matrix.html#data_matrix_port_id_t">data_matrix_port_id_t</a>* port)</code></pre>
+<p>A port of the open session with <code>peer</code>: its sub-port of <code>module</code> (<code>MODULE_ID_ROUTER</code>: where this board's calls to <code>peer</code> go with <code>router_request</code>; a stream's module).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>peer</code></td><td>A peer's id</td></tr>
+<tr><td><code>module</code></td><td>A module's number</td></tr>
+<tr><td><code>port</code></td><td>The port</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_SESSION_NO_ROUTE</code>{dst} when no open session has that peer, or the peer not that sub-port</p>
+</section>
+<section class="api" id="sys_session_request">
+<h4>sys_session_request</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_session_request(uint8_t peer, cmd_in_t req, uint8_t flags, uint32_t timeout_ms,
+                          router_done_f cb, void* ctx)</code></pre>
+<p>A call of this board to <code>peer</code>: <code>router_request</code> to its session's command sub-port (<a href="#sys_session_port"><code>sys_session_port</code></a> of <code>MODULE_ID_ROUTER</code>). Never blocks.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>peer</code></td><td>A peer's id</td></tr>
+<tr><td><code>req</code></td><td>The command</td></tr>
+<tr><td><code>flags</code></td><td><code>ROUTER_FLAG_*</code></td></tr>
+<tr><td><code>timeout_ms</code></td><td>How long the call waits for its answer</td></tr>
+<tr><td><code>cb</code></td><td>Called with the answer</td></tr>
+<tr><td><code>ctx</code></td><td>Passed to <code>cb</code></td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL when sent (the answer comes to <code>cb</code>); <code>ERR_SESSION_NO_ROUTE</code>{dst}, or <code>router_request</code>'s error.</p>
+</section>
+<section class="api" id="sys_session_deadman_set">
+<h4>sys_session_deadman_set</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_session_deadman_set(uint8_t peer, uint32_t ms, bool safety)</code></pre>
+<p>Sets the dead-man of the open session with <code>peer</code>: <code>ms</code> 0 turns it off, else it is the silence limit and a third of it the keepalive. Any task.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>peer</code></td><td>A peer's id</td></tr>
+<tr><td><code>ms</code></td><td>0, or <code>SYS_SESSION_DEADMAN_MIN_MS</code>..<code>SYS_SESSION_DEADMAN_MAX_MS</code></td></tr>
+<tr><td><code>safety</code></td><td>Whether its end is a safety event (<code>SYS_SESSION_SAFETY</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL when set; <code>ERR_BAD_ARG</code>, <code>ERR_SESSION_NO_ROUTE</code> (no open session with <code>peer</code>)</p>
+</section>
+<section class="api" id="sys_session_leave">
+<h4>sys_session_leave</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_session_leave(uint8_t peer)</code></pre>
+<p>The peer of the open session leaves on purpose (its BYE): the session's dead-man is off, so the silence that follows ends nothing, and <code>SESSION_EV_LEFT</code> with its provider is published (who owns the link may drop it). Any task.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>peer</code></td><td>A peer's id</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_SESSION_NO_ROUTE</code> (no open session with <code>peer</code>)</p>
+</section>
+<section class="api" id="sys_session_control_e">
+<h4>sys_session_control_e</h4>
+<pre><code>enum sys_session_control_e {
+  SYS_SESSION_HELLO = 1,
+  SYS_SESSION_PING = 2,
+  SYS_SESSION_NO_SESSION = 3,
+  SYS_SESSION_PONG = 4,
+};</code></pre>
+<p>A control frame's op: the first byte after its header.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_SESSION_HELLO</code></td><td>Who I am, whose hello I have and whether the session is open here (src, <a href="#sys_session_hello_t"><code>sys_session_hello_t</code></a>)</td></tr>
+<tr><td><code>SYS_SESSION_PING</code></td><td>Nothing else to send: the session is alive</td></tr>
+<tr><td><code>SYS_SESSION_NO_SESSION</code></td><td>The sender leaves: the session ends at once, answered by nothing</td></tr>
+<tr><td><code>SYS_SESSION_PONG</code></td><td>The answer to a ping: the peer's dead-man hears it</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_session_hello_t">
+<h4>sys_session_hello_t</h4>
+<pre><code>struct sys_session_hello_t {
+  uint32_t boot_id;
+  uint32_t build_id;
+  uint32_t peer_boot_id;
+  uint8_t open;
+};</code></pre>
+<p>HELLO's body, the same from both sides: who a board (or client) is (its id is the header's src), and what it has of the session. A side is open once it hears a hello that names its own boot id; a hello of a side not open is answered.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>boot_id</code></td><td>Random per boot, never 0: a new one ends the session first (the peer restarted)</td></tr>
+<tr><td><code>build_id</code></td><td>The firmware's build: the first 4 bytes of its ELF's SHA-256; 0 from a client</td></tr>
+<tr><td><code>peer_boot_id</code></td><td>The boot id of the receiver's hello that the sender has; 0: it has none</td></tr>
+<tr><td><code>open</code></td><td>1: the session is open at the sender</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

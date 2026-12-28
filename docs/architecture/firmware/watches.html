@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watches · runIT architecture</title>
+<meta name="description" content="Watches: values the board reads by itself and sends to whoever asked for them.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Watches</h1>
+<p>The app shows live values, such as a temperature or a motor current. It could ask for each one again and again. Instead it asks once: read this regularly and send it to me. That is a <em>watch</em>.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 230" role="group" aria-label="How a watch works">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M200 29H250" marker-end="url(#tip)"/>
+  <path class="flow" d="M355 58V110" marker-end="url(#tip)"/>
+  <path class="flow" d="M460 139H500" marker-end="url(#tip)"/>
+  <path class="flow" d="M590 168V198H710V168" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 110V58" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">App</text><text class="sub" x="100" y="45">adds a watch: once</text></g>
+  <g class="m-says"><rect x="250" y="0" width="210" height="58" rx="8"/><text class="name" x="355" y="26">Watch</text><text class="sub" x="355" y="45">what, how often, for whom</text></g>
+  <g class="m-says"><rect x="250" y="110" width="210" height="58" rx="8"/><text class="name" x="355" y="136">Time to read</text><text class="sub" x="355" y="155">the board does it itself</text></g>
+  <a href="router.html" class="l-core"><rect x="500" y="110" width="180" height="58" rx="8"/><text class="name" x="590" y="136">Router</text><text class="sub" x="590" y="155">runs the read</text></a>
+  <g class="m-says"><rect x="700" y="110" width="200" height="58" rx="8"/><text class="name" x="800" y="136">Entry</text><text class="sub" x="800" y="155">the value or an error</text></g>
+  <a href="data-matrix.html" class="l-core"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Port for values</text><text class="sub" x="800" y="45">to the one who asked</text></a>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>Any read command can be watched.</strong> The watch runs it exactly as if the app had sent it, so a new command can be watched at once.</li>
+<li><strong>Always or on change.</strong> A watch sends every value, or only one that differs from the last. An unchanged value can still be repeated after a longest silence, so the app knows that the watch is alive.</li>
+<li><strong>An error is a value too.</strong> If the read fails, the error is sent in place of the value.</li>
+<li><strong>It ends with its owner.</strong> When the <a class="term" href="words.html#session">session</a> of the app ends, its watches go.</li>
+</ul>
+
+<h2>Values of other boards</h2>
+<p>The same is used between <a href="boards.html">boards</a> linked by Bluetooth. A <a class="term" href="words.html#program">program</a> that reads a sensor of another board cannot wait for the radio each time. So the first read makes a watch there, and from then on the program gets the last value that came.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="A cached value of another board">
+  <path class="flow" d="M200 39H270" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M640 39H510" marker-end="url(#tip)"/>
+  <a href="vm.html" class="l-vm"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">Program</text><text class="sub" x="100" y="55">reads the sensor</text></a>
+  <g class="m-says"><rect x="270" y="10" width="240" height="58" rx="8"/><text class="name" x="390" y="36">Last value</text><text class="sub" x="390" y="55">kept here, with its age</text></g>
+  <text class="case" x="575" y="30" text-anchor="middle">watch</text>
+  <a href="boards.html" class="outside"><rect x="640" y="10" width="260" height="58" rx="8"/><text class="name" x="770" y="36">Board 2</text><text class="sub" x="770" y="55">reads and sends it</text></a>
+</svg>
+</figure>
+<p>If new values stop coming, the old one is not passed off as fresh: the read says that it is out of date, and the watch is made again.</p>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_watch -->
+<p class="uses">From core: <a href="core.html#board_id">Board identity</a>, <a href="core.html#crc">Checksum</a>, <a href="core.html#data_matrix">Data matrix</a>, <a href="core.html#router_queue">Command queue</a>, <a href="core.html#time">Clock</a>, <a href="core.html#timer">Timers</a>. Other modules: <a href="sessions.html">Sessions</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands WATCH -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Add a watch</td><td>write</td><td>Adds or replaces a watch identified by (owner, id); payload is sys_watch_head_t (6 B) followed by the read command (2..48 B).</td></tr>
+<tr><td><code>02</code></td><td>Remove a watch</td><td>write</td><td>Removes the watch identified by (origin-&gt;src, id).</td></tr>
+<tr><td><code>03</code></td><td>List watches</td><td>read</td><td>Returns u8 count followed by count sys_watch_info_t records (8 B each).</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_WATCH_NOT_FOUND</code></td><td>medium</td><td>Watch {id} not found</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_WATCH_NOT_READ</code></td><td>medium</td><td>Watch {id} request is not a read</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_WATCH_NO_VALUE</code></td><td>low</td><td>No cached watch value from {board} yet</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_WATCH_STALE</code></td><td>medium</td><td>Cached watch value from {board} is stale ({age_ms} old)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Values of another board</h3>
+<!-- api sys/sys_watch/sys_watch.h: sys_watch_read sys_watch_stale -->
+<section class="api" id="sys_watch_read">
+<h4>sys_watch_read</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_watch_read(uint8_t board, cmd_in_t read, void* buf, uint32_t cap, uint32_t* len)</code></pre>
+<p>Reads a remote value from the local watch cache (<code>sys_watch.md</code> "Cached reads"). Never blocks on the wire: First call for <code>(board, read)</code> claims a client slot and asynchronously sends WATCH ADD (<code>ON_CHANGE</code>, period <code>CONFIG_SYS_WATCH_READ_PERIOD_MS</code>, <code>max_silence</code> 2x), returning <code>ERR_WATCH_NO_VALUE</code>. Before the first PUSH entry after that ADD's OK, returns <code>ERR_WATCH_NO_VALUE</code>. After a write (<a href="#sys_watch_stale"><code>sys_watch_stale()</code></a>) it returns the value from before the write until the first entry read after it arrives. Nothing newer than 3 * <code>CONFIG_SYS_WATCH_READ_PERIOD_MS</code> (no entry since ADD's OK, or the last one that old): the watch is added again and this read returns <code>ERR_WATCH_STALE</code> (it had an entry) or <code>ERR_WATCH_NO_VALUE</code>. An answer longer than <code>SYS_WATCH_COPY_MAX</code> returns <code>ERR_CMD_OUT_FULL</code>. If the latest entry was an error record from <code>board</code>, returns that chain wrapped in <code>ERR_REMOTE</code>{board, 0}. A read not read for <code>CONFIG_SYS_WATCH_IDLE_MS</code> is REMOVEd from <code>board</code> and its slot freed.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>board</code></td><td>Remote board id.</td></tr>
+<tr><td><code>read</code></td><td>Read command (<code>[key][CMD_DIR_READ][...]</code>, 2..<code>SYS_WATCH_READ_MAX</code> bytes).</td></tr>
+<tr><td><code>buf</code></td><td>Output buffer for cached answer.</td></tr>
+<tr><td><code>cap</code></td><td>Capacity of <code>buf</code>.</td></tr>
+<tr><td><code>len</code></td><td>Cached answer length (set before <code>ERR_CMD_BAD_LEN</code> check if <code>cap</code> is too small).</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on cached hit; <code>ERR_BAD_ARG</code>, <code>ERR_WATCH_NOT_READ</code>, <code>ERR_FULL</code>, <code>ERR_WATCH_NO_VALUE</code>, <code>ERR_WATCH_STALE</code>, <code>ERR_CMD_OUT_FULL</code>, <code>ERR_CMD_BAD_LEN</code>, or <code>ERR_REMOTE</code> chain from a failed remote read.</p>
+</section>
+<section class="api" id="sys_watch_stale">
+<h4>sys_watch_stale</h4>
+<pre><code>void sys_watch_stale(uint8_t board, cmd_in_t write, uint32_t target_len)</code></pre>
+<p>Reads anew every cached read on <code>board</code> whose command shares <code>write.data[0]</code> (router key) and <code>write.data[2 .. 2 + target_len - 1]</code>: its watch is added again. The entries taken after that ADD's OK were read after the write, and the first comes at once. The value held is served until then, an error held is dropped. Call when a write's answer arrives from <code>board</code>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>board</code></td><td>Remote board id.</td></tr>
+<tr><td><code>write</code></td><td>The completed write command.</td></tr>
+<tr><td><code>target_len</code></td><td>Bytes after <code>dir</code> identifying the target (e.g. 2 for device id, 0 to match key only).</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<h3>What is sent</h3>
+<!-- api sys/sys_watch/sys_watch.h: sys_watch_trigger_e -->
+<section class="api" id="sys_watch_trigger_e">
+<h4>sys_watch_trigger_e</h4>
+<pre><code>enum sys_watch_trigger_e {
+  SYS_WATCH_PERIODIC = 0,
+  SYS_WATCH_ON_CHANGE = 1,
+};</code></pre>
+<p>When a watch runs its read and when its entry goes out.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_WATCH_PERIODIC</code></td><td>Every period: run read and send answer</td></tr>
+<tr><td><code>SYS_WATCH_ON_CHANGE</code></td><td>Every period: run read, send when CRC-32 differs from last sent or <code>max_silence</code> elapsed</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

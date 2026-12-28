@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Router · runIT architecture</title>
+<meta name="description" content="The router: how commands reach the part of the firmware they are for, and all commands there are.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Router</h1>
+<p>Everything the app does on a board is a command, and every command goes through the router. It finds the part of the firmware
+the command is for and calls it.</p>
+
+<h2>Every module has a number</h2>
+<p>A <em>module</em> is a part of the firmware with one job: Wi-Fi, the <a class="term" href="words.html#device">devices</a>, the <a class="term" href="words.html#program">program</a>. Each has a number of its own, and in it
+every command has a code. Two numbers are enough to say what to do: the module and the command. The numbers
+themselves are in the <a href="#modules">list below</a>, which is made from the code.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 300" role="group" aria-label="The router finds the module of a command by its number">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <g class="outside"><rect x="0" y="120" width="170" height="58" rx="8"/><text class="name" x="85" y="146">A command</text><text class="sub" x="85" y="165">Wi-Fi, credentials</text></g>
+  <path class="flow" d="M170 149H240" marker-end="url(#tip)"/>
+  <g class="l-core"><rect x="240" y="120" width="170" height="58" rx="8"/><text class="name" x="325" y="146">Router</text><text class="sub" x="325" y="165">looks up the module</text></g>
+  <path class="flow" d="M410 149H460V39H510" marker-end="url(#tip)"/>
+  <g class="l-sys"><rect x="510" y="10" width="270" height="58" rx="8"/><text class="name" x="645" y="36">Devices</text><text class="sub" x="645" y="55">create, reset, use a device</text></g>
+  <path class="flow" d="M410 149H460V113H510" marker-end="url(#tip)"/>
+  <g class="l-sys"><rect x="510" y="84" width="270" height="58" rx="8"/><text class="name" x="645" y="110">Wi-Fi</text><text class="sub" x="645" y="129">credentials, connect</text></g>
+  <path class="flow" d="M410 149H460V187H510" marker-end="url(#tip)"/>
+  <g class="l-vm"><rect x="510" y="158" width="270" height="58" rx="8"/><text class="name" x="645" y="184">Program</text><text class="sub" x="645" y="203">load, run, pause</text></g>
+  <path class="flow" d="M410 149H460V261H510" marker-end="url(#tip)"/>
+  <g class="l-core"><rect x="510" y="232" width="270" height="58" rx="8"/><text class="name" x="645" y="258">Data matrix</text><text class="sub" x="645" y="277">link two ports</text></g>
+</svg>
+</figure>
+<p>The same number stands for the module everywhere:</p>
+<div class="table">
+<table>
+<thead><tr><th>Where</th><th>What the number does</th><th>Example for the devices</th></tr></thead>
+<tbody>
+<tr><td>In a command</td><td>says who it is for</td><td>create a device</td></tr>
+<tr><td>In an <a href="errors.html">error</a></td><td>says whose error it is</td><td>the device is <a class="term" href="words.html#suspend">suspended</a></td></tr>
+<tr><td>In an <a class="term" href="words.html#event">event</a></td><td>says who sent it</td><td>a device was suspended</td></tr>
+</tbody>
+</table>
+</div>
+<p>A number never changes and is never used again, because apps, stored <a class="term" href="words.html#project">projects</a> and other boards rely on it.</p>
+
+<h2 id="frame">What a command looks like</h2>
+<p>A command, its answer and an <a class="term" href="words.html#event">event</a> are all <em>frames</em>. They begin with the same four fields:</p>
+<div class="table">
+<table class="words">
+<tbody>
+<tr><td><strong>Type</strong></td><td>A command, an answer or an event. An answer also says OK or error.</td></tr>
+<tr><td><strong>Sender</strong></td><td>The app, this board or another one.</td></tr>
+<tr><td><strong>Key</strong></td><td>The number of the module it is for, or of the one that answers.</td></tr>
+<tr><td><strong>Number</strong></td><td>Given by the sender and repeated in the answer, so it is clear what the answer is to.</td></tr>
+</tbody>
+</table>
+</div>
+<p>In a command, what to do comes after them:</p>
+<div class="bytes"><span class="read"><code>key</code>Wi-Fi</span><span><code>side</code>write</span><span class="read"><code>command</code>credentials</span><span><code>values</code>network, password</span></div>
+<p>A command has a <strong>read</strong> side, a <strong>write</strong> side or both. Reading changes nothing. With both, a read gives back
+what the write takes: the app reads the settings, changes one value and writes them back.</p>
+<p>A device needs one thing more, because there are many of them: which one. Its command has the ID of the device, and the
+code of the command has two parts:</p>
+<div class="bytes"><span class="read"><code>key</code>devices</span><span><code>side</code>write</span><span class="read"><code>device</code>which one</span><span class="read"><code>kind</code>has pins</span><span class="read"><code>command</code>PWM duty</span><span><code>values</code>pin, duty</span></div>
+<p>The kinds of devices are numbered in the same way, and each has commands of its own. Every device with pins
+takes this command, whichever chip it is. A command only one type of device has, such as "set target" of the servo, says so in
+place of the kind.</p>
+
+<h2>Commands set up the board</h2>
+<p>The router is not only for control. There is no configuration file: the whole board is set up with commands.</p>
+<div class="table">
+<table>
+<thead><tr><th>To</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td>Add a servo, a sensor or a <a class="term" href="words.html#bus">bus</a></td><td><a href="#module-DEVICE">Devices</a>: create device</td></tr>
+<tr><td>Join a Wi-Fi network</td><td><a href="#module-WIFI">Wi-Fi</a>: credentials, connect</td></tr>
+<tr><td>Connect to an MQTT <a class="term" href="words.html#broker">broker</a></td><td><a href="#module-MQTT">MQTT</a>: configuration, connect. See it on the <a href="index.html#run-diagram">diagram</a></td></tr>
+<tr><td>Open a new way to communicate</td><td><a href="#module-PROVIDER">Providers</a>: create a <a class="term" href="words.html#provider">provider</a></td></tr>
+<tr><td>Decide where data goes</td><td><a href="#module-DATA_MATRIX">Data matrix</a>: connect two <a class="term" href="words.html#port">ports</a></td></tr>
+<tr><td>Build a screen</td><td><a href="#module-SCREEN">Screens</a>: add screen or widget</td></tr>
+<tr><td>Load the program and run it</td><td><a href="#module-VM">Virtual machine</a></td></tr>
+<tr><td>Choose what a device does on an error</td><td><a href="#module-POLICY">Device fault policy</a></td></tr>
+</tbody>
+</table>
+</div>
+<p>A setting changes the board at once but is not stored. To keep it after a restart, the app stores the same
+commands on the board as an <a href="actions.html">action</a>.</p>
+
+<h2>How it works</h2>
+<ol>
+<li>A command waits in a <a class="term" href="words.html#queue">queue</a>. Urgent ones, such as stop, have a queue and a <a class="term" href="words.html#task">task</a> of their own and overtake the others.</li>
+<li>The router looks up the module by its number and hands it the rest. It does not know what the modules do.</li>
+<li>The module finds the command by its code, checks the values and runs it.</li>
+<li>The answer goes back to where the command came from. When something fails, it is an <a href="errors.html">error chain</a>.</li>
+</ol>
+<p>A new module needs no change in the router: it <a href="core-tools.html#a-module-adds-itself">adds itself</a>.</p>
+
+<h2 id="modules">All modules</h2>
+<p>Each with its number. The commands and errors of a module are on its own page, or here if it has none.</p>
+<!-- modules -->
+<h3 id="system-modules">The system</h3>
+<details id="module-CMD">
+<summary><code>20</code> Command frames <span>3 errors</span></summary>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_CMD_BAD_LEN</code></td><td>high</td><td>The command carries {got} bytes; it needs {need}</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_CMD_OUT_FULL</code></td><td>high</td><td>The answer needs {need} bytes; the link takes {cap}</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_CMD_DIRECTION</code></td><td>high</td><td>The command has no {dir} side</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-ROUTER">
+<summary><code>21</code> Router <span>5 errors</span></summary>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_ROUTER_KEY</code></td><td>context</td><td>In {key}</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_ROUTER_OP</code></td><td>context</td><td>In {code}</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_ROUTER_NO_KEY</code></td><td>high</td><td>The command ends before it says what it is for</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_ROUTER_UNKNOWN_KEY</code></td><td>high</td><td>The board has nothing that answers {key}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_ROUTER_UNKNOWN_OP</code></td><td>high</td><td>There is no command {code} here</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-ROUTER_QUEUE">
+<summary><code>22</code> Router queue <span>6 errors</span></summary>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_ROUTER_QUEUE_FULL</code></td><td>medium</td><td>The board is busy: a command from {src} was dropped</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_ROUTER_FRAME_LEN</code></td><td>medium</td><td>A command of {len} bytes from {src} was refused (at most {max})</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_ROUTER_NO_PORT</code></td><td>medium</td><td>{port} cannot be reached from here</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_ROUTER_CALL_TIMEOUT</code></td><td>medium</td><td>{port} did not answer</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_ROUTER_CALL_DOWN</code></td><td>medium</td><td>{port} was lost before its answer came</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_REMOTE</code></td><td>context</td><td>On {board}</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-DATA_MATRIX">
+<summary><code>23</code> Data matrix <span>3 commands</span></summary>
+<p>The switch of the ports: the output of one port (a module's, a provider's, a session's) goes to the inputs of the ports linked from it, unchanged.</p>
+<h5>Commands</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Connect two ports</td><td>write</td><td>The output of the first port goes to the input of the second. The same again changes nothing; one output goes to at most CONFIG_DATA_MATRIX_TARGETS ports.</td></tr>
+<tr><td><code>02</code></td><td>Disconnect two ports</td><td>write</td><td>Removes that connection; not there: nothing changes.</td></tr>
+<tr><td><code>03</code></td><td>List the connections</td><td>read</td><td>Every connection, port by port.</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-NVS">
+<summary><code>25</code> NVS storage <span>3 errors</span></summary>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_NVS_NO_CHUNK</code></td><td>low</td><td>The file has no chunk {chunk}</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_NVS_NOT_FOUND</code></td><td>low</td><td>No such value is stored</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_NVS_ERASED</code></td><td>medium</td><td>A store partition could not be used (code {code}) and was erased: what it held is gone</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-SYS">
+<summary><code>26</code> Board system commands (System Control) <span>9 commands</span></summary>
+<p>Basic board control: checking the link (ping), stopping the system safely, restarting, and the communication watchdog (dead-man).</p>
+<p><a href="safe-state.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-BOARD">
+<summary><code>27</code> Board profile <span>4 commands, 1 error</span></summary>
+<p>The definition of the board kept on it as a JSON file: written and read in chunks by the app.</p>
+<p><a href="board-start.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-ACTIONS">
+<summary><code>28</code> Action management (Actions &amp; Macros) <span>11 commands, 12 errors</span></summary>
+<p>Storing, replaying and reading back command lists (macros) in Flash, and managing them.</p>
+<p><a href="actions.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-LOG">
+<summary><code>29</code> Logs and errors <span>2 commands</span></summary>
+<p>What ESP_LOG prints, whether also to the console, whether reported error chains are traced, and the board's ring buffer of latest error records.</p>
+<p><a href="log.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-WATCH">
+<summary><code>2A</code> Watches <span>3 commands, 4 errors</span></summary>
+<p>Reads this board runs every period and pushes (all of them, or the ones whose answer changed) as entries [owner][id][status][data] out of the port WATCH to the session of their owner and to the raw outputs (the raw BLE or MQTT telemetry); owner is the caller that added them.</p>
+<p><a href="watches.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-PROVIDER">
+<summary><code>2B</code> Providers <span>3 commands, 7 errors</span></summary>
+<p>Typed provider registry (sys_device_router-style wire header [0x2B][dir u8][id u8][op u16][args], where op = 0x2B00 | n or a driver's own op 0xFFxx, described by its type).</p>
+<h5>Commands</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Create a provider</td><td>write</td><td>Creates a typed provider under `id` from a self-registered driver type.</td></tr>
+<tr><td><code>01</code></td><td>Remove a provider</td><td>write</td><td>Removes a provider (not the board's own): its port out of the data matrix first, then its driver, after the call into it in flight.</td></tr>
+<tr><td><code>02</code></td><td>List providers</td><td>read</td><td>Called with id = 0xFF (SYS_DATA_PROVIDER_ID_NONE); returns every registered provider.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_PROV_NOT_FOUND</code></td><td>medium</td><td>Data provider {provider} was not found</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_PROV_ID_TAKEN</code></td><td>medium</td><td>Data provider {provider} already exists</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_PROV_IN_USE</code></td><td>low</td><td>Data provider {provider} cannot be made twice</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_PROV_SYSTEM</code></td><td>medium</td><td>Cannot remove system data provider {provider}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_PROV_TYPE_UNKNOWN</code></td><td>high</td><td>Unknown data provider type ({type})</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_PROV_UNKNOWN_OP</code></td><td>high</td><td>Provider does not support operation {op}</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_PROV_ID</code></td><td>context</td><td>In data provider {provider}</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-SESSION">
+<summary><code>2C</code> Sessions <span>5 commands, 5 errors</span></summary>
+<p>This board's id and its sessions: the providers attached to a peer, each a port of the data matrix with a sub-port per module it shows.</p>
+<p><a href="sessions.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-BLE">
+<summary><code>2D</code> Bluetooth Low Energy (GATT table and status) <span>4 commands, 14 errors</span></summary>
+<p>Reads the GATT table (the providers make its services and characteristics) and the link's state.</p>
+<p><a href="bluetooth.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-EVENT_STREAM">
+<summary><code>2E</code> Event stream <span>2 commands, 3 errors</span></summary>
+<p>The events that go out of the port EVENTS to the app: the notify ones always, and the ones a peer follows (FOLLOW) until it unfollows them or its session ends.</p>
+<p><a href="events.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-DEVICE">
+<summary><code>2F</code> Device <span>9 commands, 25 errors</span></summary>
+<p>Lifecycle and inspection interface shared by all managed devices on the board (create, reset, suspend, resume, remove, info, operation discovery).</p>
+<p><a href="device-registry.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-POLICY">
+<summary><code>30</code> Device fault policy <span>1 command</span></summary>
+<p>Configures how device errors are filtered by importance and what automated recovery action or record executes for each error severity level.</p>
+<p><a href="fault-policy.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-REMOTE">
+<summary><code>31</code> Remote devices <span>2 commands, 4 errors</span></summary>
+<p>Subscriptions to this board's devices: a subscriber gets a device's events and errors outside a command, in the remote devices' channel: [channel][id][kind][data].</p>
+<p><a href="boards.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-SYS_POWER">
+<summary><code>32</code> Power subsystem <span>4 errors</span></summary>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_POWER_BAD_CHANNEL</code></td><td>high</td><td>{id} has no {channel}</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_POWER_ALERT_UNSUPPORTED</code></td><td>high</td><td>{channel} of {id} cannot raise the {alert} alert</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_POWER_EXT_FEEDBACK</code></td><td>high</td><td>{id} uses an external divider: its output cannot be set in mV</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_POWER_NO_PROFILE</code></td><td>high</td><td>{id}: the source offers nothing at or below {voltage_mV} (lowest {lowest_mV})</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-POWER_MANAGER">
+<summary><code>33</code> Power manager <span>10 commands, 6 errors</span></summary>
+<p>Manages the power budget, the power sources (USB-PD, bench supply, battery), the response matrix for power faults, and the power events.</p>
+<p><a href="power.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-VM">
+<summary><code>34</code> Virtual machine (VM Core Supervisor) <span>10 commands, 56 errors</span></summary>
+<p>Managing the program of the runIT VM: loading objects and blocks, controlling the run (start, pause, step) and subscribing to telemetry.</p>
+<h5>Commands</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Reset the VM program</td><td>write</td><td>Removes the loaded program and leaves the VM stopped.</td></tr>
+<tr><td><code>02</code></td><td>Open a program load session</td><td>write</td><td>Reserves memory for the objects, accessors and blocks of a program, of the given arena size.</td></tr>
+<tr><td><code>03</code></td><td>Add data objects</td><td>write</td><td>Registers the definitions of the program's variable and constant objects.</td></tr>
+<tr><td><code>04</code></td><td>Set data values</td><td>write</td><td>Loads the initial values of objects (while loading) or changes values at run time.</td></tr>
+<tr><td><code>05</code></td><td>Add accessors</td><td>write</td><td>Defines the access and indexing paths into the structures and arrays of the program.</td></tr>
+<tr><td><code>06</code></td><td>Add a block</td><td>write</td><td>Loads one block, in the order the control loop runs them.</td></tr>
+<tr><td><code>07</code></td><td>Telemetry subscription</td><td>write</td><td>Chooses the objects whose values are streamed to the sender as telemetry. The board keeps one list: a new one replaces it, whoever sent it, and an empty one clears only the sender's own.</td></tr>
+<tr><td><code>08</code></td><td>Control the run of the program</td><td>write</td><td>Starts, pauses, resumes, steps or resets the VM program.</td></tr>
+<tr><td><code>09</code></td><td>Slow motion</td><td>write</td><td>Slows down the passes of the VM program for debugging live.</td></tr>
+<tr><td><code>0A</code></td><td>Read the state of the VM</td><td>read</td><td>Returns whether the program runs (the run mode), whether one is loaded and complete, the latched device fault and the pass statistics.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>340001</code></td><td>Run mode changed</td><td>The program's run mode seen from outside changed. The channel is the new mode (Program Run Mode: a step counts as scan, a block step as block); the value is why (VM Event Cause: a command, a load, a device fault, the board's safe state).</td></tr>
+<tr><td><code>340002</code></td><td>Program loaded</td><td>The program was replaced or reset (OPEN, RESET): whoever keeps its object or block IDs drops them. The value counts the loads since the start.</td></tr>
+<tr><td><code>340003</code></td><td>Block hung</td><td>A block ran longer than the block watchdog's limit; once per episode. The channel and the value are the block.</td></tr>
+<tr><td><code>340004</code></td><td>Block recovered</td><td>The block reported hung finished within the limit again: its episode is over. The channel and the value are the block.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_VM_ALLOC_EXHAUSTED</code></td><td>high</td><td>The program needs {requested} more bytes; {remaining} are left</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_VM_ACC_UNKNOWN_ID</code></td><td>low</td><td>{id} does not exist</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_VM_ACC_OOB</code></td><td>low</td><td>{id}: position {index} is outside {obj_id} (step {chain_pos})</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_VM_ACC_TYPE_MISMATCH</code></td><td>low</td><td>{id}: {obj_id} is {actual}, {expected} was expected (step {chain_pos})</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_VM_ACC_NULL_OBJ</code></td><td>low</td><td>{id}: {parent_id} has nothing at step {chain_pos}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_VM_ACC_DEPTH_EXCEEDED</code></td><td>low</td><td>{id} goes too deep</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_VM_ACC_INDEX_FAILED</code></td><td>low</td><td>{id}: the position at step {chain_pos} could not be read</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_VM_ACC_NAME_NOT_FOUND</code></td><td>low</td><td>{id}: no element has the name of step {chain_pos}</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_VM_ACC_STEP_OOB</code></td><td>low</td><td>{acc_id}: step {pos} is outside its {count} steps</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_VM_ACC_BAD_KIND</code></td><td>low</td><td>{acc_id}: step {pos} is {kind}, which is not allowed there</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_VM_BLK_PIN_MISSING</code></td><td>low</td><td>{pin_id} of {block_idx} is missing</td></tr>
+<tr><td><code>0C</code></td><td><code>ERR_VM_BLK_PIN_UNLINKED</code></td><td>low</td><td>{pin_id} of {block_idx} is not connected</td></tr>
+<tr><td><code>0D</code></td><td><code>ERR_VM_BLK_FAILED</code></td><td>medium</td><td>{block_idx} ({block_type}) failed</td></tr>
+<tr><td><code>0E</code></td><td><code>ERR_VM_BLK_BAD_SHAPE</code></td><td>low</td><td>{blk_id} has {in_cnt} inputs and {q_cnt} outputs: not what its type takes</td></tr>
+<tr><td><code>0F</code></td><td><code>ERR_VM_BLK_BAD_REF</code></td><td>low</td><td>{slot} of {blk_id} refers to {ref_id}, which does not exist</td></tr>
+<tr><td><code>10</code></td><td><code>ERR_VM_BLK_UNKNOWN_TYPE</code></td><td>low</td><td>{blk_id}: the board has no {block_type}</td></tr>
+<tr><td><code>11</code></td><td><code>ERR_VM_BLK_OUTPUT_TAKEN</code></td><td>low</td><td>{slot} of {blk_id} writes {obj_id}, which another block already writes</td></tr>
+<tr><td><code>12</code></td><td><code>ERR_VM_OBJ_COPY_MISMATCH</code></td><td>low</td><td>A {src_type} of {src_size} bytes cannot be copied into a {dst_type} of {dst_size} bytes</td></tr>
+<tr><td><code>13</code></td><td><code>ERR_VM_OBJ_COPY_SHAPE</code></td><td>low</td><td>The values do not have the same shape (element {index}, level {depth})</td></tr>
+<tr><td><code>14</code></td><td><code>ERR_VM_OBJ_NOT_MUTABLE</code></td><td>low</td><td>{obj_id} cannot be written</td></tr>
+<tr><td><code>15</code></td><td><code>ERR_VM_OBJ_OOB</code></td><td>low</td><td>Position {index} is outside {obj_id}</td></tr>
+<tr><td><code>16</code></td><td><code>ERR_VM_OBJ_NOT_PTR</code></td><td>low</td><td>{obj_id} is {actual}, not a folder</td></tr>
+<tr><td><code>17</code></td><td><code>ERR_VM_OBJ_BAD_TYPE</code></td><td>low</td><td>{type} is not a type the board knows</td></tr>
+<tr><td><code>18</code></td><td><code>ERR_VM_OBJ_EMPTY</code></td><td>low</td><td>A {type} with no elements</td></tr>
+<tr><td><code>19</code></td><td><code>ERR_VM_OBJ_BAD_SIZE</code></td><td>low</td><td>A {type} of {payload_size} bytes does not split into elements of {width}</td></tr>
+<tr><td><code>1A</code></td><td><code>ERR_VM_OBJ_NAME_TOO_LONG</code></td><td>low</td><td>A name of {len} bytes is too long</td></tr>
+<tr><td><code>1B</code></td><td><code>ERR_VM_OBJ_RETENTIVE_PTR</code></td><td>low</td><td>A {type} cannot be kept across restarts</td></tr>
+<tr><td><code>1C</code></td><td><code>ERR_VM_OBJ_OWNERSHIP</code></td><td>low</td><td>A value is already placed elsewhere, would contain itself, or is nested too deep (at most {limit})</td></tr>
+<tr><td><code>1D</code></td><td><code>ERR_VM_OBJ_USR_PROTECTED</code></td><td>low</td><td>{obj_id} cannot be changed from the app</td></tr>
+<tr><td><code>1E</code></td><td><code>ERR_VM_LOAD_BAD_STATE</code></td><td>low</td><td>The program upload is {state}; {expected} was expected</td></tr>
+<tr><td><code>1F</code></td><td><code>ERR_VM_LOAD_TOO_BIG</code></td><td>low</td><td>The program needs {requested} bytes; the board has {available}</td></tr>
+<tr><td><code>20</code></td><td><code>ERR_VM_LOAD_DATA_RANGE</code></td><td>low</td><td>{id}: {len} values from {start_idx} do not fit its {items} elements</td></tr>
+<tr><td><code>22</code></td><td><code>ERR_VM_LOAD_RUNNING</code></td><td>low</td><td>The program cannot be changed while it runs ({mode})</td></tr>
+<tr><td><code>23</code></td><td><code>ERR_VM_LOAD_EMPTY</code></td><td>low</td><td>The program is empty</td></tr>
+<tr><td><code>24</code></td><td><code>ERR_VM_LOAD_ABORTED</code></td><td>medium</td><td>The program upload was cancelled at {packet}: send it again from the start</td></tr>
+<tr><td><code>25</code></td><td><code>ERR_VM_LOAD_INCOMPLETE</code></td><td>low</td><td>The program is incomplete: {id} was never loaded</td></tr>
+<tr><td><code>26</code></td><td><code>ERR_VM_REG_OOB</code></td><td>low</td><td>{id} is outside the {count} {kind} of the program</td></tr>
+<tr><td><code>27</code></td><td><code>ERR_VM_REG_DUP</code></td><td>low</td><td>{id} is loaded twice</td></tr>
+<tr><td><code>28</code></td><td><code>ERR_VM_EXEC_BLOCK_HUNG</code></td><td>high</td><td>{block_idx} has run for {ms} ms without finishing</td></tr>
+<tr><td><code>29</code></td><td><code>ERR_VM_EXEC_SPAN_DEPTH</code></td><td>low</td><td>{block_idx}: loops are nested {depth} deep, too deep</td></tr>
+<tr><td><code>2A</code></td><td><code>ERR_VM_EXEC_BAD_SPAN</code></td><td>low</td><td>{block_idx}: its loop covers blocks {start} to {end}, which is not valid</td></tr>
+<tr><td><code>2B</code></td><td><code>ERR_VM_EXEC_CONTROL</code></td><td>low</td><td>{command} is not possible now ({mode})</td></tr>
+<tr><td><code>2C</code></td><td><code>ERR_VM_EXEC_SELF_BARRIER</code></td><td>low</td><td>The program tried to stop itself from inside a block</td></tr>
+<tr><td><code>2D</code></td><td><code>ERR_VM_EXEC_FAULT_LATCHED</code></td><td>critical</td><td>The program is stopped by a critical error of {device_id}: acknowledge it to start again</td></tr>
+<tr><td><code>2E</code></td><td><code>ERR_VM_EVENT_OVERFLOW</code></td><td>medium</td><td>Too many events from {source}: {dropped} dropped (queue of {depth})</td></tr>
+<tr><td><code>2F</code></td><td><code>ERR_VM_EXPR_BAD_CODE</code></td><td>low</td><td>{block_idx}: the formula is broken at {pc} ({opcode})</td></tr>
+<tr><td><code>30</code></td><td><code>ERR_VM_EXPR_MATH</code></td><td>low</td><td>{block_idx}: the formula cannot compute {opcode} at {pc}</td></tr>
+<tr><td><code>31</code></td><td><code>ERR_VM_FOR_BAD_LOOP</code></td><td>low</td><td>{block_idx}: the loop would run {turns} times (at most {cap})</td></tr>
+<tr><td><code>32</code></td><td><code>ERR_VM_PERIODIC_OVERRUN</code></td><td>low</td><td>{block_idx} missed {missed} runs of its {period_ms} period</td></tr>
+<tr><td><code>33</code></td><td><code>ERR_VM_DEV_HELD</code></td><td>medium</td><td>{block_idx}: {value} is outside {min}..{max}, the nearest end is sent</td></tr>
+<tr><td><code>34</code></td><td><code>ERR_VM_OVERRIDE_PTR_UNSUPPORTED</code></td><td>low</td><td>{obj_id} is a folder: it cannot be written from the app</td></tr>
+<tr><td><code>36</code></td><td><code>ERR_VM_RETAIN_UNNAMED</code></td><td>low</td><td>{obj_id} must have a name to be kept across restarts</td></tr>
+<tr><td><code>37</code></td><td><code>ERR_VM_RETAIN_TOO_BIG</code></td><td>low</td><td>Keeping {obj_id} needs {need} bytes; at most {max} are kept</td></tr>
+<tr><td><code>38</code></td><td><code>ERR_VM_RETAIN_MISMATCH</code></td><td>low</td><td>The kept value of {obj_id} does not match it ({type}, {size} bytes)</td></tr>
+<tr><td><code>39</code></td><td><code>ERR_VM_RETAIN_CORRUPT</code></td><td>medium</td><td>The kept values are damaged at byte {offset}</td></tr>
+<tr><td><code>3A</code></td><td><code>ERR_VM_EXEC_BUSY</code></td><td>medium</td><td>The program did not stop within {ms}: block {block_idx} is still running</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-RENDER">
+<summary><code>35</code> Screen engine (LVGL) <span>6 commands, 8 errors</span></summary>
+<p>The board's LVGL render adapter: binds one DISPLAY device (and optional touch), manages the LVGL memory pool, double-buffered DMA flushes, rotation, start/stop and diagnostic test screen.</p>
+<p><a href="screens.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-SCREEN">
+<summary><code>36</code> Screens and widgets <span>5 commands, 10 errors</span></summary>
+<p>LVGL screens and widgets made at run time on the render adapter, each under an ID given by the app: a screen made, a widget added to a screen or a widget, its properties set, a screen shown, an object removed with everything inside it, the screen shown read.</p>
+<p><a href="screens.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-VM_SCREEN">
+<summary><code>37</code> Screen bindings <span>2 commands, 6 errors</span></summary>
+<p>Which of the program's values set the widgets of a screen, this board's or another board's: a value bound to a widget's property. Sent after the program's OPEN, as part of the program; the next OPEN or RESET drops them. At the end of each pass the board sends the changed values as the screen's SET commands to the screen's board.</p>
+<h5>Commands</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Bind a value</td><td>write</td><td>Bind a value of the program to a single-value property of a widget of this board's or another board's screen: its value, x, y, width, height, colours, font, points or text (a text variable whole). Mode chooses LATEST (one SET on its way; the changes meanwhile go as one) or EVERY (every changed VM pass sent, e.g. a chart).</td></tr>
+<tr><td><code>02</code></td><td>Bind a text template</td><td>write</td><td>Bind a formatted text template to a label's TEXT property of this board's or another board's screen: head (board, widget_id, mode, slot_n), followed by slot_n packed slots (obj_id u16, idx u16, decimals u8, format u8) and UTF-8 literal bytes with 0xFF slot markers.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_VM_SCREEN_BINDS_FULL</code></td><td>medium</td><td>No room to bind screen object {widget_id}: {max} values are bound already</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_VM_SCREEN_BIND_TAKEN</code></td><td>medium</td><td>Screen object {widget_id}: {prop} is set by another binding</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_VM_SCREEN_PROP</code></td><td>medium</td><td>Screen object {widget_id}: {prop} cannot be bound to a variable</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_VM_SCREEN_MODE</code></td><td>medium</td><td>Screen object {widget_id}: unknown update mode {mode}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_VM_SCREEN_TEMPLATE</code></td><td>medium</td><td>Screen object {widget_id}: invalid text template</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_VM_SCREEN_TEMPLATES_FULL</code></td><td>medium</td><td>No room for a text template on screen object {widget_id}: {max} templates are used already</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-WIFI">
+<summary><code>38</code> Wi-Fi (STA configuration and status) <span>6 commands, 5 errors</span></summary>
+<p>Configures the Wi-Fi station's network, wants it joined or left, and reads its status.</p>
+<p><a href="wifi.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-MQTT">
+<summary><code>39</code> MQTT (broker configuration and session status) <span>4 commands, 14 errors</span></summary>
+<p>Configures the MQTT broker endpoint and client parameters, starts or stops the broker connection, and reads online status.</p>
+<p><a href="mqtt.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-TCP">
+<summary><code>3A</code> TCP <span>4 errors</span></summary>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_TCP_BAD_ARG</code></td><td>high</td><td>Invalid TCP socket argument</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_TCP_RESOLVE</code></td><td>medium</td><td>TCP host name not resolved</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_TCP_CONNECT</code></td><td>medium</td><td>TCP connect failed (errno {err_no})</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_TCP_TIMEOUT</code></td><td>medium</td><td>TCP connect timed out after {timeout_ms}</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-STATS">
+<summary><code>3B</code> Counters <span>1 command</span></summary>
+<p>What the board's modules count since the start, such as events and frames that a full queue lost.</p>
+<h5>Commands</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Counters</td><td>read</td><td>Every counter of the board (as many as one answer holds), in no given order: its code and what it has counted since the board started. Reading changes nothing.</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-PACKAGE">
+<summary><code>3C</code> Packages <span>5 commands, 11 errors</span></summary>
+<p>Device types that are not in the firmware: installed into the board's flash and removed, with no new firmware.</p>
+<h5>Commands</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Packages</td><td>read</td><td>The places for packages and what is in them, from a place on, as many as fit.</td></tr>
+<tr><td><code>02</code></td><td>Start installing</td><td>write</td><td>Makes a place ready for the image of a package. What it held is gone; a place in use is refused.</td></tr>
+<tr><td><code>03</code></td><td>Write a part</td><td>write</td><td>The next bytes of the image, in order, a multiple of 4.</td></tr>
+<tr><td><code>04</code></td><td>Finish installing</td><td>write</td><td>Checks the image and makes its device types ready to use.</td></tr>
+<tr><td><code>05</code></td><td>Remove</td><td>write</td><td>Removes a package. Refused while a device of one of its types is on the board.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_PACKAGE_BAD_IMAGE</code></td><td>medium</td><td>This is no whole package (part {part})</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_PACKAGE_CHIP</code></td><td>medium</td><td>The package is for another chip ({chip})</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_PACKAGE_OPTIONS</code></td><td>medium</td><td>The package is built for a firmware with other options ({options}, this one has {need})</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_PACKAGE_INTERFACE</code></td><td>medium</td><td>The package needs version {version} of module {module} with {rows} functions; the firmware has version {has_version} with {has_rows}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_PACKAGE_TOO_BIG</code></td><td>medium</td><td>The package takes {size} and a place for one has {room}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_PACKAGE_BAD_SLOT</code></td><td>medium</td><td>The board has no place {slot} for a package</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_PACKAGE_STATE</code></td><td>medium</td><td>Place {slot} for a package is in another state ({state})</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_PACKAGE_ORDER</code></td><td>medium</td><td>A part of the package came for byte {at}, the next one is {need}</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_PACKAGE_BUSY</code></td><td>low</td><td>Another package is being installed or removed</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_PACKAGE_FLASH</code></td><td>high</td><td>The flash does not show what was written at {at}</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_PACKAGE_SLOT</code></td><td>context</td><td>Package in place {slot}</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="module-UPDATE">
+<summary><code>3D</code> Firmware update <span>6 commands, 6 errors</span></summary>
+<p>A new firmware over any link, Bluetooth too: into the slot that does not run, started by the next restart, taken back when it does not work.</p>
+<p><a href="updates.html">How it works, its commands and errors</a></p>
+</details>
+<h3 id="contracts">Kinds of devices</h3>
+<details id="module-IO">
+<summary><code>01</code> IO pins <span>14 commands, 9 errors</span></summary>
+<p>Pins that read or drive a level, a PWM duty or frequency, a voltage; which pins a device has and which are locked for another device</p>
+<p><a href="contract-io.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-I2C">
+<summary><code>02</code> I2C bus <span>4 commands, 14 errors</span></summary>
+<p>Contract for I2C bus controllers supporting probing, scanning 7-bit addresses, bus recovery, and raw register transfers for unowned addresses.</p>
+<p><a href="contract-buses.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-UART">
+<summary><code>03</code> UART bus <span>6 commands, 4 errors</span></summary>
+<p>Contract for hardware UART serial ports supporting raw stream or framed transfers, dynamic baud rate changes, queue flushing, and synchronous transactions.</p>
+<p><a href="contract-uart.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-EVENT">
+<summary><code>04</code> Event notification <span>1 command</span></summary>
+<p>Contract for devices that listen to events: sys_device_event_subscribe delivers each matching event to the device's ON_EVENT.</p>
+<p><a href="contract-event.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-HBRIDGE">
+<summary><code>05</code> H-bridge <span>4 commands, 1 error</span></summary>
+<p>A motor driver: drive, brake, coast, current and its faults</p>
+<p><a href="contract-hbridge.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-POWER_MONITOR">
+<summary><code>06</code> Power monitor <span>4 commands</span></summary>
+<p>Voltage, current and power readings and current alerts</p>
+<p><a href="contract-power.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-POWER_VREG">
+<summary><code>07</code> Regulator <span>3 commands</span></summary>
+<p>An adjustable regulator: enable, voltage, current limit</p>
+<p><a href="contract-power.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-POWER_USB_PD">
+<summary><code>08</code> USB-PD sink <span>3 commands</span></summary>
+<p>Requesting a profile from a USB-PD source and reading its offers</p>
+<p><a href="contract-power.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-POWER_SUPPLY">
+<summary><code>09</code> Power mux <span>1 command</span></summary>
+<p>Selecting which of two sources feeds the load</p>
+<p><a href="contract-power.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-DISPLAY">
+<summary><code>0A</code> Display <span>3 commands, 3 errors</span></summary>
+<p>A colour display panel: its size and pixel format, the backlight's brightness and whether the panel still answers. The board's screen engine draws on it.</p>
+<p><a href="contract-display.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-SPI">
+<summary><code>0C</code> SPI bus <span>12 errors</span></summary>
+<p>An SPI bus controller: MOSI, MISO, SCLK and a chip select per chip. A chip on the bus (a display) names the bus in its own setup; the bus's operations are run by the chips' drivers only, so it has no commands of its own.</p>
+<p><a href="contract-buses.html">How it works, its commands and errors</a></p>
+</details>
+<details id="module-SENSOR">
+<summary><code>0D</code> Sensor <span>1 command, 6 errors</span></summary>
+<p>Measured values: temperature, humidity, pressure, light, distance</p>
+<p><a href="contract-sensor.html">How it works, its commands and errors</a></p>
+</details>
+<h3 id="shared-errors">Errors any module can give</h3>
+<details id="module-CORE">
+<summary><code>00</code> Shared errors <span>11 errors</span></summary>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_POOL_EMPTY</code></td><td>low</td><td>The board ran out of room to record error details</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_ESP_ERR</code></td><td>high</td><td>A system call failed: {code}</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_RECORD_CUT</code></td><td>medium</td><td>An error report of {len} bytes from another board was cut short</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_NULL_PTR</code></td><td>high</td><td>A function was called with a NULL pointer</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_RANGE</code></td><td>high</td><td>The value {value} is outside {min}..{max}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_RANGE_F</code></td><td>high</td><td>The value {value} is outside {min}..{max}</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_BAD_ARG</code></td><td>high</td><td>An argument or request value is not valid</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_NO_MEM</code></td><td>critical</td><td>Out of memory ({size} bytes needed)</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_FULL</code></td><td>medium</td><td>No free slot left (limit {max})</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_BUSY</code></td><td>medium</td><td>Another operation is already in progress</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_BAD_OFFSET</code></td><td>medium</td><td>Wrong offset {got} (expected {want})</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<!-- /modules -->
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>A module's commands in C</h3>
+<p>One table with the code and the types of each command. The router checks the length of the values by it.</p>
+<pre><code>#define MY_OPERATIONS(X, P)                                  \
+  X(P, OP_STATUS, 0x01, cmd_none_t, my_status_t, 0)          \
+  X(P, OP_CONFIG, 0x02, cmd_none_t, my_config_t, 0)
+CMD_TABLE_DECLARE(MY)
+
+ROUTER_GETTER(MY, OP_STATUS, my_get_status)   // read: calls my_get_status()
+ROUTER_GETTER(MY, OP_CONFIG, my_get_config)
+ROUTER_SETTER(MY, OP_CONFIG, my_set_config)   // write: calls my_set_config()
+
+static const router_op_t k_ops[] = {
+  ROUTER_ENTRY_R(MY, OP_STATUS),              // read only
+  ROUTER_ENTRY(MY, OP_CONFIG),                // both sides
+};
+ROUTER_MODULE(my_router, k_ops)
+ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
+
+<h3>Functions and types</h3>
+<!-- api core/router/router.h: ROUTER_MODULE ROUTER_MODULE_REGISTER router_route router_op_t -->
+<section class="api" id="ROUTER_MODULE">
+<h4>ROUTER_MODULE</h4>
+<pre><code>ROUTER_MODULE(fn, table)</code></pre>
+<p>Defines the module router <code>fn</code>: it consumes its own key and runs the command of <code>table</code> (<code>router_call_op</code>). Prefix <code>static</code> for a file-local one.</p>
+</section>
+<section class="api" id="ROUTER_MODULE_REGISTER">
+<h4>ROUTER_MODULE_REGISTER</h4>
+<pre><code>ROUTER_MODULE_REGISTER(id, router)</code></pre>
+<p>Puts the module router <code>router</code> at the root under the module's number <code>id</code> (its <code>MODULE_ID_</code>&lt;NAME&gt;): an entry of the linker set <code>router_modules</code> (<code>linker_set.h</code>), the root table, const, in flash; nothing runs before <code>app_main</code> and no other component names the module. The entry is the global symbol <code>router__module_</code>&lt;id&gt;, so a module that registers twice fails to link; two modules with one number fail where <code>MODULE_ID_DECLARE</code> says. The module's component is linked as <code>WHOLE_ARCHIVE</code> (nothing references the entry).</p>
+<h5>Example</h5>
+<pre><code>ROUTER_MODULE_REGISTER(MODULE_ID_SYS_DEVICE, sys_device_router)</code></pre>
+</section>
+<section class="api" id="router_route">
+<h4>router_route</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> router_route(cmd_in_t in, cmd_out_t* out)</code></pre>
+<p>Routes one command (<code>in</code> starts at the root key) on the calling task: the router tasks, a lane's, and the replay of stored frames (actions, project). Urgent and normal commands run at the same time, so module routers must be thread-safe.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>in</code></td><td>The command, starting at the root key</td></tr>
+<tr><td><code>out</code></td><td>The answer</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_ROUTER_NO_KEY</code>, <code>ERR_ROUTER_UNKNOWN_KEY</code>, or the module's error</p>
+</section>
+<section class="api" id="router_op_t">
+<h4>router_op_t</h4>
+<pre><code>struct router_op_t {
+  uint8_t code;
+  <a href="#cmd_f">cmd_f</a> read;
+  <a href="#cmd_f">cmd_f</a> write;
+};</code></pre>
+<p>One command of a module: its code and its two sides (NULL = the command has no such side). The rows come from the module's op table (<code>ROUTER_ENTRY*</code>, <code>router_table.h</code>).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>code</code></td><td></td></tr>
+<tr><td><code>read</code></td><td></td></tr>
+<tr><td><code>write</code></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<!-- api core/cmd/cmd.h: cmd_hdr_t cmd_kind_e cmd_dir_e cmd_f cmd_reply -->
+<section class="api" id="cmd_hdr_t">
+<h4>cmd_hdr_t</h4>
+<pre><code>struct cmd_hdr_t {
+  uint8_t type;
+  uint8_t src;
+  uint8_t key;
+  uint16_t seq;
+};</code></pre>
+<p>The header of every frame and packet: <code>CMD_HEAD</code> bytes, packed, little-endian.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>type</code></td><td>Bits 0-1: <code>ROUTER_FLAG_*</code>; bit 2: an answer's status; bits 6-7: <a href="#cmd_kind_e"><code>cmd_kind_e</code></a></td></tr>
+<tr><td><code>src</code></td><td>Who made it (<code>CMD_SRC_*</code>)</td></tr>
+<tr><td><code>key</code></td><td>A module's number</td></tr>
+<tr><td><code>seq</code></td><td>Request: the sender's counter; answer: echoed; push: its class's count on its link; else 0</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="cmd_kind_e">
+<h4>cmd_kind_e</h4>
+<pre><code>enum cmd_kind_e {
+  CMD_REQUEST = 0,
+  CMD_ANSWER = 1,
+  CMD_PUSH = 2,
+  CMD_CONTROL = 3,
+};</code></pre>
+<p>The kind of a frame: what it carries, stored in bits 6-7 of its type byte (<code>CMD_TYPE_KIND</code>).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>CMD_REQUEST</code></td><td>A command; its answer comes back with the same key and seq</td></tr>
+<tr><td><code>CMD_ANSWER</code></td><td>The answer to the request seq: its status in the type byte, then data</td></tr>
+<tr><td><code>CMD_PUSH</code></td><td>A stream's data (key: its module), never answered</td></tr>
+<tr><td><code>CMD_CONTROL</code></td><td>The session's own: hello, ping, no session</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="cmd_dir_e">
+<h4>cmd_dir_e</h4>
+<pre><code>enum cmd_dir_e {
+  CMD_DIR_READ = 0,
+  CMD_DIR_WRITE = 1,
+};</code></pre>
+<p>Which side of a command a request runs: the byte after the root key of every request (router.md "Wire format"). A command has a read side, a write side or both; with both, the read answers what the write takes (the mirror, router.md). A write answers no data unless its command says otherwise.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>CMD_DIR_READ</code></td><td>Asks for a value; changes nothing</td></tr>
+<tr><td><code>CMD_DIR_WRITE</code></td><td>Sets a value or runs an action</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="cmd_f">
+<h4>cmd_f</h4>
+<pre><code>typedef <a href="errors.html#err_h">err_h</a> (*cmd_f)(void* ctx, cmd_in_t in, cmd_out_t* out)</code></pre>
+<p>A command handler, the same for the router's modules and the devices' ops.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ctx</code></td><td>NULL from the router root; the device's struct from the registry.</td></tr>
+<tr><td><code>in</code></td><td>The input.</td></tr>
+<tr><td><code>out</code></td><td>The answer.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, otherwise the error chain.</p>
+</section>
+<section class="api" id="cmd_reply">
+<h4>cmd_reply</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> cmd_reply(cmd_out_t* out, const void* data, uint32_t len)</code></pre>
+<p>Writes the whole answer.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>out</code></td><td>The answer</td></tr>
+<tr><td><code>data</code></td><td>The bytes</td></tr>
+<tr><td><code>len</code></td><td>Number of bytes</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL when written; <code>ERR_CMD_OUT_FULL</code> (more than out-&gt;cap).</p>
+<h5>Example</h5>
+<pre><code>return cmd_reply(out, &amp;value, sizeof(value));</code></pre>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

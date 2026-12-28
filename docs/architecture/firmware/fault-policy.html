@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reactions to errors · runIT architecture</title>
+<meta name="description" content="What the board does by itself when a device reports an error.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Reactions to errors</h1>
+<p>An error of a <a class="term" href="words.html#device">device</a> can only be shown, or the board can do something about it. What it does is a setting of each device: nothing, suspend it, reset it, or run a stored <a href="actions.html">action</a>.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 250" role="group" aria-label="From an error to a reaction">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M190 49H230" marker-end="url(#tip)"/>
+  <path class="flow" d="M420 49H480" marker-end="url(#tip)"/>
+  <path class="flow" d="M670 49H710" marker-end="url(#tip)"/>
+  <path class="flow" d="M325 78V170" marker-end="url(#tip)"/>
+  <path class="flow" d="M805 78V170" marker-end="url(#tip)"/>
+  <path class="flow" d="M805 124H575V170" marker-end="url(#tip)"/>
+  <a href="errors.html" class="l-core"><rect x="0" y="20" width="190" height="58" rx="8"/><text class="name" x="95" y="46">Error</text><text class="sub" x="95" y="65">the chain names a device</text></a>
+  <g class="m-safe"><rect x="230" y="20" width="190" height="58" rx="8"/><text class="name" x="325" y="46">How serious?</text><text class="sub" x="325" y="65">for this device</text></g>
+  <g class="m-safe"><rect x="480" y="20" width="190" height="58" rx="8"/><text class="name" x="575" y="46">Queue</text><text class="sub" x="575" y="65">the reporter goes on</text></g>
+  <g class="m-safe"><rect x="710" y="20" width="190" height="58" rx="8"/><text class="name" x="805" y="46">Own task</text><text class="sub" x="805" y="65">runs the reaction</text></g>
+  <text class="case" x="337" y="130">critical</text>
+  <a href="safe-state.html" class="m-safe"><rect x="230" y="170" width="190" height="58" rx="8"/><text class="name" x="325" y="196">Safe state</text><text class="sub" x="325" y="215">the whole board stops</text></a>
+  <a href="device-registry.html" class="l-devices"><rect x="480" y="170" width="190" height="58" rx="8"/><text class="name" x="575" y="196">Suspend or reset</text><text class="sub" x="575" y="215">this device</text></a>
+  <a href="actions.html" class="m-keeps"><rect x="710" y="170" width="190" height="58" rx="8"/><text class="name" x="805" y="196">Run an action</text><text class="sub" x="805" y="215">your own commands</text></a>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>A critical error stops the board.</strong> This does not wait in the <a class="term" href="words.html#queue">queue</a>. Only a device set to have its errors ignored does not cause it.</li>
+<li><strong>Importance.</strong> Each device has one. The more important it is, the milder the errors that cause a reaction. At first only a critical one does.</li>
+<li><strong>One reaction for each severity.</strong> For example: nothing for a low one, reset for a medium one, suspend for a high one.</li>
+<li><strong>Only its own devices.</strong> An error of a device on another board counts here as an error of the remote device. What happened deeper on that board is its own business.</li>
+</ul>
+
+<h2>No endless loops</h2>
+<p>A reaction can fail too, for example when the reset gives the same error. Such errors are reported but cause no further reaction.</p>
+
+<h2 id="reference">Reference</h2>
+<!-- uses sys_device_policy -->
+<p class="uses">From core: <a href="core.html#router_queue">Command queue</a>. Other modules: <a href="actions.html">Actions</a>, <a href="device-registry.html">Device registry</a>, <a href="safe-state.html">Safe state</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands POLICY -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Device error policy</td><td>read, write</td><td>Reads or updates the error importance threshold and per-severity action/response table for a device.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Settings of a device</h3>
+<!-- api sys/sys_device_policy/sys_device_policy.h: sys_device_policy_get sys_device_policy_set sys_device_error_policy_t sys_device_importance_e -->
+<section class="api" id="sys_device_policy_get">
+<h4>sys_device_policy_get</h4>
+<pre><code>bool sys_device_policy_get(uint8_t id, <a href="#sys_device_error_policy_t">sys_device_error_policy_t</a>* out)</code></pre>
+<p>The policy of device <code>id</code>. A short critical section, no registry lock, so the error path can't wait on an op in progress.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>Device ID</td></tr>
+<tr><td><code>out</code></td><td>The device's error policy</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>false when the device has none (it doesn't exist)</p>
+</section>
+<section class="api" id="sys_device_policy_set">
+<h4>sys_device_policy_set</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_policy_set(uint8_t id, const <a href="#sys_device_error_policy_t">sys_device_error_policy_t</a>* p)</code></pre>
+<p>Sets the policy of device <code>id</code>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>Device ID</td></tr>
+<tr><td><code>p</code></td><td>The policy: importance NONE..CRITICAL, any action ID, a known response</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_RANGE</code> (importance), <code>ERR_BAD_ARG</code> (an unknown response), <code>ERR_DEV_NOT_FOUND</code></p>
+</section>
+<section class="api" id="sys_device_error_policy_t">
+<h4>sys_device_error_policy_t</h4>
+<pre><code>struct sys_device_error_policy_t {
+  uint8_t importance;
+  uint32_t actions[SYS_DEVICE_ERR_LEVELS];
+};</code></pre>
+<p>A device's error policy: what the POLICY command writes and answers.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>importance</code></td><td><a href="#sys_device_importance_e"><code>sys_device_importance_e</code></a></td></tr>
+<tr><td><code>actions</code></td><td>Run for low, medium, high, critical: an action ID, a response, 0</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_device_importance_e">
+<h4>sys_device_importance_e</h4>
+<pre><code>enum sys_device_importance_e {
+  SYS_DEVICE_IMPORTANCE_NONE = 0,
+  SYS_DEVICE_IMPORTANCE_LOW = 1,
+  SYS_DEVICE_IMPORTANCE_MEDIUM = 2,
+  SYS_DEVICE_IMPORTANCE_HIGH = 3,
+  SYS_DEVICE_IMPORTANCE_CRITICAL = 4,
+};</code></pre>
+<p>The device error policy, beside the registry: per device, how much its errors matter (importance) and an action per severity. The policy finds the devices of a reported chain, filters them and responds: CRITICAL enters the board's safe state (<a href="safe-state.html#sys_system_request_safe_state"><code>sys_system_request_safe_state</code></a>, reason FAULT), latched on the reporting task at once; the device's action for that severity runs (a built-in response, or a stored action queued with <a href="actions.html#sys_actions_request"><code>sys_actions_request</code></a>; never the action whose own step failed in the chain). The actions run in the policy's own task, never in the task that reported the error: that one may be inside a device op, holding the lock the response needs. A device gets its policy when it is created and loses it when it is removed (the registry's events CREATED / REMOVED); the registry knows nothing of it. Commands: root key <code>MODULE_ID_POLICY</code> (<code>sys_device_policy_router.h</code>). How much a device's errors matter: which severities reach the policy. A device starts at LOW. Error severities themselves never change: this only filters the response.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_DEVICE_IMPORTANCE_NONE</code></td><td>Ignores all errors</td></tr>
+<tr><td><code>SYS_DEVICE_IMPORTANCE_LOW</code></td><td>Critical only (default)</td></tr>
+<tr><td><code>SYS_DEVICE_IMPORTANCE_MEDIUM</code></td><td>High and critical</td></tr>
+<tr><td><code>SYS_DEVICE_IMPORTANCE_HIGH</code></td><td>Medium, high and critical</td></tr>
+<tr><td><code>SYS_DEVICE_IMPORTANCE_CRITICAL</code></td><td>Low, medium, high and critical</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

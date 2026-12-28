@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H-bridge contract · runIT architecture</title>
+<meta name="description" content="The H-bridge contract: how motors and other strong loads are switched.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>H-bridge contract</h1>
+<p>An <em>H-bridge</em> is four switches around a motor. It can send the current through it one way or the other, so the motor turns forward or back. This contract makes all chips that do it alike.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 312" role="group" aria-label="H-bridge contract: who asks and who answers">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M100 58L348.889 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58L450 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 58L551.111 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 184L450 252" marker-end="url(#tip)"/>
+  <a href="virtual-devices.html#dc-motor" class="l-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">DC motor</text><text class="sub" x="100" y="45">ramp, stop when blocked</text></a>
+  <a href="vm.html" class="l-vm"><rect x="350" y="0" width="200" height="58" rx="8"/><text class="name" x="450" y="26">Program</text><text class="sub" x="450" y="45">a motor without a ramp</text></a>
+  <a href="watches.html" class="m-says"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Watches</text><text class="sub" x="800" y="45">the current</text></a>
+  <g class="l-sys"><rect x="250" y="126" width="400" height="58" rx="8"/><text class="name" x="450" y="152">H-bridge contract</text><text class="sub" x="450" y="171">drive, brake, let go</text></g>
+  <a href="external-chips.html#motor-driver" class="l-devices"><rect x="350" y="252" width="200" height="58" rx="8"/><text class="name" x="450" y="278">Motor driver</text><text class="sub" x="450" y="297">DRV8962</text></a>
+</svg>
+</figure>
+
+<h2>What it can do</h2>
+<div class="table">
+<table>
+<thead><tr><th>Command</th><th>What the motor does</th></tr></thead>
+<tbody>
+<tr><td>Drive</td><td>Turns with a set strength. The sign is the direction.</td></tr>
+<tr><td>Brake</td><td>Stops hard: its two wires are joined.</td></tr>
+<tr><td>Coast</td><td>Runs out by itself: the wires are let go.</td></tr>
+<tr><td>Current</td><td>Tells how much it takes now.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Whole or half</h2>
+<p>A channel is a whole bridge for a motor that turns both ways, or half of one for a load that is only on or off, such as a valve or a pump. A half bridge refuses a negative strength.</p>
+
+<h2>Faults</h2>
+<p>The chip notices too much current, heat or too low a supply. It tells by an <a href="events.html">event</a> which channel and why. If the fault switched the channel off, it does not drive until the fault is cleared. Brake and coast always work.</p>
+
+<h2>What is not in it</h2>
+<p>Ramps, a dead zone or "speed in percent" are not here. The <a href="virtual-devices.html#dc-motor">DC motor</a> adds them on top. A current limit differs from chip to chip, so it is a command of the <a class="term" href="words.html#driver">driver</a>.</p>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Commands, events and errors</summary>
+<!-- commands HBRIDGE -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Drive</td><td>write</td><td>Drives a motor channel; out of range is an error.</td></tr>
+<tr><td><code>01</code></td><td>Brake</td><td>write</td><td>Shorts the motor terminals.</td></tr>
+<tr><td><code>02</code></td><td>Coast</td><td>write</td><td>Releases the motor: the outputs are off.</td></tr>
+<tr><td><code>03</code></td><td>Current</td><td>read</td><td>Reads the current of a channel.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>50001</code></td><td>Over-current</td><td>The channel drew more than its current limit</td></tr>
+<tr><td><code>50002</code></td><td>Overheat or low supply</td><td>The chip overheated or its supply dropped: every channel stopped</td></tr>
+<tr><td><code>50003</code></td><td>External fault</td><td>An external fault input fired</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_HBRIDGE_FAULTED</code></td><td>medium</td><td>{channel} of {id} is off after a fault: {reason}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Values and faults</h3>
+<!-- api sys/devices_contracts/sys_hbridge_contract/sys_hbridge_contract.h: hbridge_drive_args_t sys_hbridge_fault_reason_e -->
+<section class="api" id="hbridge_drive_args_t">
+<h4>hbridge_drive_args_t</h4>
+<pre><code>struct hbridge_drive_args_t {
+  uint8_t channel;
+  int16_t drive;
+};</code></pre>
+<p>DRIVE args: a channel and its drive.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>channel</code></td><td>Motor channel index</td></tr>
+<tr><td><code>drive</code></td><td>PWM drive: -4095 (reverse) to +4095 (forward)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_hbridge_fault_reason_e">
+<h4>sys_hbridge_fault_reason_e</h4>
+<pre><code>typedef enum sys_hbridge_fault_reason_e sys_hbridge_fault_reason_e</code></pre>
+<p>Why a channel faulted: none, or the condition that tripped it.</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

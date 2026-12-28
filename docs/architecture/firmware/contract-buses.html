@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bus contracts · runIT architecture</title>
+<meta name="description" content="The I2C and SPI contracts: how chips share wires and how a driver reaches its own chip.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Bus contracts</h1>
+<p>A <em>bus</em> is a few wires with several chips on them. Two contracts describe the two kinds in use: <a class="term" href="words.html#i2c">I2C</a> and SPI. In both a <a class="term" href="words.html#driver">driver</a> talks to its chip and does not see the others.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 312" role="group" aria-label="Several drivers share one bus">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M100 58L349 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58V126" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 58L551 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 184V252" marker-end="url(#tip)"/>
+  <a href="external-chips.html#pwm" class="l-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">PWM expander</text><text class="sub" x="100" y="45">its address</text></a>
+  <a href="external-chips.html#io" class="l-devices"><rect x="350" y="0" width="200" height="58" rx="8"/><text class="name" x="450" y="26">I/O expander</text><text class="sub" x="450" y="45">its address</text></a>
+  <a href="sensors.html#climate" class="l-devices"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Sensor</text><text class="sub" x="800" y="45">its address</text></a>
+  <g class="l-sys"><rect x="250" y="126" width="400" height="58" rx="8"/><text class="name" x="450" y="152">I2C contract</text><text class="sub" x="450" y="171">one transfer at a time, each to its own chip</text></g>
+  <a href="chip-devices.html#i2c" class="l-devices"><rect x="350" y="252" width="200" height="58" rx="8"/><text class="name" x="450" y="278">I2C of the chip</text><text class="sub" x="450" y="297">two wires</text></a>
+</svg>
+</figure>
+
+<h2>Which is which</h2>
+<div class="table">
+<table>
+<thead><tr><th></th><th>I2C</th><th>SPI</th></tr></thead>
+<tbody>
+<tr><td>Wires</td><td>two for all chips</td><td>three for all, and one more for each chip</td></tr>
+<tr><td>A chip is chosen by</td><td>its address</td><td>its own wire</td></tr>
+<tr><td>Speed</td><td>slow, enough for sensors and expanders</td><td>fast, for displays</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>From a chip to its bus</h2>
+<ol>
+<li><strong>Attach.</strong> When a <a class="term" href="words.html#device">device</a> is made, its driver takes an address or a select wire. If somebody has it already, it is refused and told who.</li>
+<li><strong>Transfer.</strong> Only the owner can talk to the chip.</li>
+<li><strong>Let go.</strong> When the device is removed, the address is free again. The bus itself cannot be removed while a chip is on it.</li>
+</ol>
+
+<h2>I2C: help when something is wrong</h2>
+<ul>
+<li><strong>Scan.</strong> Shows which addresses answer. The first thing to try with a new board.</li>
+<li><strong>Recover.</strong> Frees a bus on which a chip hangs and holds the wire.</li>
+<li><strong>Raw access.</strong> Read or write a register of a chip that has no driver yet.</li>
+</ul>
+
+<h2>SPI: nobody waits</h2>
+<p>A picture for a display is large. A transfer can be put in a <a class="term" href="words.html#queue">queue</a> and goes out by itself, and the driver is told when it is done. The transfers of one chip stay in order. SPI has no commands for the app, only for drivers.</p>
+
+<h2>A bus is not stopped</h2>
+<p>When everything is <a class="term" href="words.html#suspend">suspended</a>, the buses go on. The chips on them need the bus to be told to switch off.</p>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Commands, events and errors</summary>
+<h3>I2C</h3>
+<!-- commands I2C -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>03</code></td><td>Probe address</td><td>read</td><td>Checks whether an I2C device acknowledges the specified 7-bit address.</td></tr>
+<tr><td><code>04</code></td><td>Scan bus</td><td>read</td><td>Probes all valid 7-bit addresses and returns a 128-bit bitmap of responding devices.</td></tr>
+<tr><td><code>05</code></td><td>Recover bus</td><td>write</td><td>Pulses SCL to release a stuck SDA line and restore I2C communication.</td></tr>
+<tr><td><code>06</code></td><td>Raw register transfer</td><td>read, write</td><td>Reads or writes bytes at a register address on an unattached 7-bit address (refused for addresses claimed by a chip driver).</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_I2C_BAD_DEV_CFG</code></td><td>high</td><td>{addr} on {bus} is not a valid device setting</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_I2C_BUS_INIT</code></td><td>high</td><td>{bus} could not start on pins {sda} (SDA) and {scl} (SCL)</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_I2C_BUS_STUCK</code></td><td>high</td><td>{bus} is stuck while reaching {addr}: check the wiring and pull-ups</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_I2C_BUS_RESET</code></td><td>high</td><td>{bus} could not be reset</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_I2C_DEV_NOT_FOUND</code></td><td>high</td><td>Nothing answers at {addr} on {bus}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_I2C_DEV_ADD</code></td><td>high</td><td>{addr} on {bus} could not be added</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_I2C_DEV_REMOVE</code></td><td>medium</td><td>{addr} on {bus} could not be removed</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_I2C_DEV_NOT_ADDED</code></td><td>high</td><td>{addr} on {bus} is not attached</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_I2C_NO_ACK</code></td><td>high</td><td>{addr} on {bus} did not answer</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_I2C_BUS_BUSY</code></td><td>medium</td><td>{bus} stayed busy while reaching {addr}</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_I2C_XFER</code></td><td>high</td><td>A transfer with {addr} on {bus} failed</td></tr>
+<tr><td><code>0C</code></td><td><code>ERR_I2C_REG</code></td><td>context</td><td>At register {reg}</td></tr>
+<tr><td><code>0D</code></td><td><code>ERR_I2C_ADDR_TAKEN</code></td><td>high</td><td>{addr} on {bus} is already used by {owner}</td></tr>
+<tr><td><code>0E</code></td><td><code>ERR_I2C_NOT_OWNER</code></td><td>high</td><td>{addr} on {bus} belongs to {owner}: only that device can use or free it</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+<h3>SPI</h3>
+<!-- commands SPI -->
+<div class="commands">
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_SPI_BAD_DEV_CFG</code></td><td>high</td><td>The setting of the chip at {cs} on {bus} is not valid (mode, clock or queue)</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_SPI_DEV_ADD</code></td><td>high</td><td>The chip at {cs} could not be added to {bus}</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_SPI_DEV_REMOVE</code></td><td>medium</td><td>The chip at {cs} could not be removed from {bus}</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_SPI_DEV_NOT_ADDED</code></td><td>high</td><td>No chip is attached at {cs} on {bus}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_SPI_CS_TAKEN</code></td><td>high</td><td>{owner} already uses {cs} on {bus}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_SPI_NOT_OWNER</code></td><td>high</td><td>{cs} on {bus} belongs to {owner}</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_SPI_NO_SLOT</code></td><td>high</td><td>{bus} has no room for another chip (at most {slots})</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_SPI_XFER</code></td><td>high</td><td>A transfer to the chip at {cs} on {bus} failed</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_SPI_TOO_LONG</code></td><td>high</td><td>A transfer of {len} bytes to {cs} on {bus} is longer than its {max}</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_SPI_QUEUE_FULL</code></td><td>medium</td><td>The chip at {cs} on {bus} has {depth} transfers waiting already</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_SPI_TIMEOUT</code></td><td>high</td><td>The transfers to the chip at {cs} on {bus} did not end within {timeout_ms}</td></tr>
+<tr><td><code>0C</code></td><td><code>ERR_SPI_BUS_INIT</code></td><td>high</td><td>{bus} could not start on pins {sclk} (SCLK), {mosi} (MOSI) and {miso} (MISO)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>I2C</h3>
+<!-- api sys/devices_contracts/sys_i2c_contract/sys_i2c_contract.h: sys_i2c_dev_attach sys_i2c_write sys_i2c_read sys_i2c_reg_read sys_i2c_reg_write sys_i2c_reg_update -->
+<section class="api" id="sys_i2c_dev_attach">
+<h4>sys_i2c_dev_attach</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_dev_attach(uint8_t owner, sys_i2c_dev_t* dev, uint8_t bus, uint8_t addr,
+                         uint32_t speed_Hz)</code></pre>
+<p>Puts the owner's chip on bus <code>bus</code>: declares the use (the bus has the XFER op, else <code>ERR_DEV_UNKNOWN_OP</code>), then ATTACH (address claimed, probed). Called from the owner's create(). The address is a resource of the owner: the registry lets it go (DETACH) when the owner is removed or its create() fails.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>owner</code></td><td>The owner's device ID</td></tr>
+<tr><td><code>dev</code></td><td>The chip</td></tr>
+<tr><td><code>bus</code></td><td>The bus's device ID</td></tr>
+<tr><td><code>addr</code></td><td>7-bit address</td></tr>
+<tr><td><code>speed_Hz</code></td><td>SCL clock for this chip</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_DEV_NOT_FOUND</code>{bus}, <code>ERR_DEV_UNKNOWN_OP</code>, or the bus's ATTACH error (<code>ERR_I2C_ADDR_TAKEN</code>{owner}, <code>ERR_I2C_DEV_NOT_FOUND</code>, <code>ERR_I2C_BUS_STUCK</code>...)</p>
+</section>
+<section class="api" id="sys_i2c_write">
+<h4>sys_i2c_write</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_write(const sys_i2c_dev_t* dev, const uint8_t* data, size_t len)</code></pre>
+<p>Writes <code>len</code> bytes to the chip, as one transfer.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>dev</code></td><td>The attached chip</td></tr>
+<tr><td><code>data</code></td><td>Bytes written</td></tr>
+<tr><td><code>len</code></td><td>Their count, at least 1</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, <code>ERR_BAD_ARG</code> or <code>ERR_I2C_DEV_NOT_ADDED</code>, or the transfer's error</p>
+</section>
+<section class="api" id="sys_i2c_read">
+<h4>sys_i2c_read</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_read(const sys_i2c_dev_t* dev, uint8_t* data, size_t len)</code></pre>
+<p>Reads <code>len</code> bytes from the chip, as one transfer.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>dev</code></td><td>The attached chip</td></tr>
+<tr><td><code>data</code></td><td>Bytes read</td></tr>
+<tr><td><code>len</code></td><td>Their count, at least 1</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, <code>ERR_BAD_ARG</code> or <code>ERR_I2C_DEV_NOT_ADDED</code>, or the transfer's error</p>
+</section>
+<section class="api" id="sys_i2c_reg_read">
+<h4>sys_i2c_reg_read</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_reg_read(const sys_i2c_dev_t* dev, uint8_t reg, uint8_t* data, size_t len)</code></pre>
+<p>The register byte, repeated start, then <code>len</code> bytes read.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>dev</code></td><td>The attached chip</td></tr>
+<tr><td><code>reg</code></td><td>The register address</td></tr>
+<tr><td><code>data</code></td><td>Bytes read</td></tr>
+<tr><td><code>len</code></td><td>Their count, at least 1</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, <code>ERR_BAD_ARG</code> or <code>ERR_I2C_DEV_NOT_ADDED</code>, or the transfer's error wrapped in <code>ERR_I2C_REG</code></p>
+</section>
+<section class="api" id="sys_i2c_reg_write">
+<h4>sys_i2c_reg_write</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_reg_write(const sys_i2c_dev_t* dev, uint8_t reg, const uint8_t* data, size_t len)</code></pre>
+<p>The register byte and <code>len</code> bytes of data, as one transfer from two buffers (no copy).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>dev</code></td><td>The attached chip</td></tr>
+<tr><td><code>reg</code></td><td>The register address</td></tr>
+<tr><td><code>data</code></td><td>Bytes written after the register byte</td></tr>
+<tr><td><code>len</code></td><td>Their count, at least 1</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, <code>ERR_BAD_ARG</code> or <code>ERR_I2C_DEV_NOT_ADDED</code>, or the transfer's error wrapped in <code>ERR_I2C_REG</code></p>
+</section>
+<section class="api" id="sys_i2c_reg_update">
+<h4>sys_i2c_reg_update</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_reg_update(const sys_i2c_dev_t* dev, uint8_t reg, uint8_t mask, uint8_t val)</code></pre>
+<p>Read, (r &amp; ~mask) | (val &amp; mask), write: two transfers.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>dev</code></td><td>The attached chip</td></tr>
+<tr><td><code>reg</code></td><td>The register address</td></tr>
+<tr><td><code>mask</code></td><td>The bits to change</td></tr>
+<tr><td><code>val</code></td><td>Their new values (only the bits under the mask are used)</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, <code>ERR_BAD_ARG</code> or <code>ERR_I2C_DEV_NOT_ADDED</code>, or a transfer's error wrapped in <code>ERR_I2C_REG</code></p>
+</section>
+<!-- /api -->
+<h3>SPI</h3>
+<!-- api sys/devices_contracts/sys_spi_contract/sys_spi_contract.h: sys_spi_dev_attach sys_spi_write sys_spi_read sys_spi_transfer sys_spi_queue -->
+<section class="api" id="sys_spi_dev_attach">
+<h4>sys_spi_dev_attach</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_dev_attach(uint8_t owner, sys_spi_dev_t* dev, uint8_t bus,
+                         const spi_attach_args_t* args)</code></pre>
+<p>Puts the owner's chip on bus <code>bus</code>: declares the use (the bus has the XFER op, else <code>ERR_DEV_UNKNOWN_OP</code>), then ATTACH (chip select claimed). Called from the owner's create(). The chip select is a resource of the owner: the registry lets it go (DETACH, which waits for the queue) when the owner is removed or its create() fails.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>owner</code></td><td>The owner's device ID</td></tr>
+<tr><td><code>dev</code></td><td>The chip</td></tr>
+<tr><td><code>bus</code></td><td>The bus's device ID</td></tr>
+<tr><td><code>args</code></td><td>Chip select, mode, queue depth, clock</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_BAD_ARG</code> for a NULL dev or args, <code>ERR_DEV_NOT_FOUND</code>{bus}, <code>ERR_DEV_UNKNOWN_OP</code>, or the bus's ATTACH error (<code>ERR_SPI_CS_TAKEN</code>{owner}, <code>ERR_SPI_BAD_DEV_CFG</code>, <code>ERR_SPI_NO_SLOT</code>, <code>ERR_SPI_DEV_ADD</code>)</p>
+</section>
+<section class="api" id="sys_spi_write">
+<h4>sys_spi_write</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_write(const sys_spi_dev_t* dev, const uint8_t* data, size_t len)</code></pre>
+<p>Writes <code>len</code> bytes (what comes back is dropped).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>dev</code></td><td>The chip</td></tr>
+<tr><td><code>data</code></td><td>Bytes written</td></tr>
+<tr><td><code>len</code></td><td>Their count, at least 1</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, <code>ERR_BAD_ARG</code> for a NULL buffer or a length of 0, <code>ERR_SPI_DEV_NOT_ADDED</code>, or the transfer's error</p>
+</section>
+<section class="api" id="sys_spi_read">
+<h4>sys_spi_read</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_read(const sys_spi_dev_t* dev, uint8_t* data, size_t len)</code></pre>
+<p>Reads <code>len</code> bytes (0xFF sent).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>dev</code></td><td>The chip</td></tr>
+<tr><td><code>data</code></td><td>Bytes read</td></tr>
+<tr><td><code>len</code></td><td>Their count, at least 1</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, <code>ERR_BAD_ARG</code> for a NULL buffer or a length of 0, <code>ERR_SPI_DEV_NOT_ADDED</code>, or the transfer's error</p>
+</section>
+<section class="api" id="sys_spi_transfer">
+<h4>sys_spi_transfer</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_transfer(const sys_spi_dev_t* dev, const uint8_t* tx, uint8_t* rx, size_t len)</code></pre>
+<p>Full duplex (<code>SYS_SPI_XFER_DUPLEX</code>): sends <code>tx</code> and receives into <code>rx</code> at once, <code>len</code> bytes each.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>dev</code></td><td>The chip</td></tr>
+<tr><td><code>tx</code></td><td>Bytes sent</td></tr>
+<tr><td><code>rx</code></td><td>Bytes received; may be <code>tx</code></td></tr>
+<tr><td><code>len</code></td><td>Their count, at least 1</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, <code>ERR_BAD_ARG</code> for a NULL buffer or a length of 0, <code>ERR_SPI_DEV_NOT_ADDED</code>, or the transfer's error</p>
+</section>
+<section class="api" id="sys_spi_queue">
+<h4>sys_spi_queue</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_queue(const sys_spi_dev_t* dev, const spi_xfer_t* xfer)</code></pre>
+<p>Queues one transfer and returns at once (a display's FLUSH): <code>xfer-&gt;pre</code> runs from the ISR before it starts, <code>xfer-&gt;done</code> from the ISR after it ends. The bus copies <code>*xfer</code>; its buffers and ctx stay valid until done.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>dev</code></td><td>The chip</td></tr>
+<tr><td><code>xfer</code></td><td>The transfer; <code>xfer-&gt;cs</code> is ignored, the chip's is used</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL, <code>ERR_BAD_ARG</code> for a NULL xfer, neither tx nor rx, or an unknown flag, <code>ERR_SPI_QUEUE_FULL</code>{depth}, <code>ERR_SPI_TOO_LONG</code></p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

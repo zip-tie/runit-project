@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pins contract · runIT architecture</title>
+<meta name="description" content="The pins contract: what every device with pins can do, who may use a pin, and how a pin tells about a change.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Pins contract</h1>
+<p>A pin is the simplest thing a board has: a wire that can be switched or read. This contract makes all pins alike, whether they are on the ESP32 or on a chip at the end of a cable. In code it is called <strong>IO</strong>, for input and output.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 312" role="group" aria-label="Pins contract: who asks and who answers">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M100 58L348.889 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58L450 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 58L551.111 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M348.889 184L100 252" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 184L450 252" marker-end="url(#tip)"/>
+  <path class="flow" d="M551.111 184L800 252" marker-end="url(#tip)"/>
+  <a href="virtual-devices.html#servo" class="l-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Servo, LED</text><text class="sub" x="100" y="45">switch, PWM</text></a>
+  <a href="external-chips.html" class="l-devices"><rect x="350" y="0" width="200" height="58" rx="8"/><text class="name" x="450" y="26">Other drivers</text><text class="sub" x="450" y="45">reset, chip select</text></a>
+  <a href="vm.html" class="l-vm"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Program, app</text><text class="sub" x="800" y="45">buttons, relays, levels</text></a>
+  <g class="l-sys"><rect x="250" y="126" width="400" height="58" rx="8"/><text class="name" x="450" y="152">Pins contract</text><text class="sub" x="450" y="171">one way to use any pin</text></g>
+  <a href="chip-devices.html#pins" class="l-devices"><rect x="0" y="252" width="200" height="58" rx="8"/><text class="name" x="100" y="278">Pins of the chip</text><text class="sub" x="100" y="297">switch, read, PWM, measure</text></a>
+  <a href="external-chips.html#pwm" class="l-devices"><rect x="350" y="252" width="200" height="58" rx="8"/><text class="name" x="450" y="278">PWM expander</text><text class="sub" x="450" y="297">switch, PWM</text></a>
+  <a href="external-chips.html#io" class="l-devices"><rect x="700" y="252" width="200" height="58" rx="8"/><text class="name" x="800" y="278">I/O expander</text><text class="sub" x="800" y="297">switch, read</text></a>
+</svg>
+</figure>
+
+<h2>What names a pin</h2>
+<p>Two things: the <a class="term" href="words.html#device">device</a> and the number of the pin on it. So "pin 3 of the expander" and "pin 3 of the chip" are different pins, used by the same commands.</p>
+
+<h2>What a pin can be</h2>
+<div class="table">
+<table>
+<thead><tr><th>Mode</th><th>What it does</th><th>For example</th></tr></thead>
+<tbody>
+<tr><td>Input</td><td>reads high or low; an inner resistor can hold it at one of them</td><td>a button</td></tr>
+<tr><td>Output</td><td>drives high or low</td><td>a relay, an LED</td></tr>
+<tr><td>Open drain</td><td>pulls low or lets go</td><td>a wire shared by several chips</td></tr>
+<tr><td><a class="term" href="words.html#pwm">PWM</a></td><td>switches very fast, with a set share of time on</td><td>a servo, the brightness of a lamp</td></tr>
+<tr><td>Voltage in (ADC)</td><td>measures</td><td>a battery, a potentiometer</td></tr>
+<tr><td>Voltage out (DAC)</td><td>gives a set voltage</td><td>a reference for another chip</td></tr>
+</tbody>
+</table>
+</div>
+<p>No device can do all of it. Each one lists what it can, and asking for more is an error.</p>
+
+<h2>What can be done with it</h2>
+<ul>
+<li><strong>One pin.</strong> Switch, turn over, read, set the PWM and its frequency, set or measure a voltage, put it back as it was.</li>
+<li><strong>Many at once.</strong> Read all levels or voltages of a device in one command. So one <a href="watches.html">watch</a> can follow a whole device.</li>
+<li><strong>Ask.</strong> Which pins there are and which are taken.</li>
+</ul>
+
+<h2>Who may switch a pin</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 210" role="group" aria-label="How a pin gets an owner">
+  <path class="flow" d="M210 29H250" marker-end="url(#tip)"/>
+  <path class="flow" d="M460 29H500" marker-end="url(#tip)"/>
+  <path class="flow" d="M690 29H720" marker-end="url(#tip)"/>
+  <path class="flow" d="M355 58V130" marker-end="url(#tip)"/>
+  <g class="l-devices"><rect x="0" y="0" width="210" height="58" rx="8"/><text class="name" x="105" y="26">Servo is made</text><text class="sub" x="105" y="45">asks for the pin</text></g>
+  <g class="l-sys"><rect x="250" y="0" width="210" height="58" rx="8"/><text class="name" x="355" y="26">Pin is locked</text><text class="sub" x="355" y="45">the servo owns it</text></g>
+  <g class="l-devices"><rect x="500" y="0" width="190" height="58" rx="8"/><text class="name" x="595" y="26">Servo works</text><text class="sub" x="595" y="45">switches it</text></g>
+  <g class="l-sys"><rect x="720" y="0" width="180" height="58" rx="8"/><text class="name" x="810" y="26">Servo removed</text><text class="sub" x="810" y="45">the pin is free</text></g>
+  <g class="outside"><rect x="250" y="130" width="210" height="58" rx="8"/><text class="name" x="355" y="156">Somebody else</text><text class="sub" x="355" y="175">app, program, driver</text></g>
+  <text class="case" x="480" y="155">switch: refused, with the name of the owner</text>
+  <text class="case" x="480" y="175">read: always allowed</text>
+</svg>
+</figure>
+<p>Without this, a <a class="term" href="words.html#program">program</a> could switch a pin in the middle of a servo's pulse. Pins the chip needs for itself, such as those of its memory, are locked from the start and belong to nobody.</p>
+
+<h2>When a pin changes</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 130" role="group" aria-label="From a change on a pin to a reaction">
+  <path class="flow" d="M170 65H210" marker-end="url(#tip)"/>
+  <path class="flow" d="M400 65H440" marker-end="url(#tip)"/>
+  <path class="flow" d="M640 65H680" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="36" width="170" height="58" rx="8"/><text class="name" x="85" y="62">Button</text><text class="sub" x="85" y="81">pressed</text></g>
+  <g class="l-devices"><rect x="210" y="36" width="190" height="58" rx="8"/><text class="name" x="305" y="62">Pin</text><text class="sub" x="305" y="81">looks out for it</text></g>
+  <a href="events.html" class="m-says"><rect x="440" y="36" width="200" height="58" rx="8"/><text class="name" x="540" y="62">Event</text><text class="sub" x="540" y="81">rising or falling</text></a>
+  <a href="vm.html" class="l-vm"><rect x="680" y="36" width="220" height="58" rx="8"/><text class="name" x="790" y="62">Program or driver</text><text class="sub" x="790" y="81">reacts</text></a>
+</svg>
+</figure>
+<ul>
+<li><strong>An edge</strong> is a change from low to high (rising) or back (falling). A pin can tell about one of them or both. A button that bounces can be smoothed.</li>
+<li><strong>A voltage</strong> can have a window with a lower and an upper limit. The pin tells when the value leaves it, or when it comes into it, as you choose. A small margin keeps it from telling again and again at the limit.</li>
+<li><strong>It has to be switched on.</strong> Without it a change is not told, only read.</li>
+</ul>
+
+<h2>Exact times</h2>
+<p>Some sensors talk only by the length of pulses. A program is not exact enough for that, so the pin does it: one pulse of an exact length, or a list of the times when the level changed. Only the pins of the chip itself can do it, and only <a class="term" href="words.html#driver">drivers</a> can ask for it.</p>
+
+<h2>What happens on stop</h2>
+<p>On the ESP32, PWM goes off and outputs nobody owns go to a safe level. An output with an owner is left to its owner, which makes its part safe itself. An expander switches off all its outputs. After that everything comes back as it was.</p>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Commands, events and errors</summary>
+<!-- commands IO -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Level</td><td>read, write</td><td>The level of a pin: the write drives it, the read answers it.</td></tr>
+<tr><td><code>01</code></td><td>Toggle</td><td>write</td><td>Flips the level of a pin.</td></tr>
+<tr><td><code>02</code></td><td>PWM duty</td><td>write</td><td>Sets the PWM duty of a pin.</td></tr>
+<tr><td><code>03</code></td><td>PWM frequency</td><td>write</td><td>Sets the PWM frequency of a pin; a device with one frequency for all its pins ignores the pin.</td></tr>
+<tr><td><code>04</code></td><td>Mode</td><td>write</td><td>Configures what a pin does.</td></tr>
+<tr><td><code>05</code></td><td>Reset pin</td><td>write</td><td>Puts a pin back in its power-on state.</td></tr>
+<tr><td><code>06</code></td><td>Interrupt</td><td>write</td><td>Arms a pin to raise events on an edge or when an analog value leaves a window.</td></tr>
+<tr><td><code>07</code></td><td>Voltage</td><td>read, write</td><td>The voltage of a pin: the write sets an output (a DAC), the read answers what the pin is at (an ADC) or the set output.</td></tr>
+<tr><td><code>08</code></td><td>Available pins</td><td>read</td><td>The pins the device has.</td></tr>
+<tr><td><code>09</code></td><td>Locked pins</td><td>read</td><td>The pins that are locked.</td></tr>
+<tr><td><code>0A</code></td><td>Lock pin</td><td>write</td><td>Claims a pin for another device (refused if it is locked).</td></tr>
+<tr><td><code>0B</code></td><td>Unlock pin</td><td>write</td><td>Releases a claimed pin.</td></tr>
+<tr><td><code>0C</code></td><td>Levels</td><td>read</td><td>The levels of many pins in one read.</td></tr>
+<tr><td><code>0D</code></td><td>Voltages</td><td>read</td><td>The voltages of many pins in one read.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>10001</code></td><td>Rising edge</td><td>A watched pin went from low to high</td></tr>
+<tr><td><code>10002</code></td><td>Falling edge</td><td>A watched pin went from high to low</td></tr>
+<tr><td><code>10003</code></td><td>Left window</td><td>An analog value left its window</td></tr>
+<tr><td><code>10004</code></td><td>Back inside window</td><td>An analog value came back inside its window</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_IO_PIN_IN_USE</code></td><td>high</td><td>{pin} of {id} is already set up as {mode}</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_IO_PIN_UNCONFIGURED</code></td><td>high</td><td>{pin} of {id} is not set up yet</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_IO_WRONG_MODE</code></td><td>high</td><td>{pin} of {id} is {mode}: it cannot do that</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_IO_MODE_UNSUPPORTED</code></td><td>high</td><td>{pin} of {id} cannot be {mode}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_IO_FEATURE_UNSUPPORTED</code></td><td>high</td><td>{pin} of {id} does not support that</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_IO_PWM_CHANNELS_EXHAUSTED</code></td><td>high</td><td>{pin} of {id}: all {channels} PWM channels are in use</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_IO_PWM_TIMERS_EXHAUSTED</code></td><td>high</td><td>{pin} of {id}: no PWM timer is free for {frequency_Hz} (all {timers} in use)</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_IO_BAD_READING</code></td><td>high</td><td>{pin} of {id} returned a wrong reading</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_IO_PULSE_CHANNELS_EXHAUSTED</code></td><td>high</td><td>{pin} of {id}: every pulse channel of the chip is in use</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>A pin</h3>
+<!-- api sys/devices_contracts/sys_io_contract/sys_io_contract.h: sys_io_pin_t sys_io_mode_e sys_io_get_level sys_io_get_voltage -->
+<section class="api" id="sys_io_pin_t">
+<h4>sys_io_pin_t</h4>
+<pre><code>struct sys_io_pin_t {
+  uint8_t device;
+  uint8_t pin;
+};</code></pre>
+<p>Pin of a device. In a create struct a pin that is not used is <code>SYS_IO_PIN_NONE</code>: a zero-filled field is device 0 / pin 0, a real pin.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>device</code></td><td>Device ID (<code>SYS_DEVICE_ID_NONE</code> if unused)</td></tr>
+<tr><td><code>pin</code></td><td>Pin index on that device</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_io_mode_e">
+<h4>sys_io_mode_e</h4>
+<pre><code>typedef enum sys_io_mode_e sys_io_mode_e</code></pre>
+<p>Mode of an IO pin (<code>sys_io_mode_e</code>), set by the MODE op.</p>
+</section>
+<section class="api" id="sys_io_get_level">
+<h4>sys_io_get_level</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_io_get_level(<a href="#sys_io_pin_t">sys_io_pin_t</a> p, bool* level)</code></pre>
+<p>Reads the level of a pin (op LEVEL); allowed on a locked pin.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>p</code></td><td>The pin</td></tr>
+<tr><td><code>level</code></td><td>true: high</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_BAD_ARG</code> for a NULL level, or the error of the device read</p>
+</section>
+<section class="api" id="sys_io_get_voltage">
+<h4>sys_io_get_voltage</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_io_get_voltage(<a href="#sys_io_pin_t">sys_io_pin_t</a> p, int32_t* out_mV)</code></pre>
+<p>Reads the voltage of an analog pin (op VOLTAGE).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>p</code></td><td>The pin</td></tr>
+<tr><td><code>out_mV</code></td><td>Voltage in mV</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_BAD_ARG</code> for a NULL <code>out_mV</code>, or the error of the device read</p>
+</section>
+<!-- /api -->
+<h3>Events of a pin</h3>
+<!-- api sys/devices_contracts/sys_io_contract/sys_io_contract.h: sys_io_intr_mode_e sys_io_intr_cfg_t -->
+<section class="api" id="sys_io_intr_mode_e">
+<h4>sys_io_intr_mode_e</h4>
+<pre><code>typedef enum sys_io_intr_mode_e sys_io_intr_mode_e</code></pre>
+<p>What an armed pin interrupt fires on (<code>sys_io_intr_mode_e</code>).</p>
+</section>
+<section class="api" id="sys_io_intr_cfg_t">
+<h4>sys_io_intr_cfg_t</h4>
+<pre><code>struct sys_io_intr_cfg_t {
+  uint8_t mode;
+  uint8_t debounce;
+  sys_io_adc_window_t adc;
+};</code></pre>
+<p>Interrupt config of one pin. It only arms the source; who gets the pin's events is not in the contract.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>mode</code></td><td><a href="#sys_io_intr_mode_e"><code>sys_io_intr_mode_e</code></a></td></tr>
+<tr><td><code>debounce</code></td><td>1 = debounce enabled, 0 = disabled</td></tr>
+<tr><td><code>adc</code></td><td>ADC window configuration</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

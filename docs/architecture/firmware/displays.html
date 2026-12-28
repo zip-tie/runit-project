@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Displays · runIT architecture</title>
+<meta name="description" content="The driver of colour displays on SPI.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Displays</h1>
+<p>Small colour displays hold the picture by themselves. The board only sends the parts that have changed. Who draws them is <a href="screens.html">Screens</a>; what every display can do is in the <a href="contract-display.html">Display contract</a>.</p>
+
+<h2 id="colour-display">Colour display</h2>
+<figure class="diagram ports">
+<svg viewBox="0 45 900 155" role="group" aria-label="The colour display">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M190 84H240" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M460 84H510" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M460 104H485V169H510" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a href="screens.html" class="m-has"><rect x="0" y="55" width="190" height="58" rx="8"/><text class="name" x="95" y="81">Screens</text><text class="sub" x="95" y="100">draw the picture</text></a>
+  <g class="l-devices"><rect x="240" y="55" width="220" height="58" rx="8"/><text class="name" x="350" y="81">Colour display</text><text class="sub" x="350" y="100">ILI9341 or ST7789</text></g>
+  <a href="chip-devices.html#spi" class="l-devices"><rect x="510" y="55" width="220" height="58" rx="8"/><text class="name" x="620" y="81">SPI</text><text class="sub" x="620" y="100">the picture</text></a>
+  <a href="contract-io.html" class="l-devices"><rect x="510" y="140" width="220" height="58" rx="8"/><text class="name" x="620" y="166">Pins</text><text class="sub" x="620" y="185">command or picture, reset, light</text></a>
+</svg>
+</figure>
+<p>One <a class="term" href="words.html#driver">driver</a> for displays with one of two chips. They differ only in how they are set up. It is a <a class="term" href="words.html#package">package</a>.</p>
+<ul>
+<li><strong>Command or picture.</strong> The same wires carry both. One more pin tells the display which of them is coming, so this pin is always needed.</li>
+<li><strong>The light</strong> is a pin with <a class="term" href="words.html#pwm">PWM</a>. Reset and light may be left out.</li>
+<li><strong>Glass and memory.</strong> The memory of the chip can be larger than the glass. Settings say where the glass begins, and the driver keeps to it also when the picture is turned.</li>
+<li><strong>Does it still answer?</strong> The driver can only ask if the display has a wire back to the board. Without it the answer is "unknown".</li>
+<li><strong>On a stop</strong> the light goes off and the display sleeps. Afterwards the light has the brightness from the settings.</li>
+</ul>
+<!-- guide spi_lcd -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Pin</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td>VCC</td><td>3.3 V</td></tr>
+    <tr><td>GND</td><td>GND</td></tr>
+    <tr><td>CS</td><td>Selects the display: any pin of the ESP. Some modules have none</td></tr>
+    <tr><td>RESET (RST)</td><td>Restarts the display: any pin, or leave it out</td></tr>
+    <tr><td>DC (RS, A0)</td><td>Tells a command from data: any pin</td></tr>
+    <tr><td>SDI (SDA, MOSI)</td><td>Data to the display: MOSI of an SPI bus</td></tr>
+    <tr><td>SCK (CLK)</td><td>The clock of the same bus</td></tr>
+    <tr><td>LED (BL)</td><td>Backlight: a pin with PWM, or 3.3 V</td></tr>
+    <tr><td>SDO (MISO)</td><td>Data from the display: leave free</td></tr>
+    <tr><td>T_CLK to T_IRQ</td><td>The touch panel: the device does not use it</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">SDA and SCL printed on such a module are the wires of SPI, not of I2C.</p>
+<h5>First steps</h5>
+<ol>
+  <li>Add an <strong>SPI bus</strong> with the clock and MOSI. MISO is not needed.</li>
+  <li>Add the <strong>SPI colour display</strong> and choose your module under <strong>Presets</strong>: size and controller are then right.</li>
+  <li>Open the <strong>Display</strong> tab and show the test screen.</li>
+</ol>
+<h5>When it does not work</h5>
+<details><summary>Nothing but light</summary><p>DC and CS are easy to swap. Then try a clock of 10 MHz.</p></details>
+<details><summary>The colours are like a negative</summary><p>Change <strong>Inverted colours</strong> in the module options.</p></details>
+<details><summary>Red is blue</summary><p>Change <strong>BGR colour order</strong> in the module options.</p></details>
+<details><summary>A stripe of noise at an edge</summary><p>The glass is smaller than the controller's memory: set <strong>Offset X</strong> and <strong>Offset Y</strong>, or take the preset of
+your size.</p></details>
+<details><summary>Noise over all of it</summary><p>The clock is too fast for the wires. Shorten them, or go down to 20 MHz.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver spi_lcd -->
+<div class="commands">
+<p>A package: <code>spi_lcd</code>. Contracts: <a href="contract-display.html">Display</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>SPI bus</td><td>a device: SPI bus</td><td>The SPI bus the display is on</td></tr>
+<tr><td>SPI mode</td><td>Mode 0, Mode 1, Mode 2, Mode 3; default Mode 0</td><td>Clock polarity and phase; mode 0 for most modules</td></tr>
+<tr><td>SPI clock</td><td>1 MHz to 40 MHz (ESP32-S3 / IOMUX); default 20 MHz</td><td>SPI bus clock speed; use 20 MHz or lower on ESP32 GPIO matrix or long wires</td></tr>
+<tr><td>CS pin</td><td>a pin; may be left out</td><td>Chip select, an ESP GPIO; leave unwired when the module ties it low</td></tr>
+<tr><td>DC pin</td><td>a pin</td><td>Data or command select</td></tr>
+<tr><td>Reset pin</td><td>a pin; may be left out</td><td>Panel reset; leave unwired for a software reset</td></tr>
+<tr><td>Backlight pin</td><td>a pin; may be left out</td><td>Backlight PWM; leave unwired when the backlight is always on</td></tr>
+<tr><td>Brightness at start</td><td>0 to 4095; default 4095</td><td>Backlight duty after start and resume: 0 dark, 4095 full</td></tr>
+<tr><td>Width</td><td>1 to 240 px; default 240 px</td><td>Native width of the glass (orientation 0)</td></tr>
+<tr><td>Height</td><td>1 to 320 px; default 320 px</td><td>Native height of the glass (orientation 0)</td></tr>
+<tr><td>Offset X</td><td>0 to 239 px; default 0 px</td><td>Where the glass starts in the controller's memory, across (a glass smaller than the controller)</td></tr>
+<tr><td>Offset Y</td><td>0 to 319 px; default 0 px</td><td>Where the glass starts in the controller's memory, down</td></tr>
+<tr><td>Controller</td><td>ILI9341, ST7789; default ILI9341</td><td>The display's controller chip</td></tr>
+<tr><td>Orientation</td><td>0 deg, 90 deg, 180 deg, 270 deg; default 0 deg</td><td>How the picture is turned at start</td></tr>
+<tr><td>Module options</td><td>BGR colour order, Inverted colours, Mirror left to right, Mirror top to bottom, Backlight active low, Readable (SDO wired)</td><td>How the module differs from the controller's defaults</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+</main>
+</body>
+</html>

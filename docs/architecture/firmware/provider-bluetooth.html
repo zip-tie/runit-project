@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluetooth provider · runIT architecture</title>
+<meta name="description" content="The Bluetooth providers: how the session, logs and live values share one connection.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Bluetooth provider</h1>
+<p>With Bluetooth one connection has several channels, called <em>characteristics</em>. Each provider is one of them. So the logs never stand in the way of commands: they have a channel of their own.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="The Bluetooth providers of a board">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M150 154H180V29H210" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M180 154V114H210"/>
+  <path class="flow" d="M180 154V199H210"/>
+  <path class="flow" d="M180 154V284H210" marker-end="url(#tip)"/>
+  <path class="flow" d="M440 29H640" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M640 114H440" marker-end="url(#tip)"/>
+  <path class="flow" d="M640 199H440" marker-end="url(#tip)"/>
+  <path class="flow" d="M440 284H640" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="125" width="150" height="58" rx="8"/><text class="name" x="75" y="151">App</text><text class="sub" x="75" y="170">one connection</text></g>
+  <g class="l-providers"><rect x="210" y="0" width="230" height="58" rx="8"/><text class="name" x="325" y="26">For the session</text><text class="sub" x="325" y="45">commands, events, errors</text></g>
+  <g class="l-providers"><rect x="210" y="85" width="230" height="58" rx="8"/><text class="name" x="325" y="111">Logs</text><text class="sub" x="325" y="130">lines of text, out only</text></g>
+  <g class="l-providers"><rect x="210" y="170" width="230" height="58" rx="8"/><text class="name" x="325" y="196">Live values</text><text class="sub" x="325" y="215">watched values, out only</text></g>
+  <g class="l-providers"><rect x="210" y="255" width="230" height="58" rx="8"/><text class="name" x="325" y="281">Bridge</text><text class="sub" x="325" y="300">to a board behind this one</text></g>
+
+  <a href="sessions.html" class="m-talks"><rect x="640" y="0" width="260" height="58" rx="8"/><text class="name" x="770" y="26">Session</text><text class="sub" x="770" y="45">sorts what comes</text></a>
+  <a href="log.html" class="m-says"><rect x="640" y="85" width="260" height="58" rx="8"/><text class="name" x="770" y="111">Log</text><text class="sub" x="770" y="130">without a session</text></a>
+  <a href="watches.html" class="m-says"><rect x="640" y="170" width="260" height="58" rx="8"/><text class="name" x="770" y="196">Watches</text><text class="sub" x="770" y="215">without a session</text></a>
+  <a href="boards.html" class="outside"><rect x="640" y="255" width="260" height="58" rx="8"/><text class="name" x="770" y="281">Another board</text><text class="sub" x="770" y="300">only when the app links it</text></a>
+  <text class="case" x="540" y="20" text-anchor="middle">data matrix</text>
+</svg>
+</figure>
+
+<h2>The channels every board has</h2>
+<ul>
+<li><strong>Session.</strong> Everything that needs an answer.</li>
+<li><strong>Logs and live values.</strong> They only go out. Any app that knows Bluetooth can read them, also without a <a class="term" href="words.html#session">session</a>.</li>
+<li><strong>Bridge.</strong> Linked with nothing at first. When the app wants to reach a board behind this one, it links the bridge with the way to that board. This board then passes everything on without reading it.</li>
+</ul>
+
+<h2>Your own channels</h2>
+<p>A <a class="term" href="words.html#project">project</a> can add channels. A <a class="term" href="words.html#program">program</a> uses them with its blocks "Bluetooth send" and "Bluetooth receive", for example to talk to your own phone app.</p>
+
+<h2>The provider of a link to a board</h2>
+<p>There is a second type. In the channels above the board waits for somebody to connect. With this one it connects to another board itself and keeps the link up. What goes over it is one session with that board.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="A link from board to board over Bluetooth">
+  <path class="flow" d="M220 39H270" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M510 39H560" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a href="sessions.html" class="m-talks"><rect x="0" y="10" width="220" height="58" rx="8"/><text class="name" x="110" y="36">Session</text><text class="sub" x="110" y="55">with board 2</text></a>
+  <g class="l-providers"><rect x="270" y="10" width="240" height="58" rx="8"/><text class="name" x="390" y="36">Provider of the link</text><text class="sub" x="390" y="55">connects by itself</text></g>
+  <a href="boards.html" class="outside"><rect x="560" y="10" width="340" height="58" rx="8"/><text class="name" x="730" y="36">Board 2</text><text class="sub" x="730" y="55">its channel for the session</text></a>
+</svg>
+</figure>
+
+<h2>Good to know</h2>
+<ul>
+<li>While nobody is connected, what is sent is dropped.</li>
+<li>How the radio itself works is in <a href="bluetooth.html">Bluetooth</a>.</li>
+</ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual devices · runIT architecture</title>
+<meta name="description" content="Servo and DC motor: devices that add behaviour to another device.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Virtual devices</h1>
+<p>A virtual <a class="term" href="words.html#device">device</a> has no chip of its own. It stands on another device and adds what a user thinks in: an angle instead of a pulse, a speed instead of a voltage.</p>
+
+<h2 id="servo">Servo</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="How a servo works">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M180 39H220" marker-end="url(#tip)"/>
+  <path class="flow" d="M420 39H460" marker-end="url(#tip)"/>
+  <path class="flow" d="M680 39H720" marker-end="url(#tip)"/>
+  <a href="vm.html" class="l-vm"><rect x="0" y="10" width="180" height="58" rx="8"/><text class="name" x="90" y="36">Program</text><text class="sub" x="90" y="55">90°</text></a>
+  <g class="l-devices"><rect x="220" y="10" width="200" height="58" rx="8"/><text class="name" x="320" y="36">Servo</text><text class="sub" x="320" y="55">angle to pulse</text></g>
+  <a href="contract-io.html" class="l-devices"><rect x="460" y="10" width="220" height="58" rx="8"/><text class="name" x="570" y="36">A pin with PWM</text><text class="sub" x="570" y="55">of any device</text></a>
+  <g class="outside"><rect x="720" y="10" width="180" height="58" rx="8"/><text class="name" x="810" y="36">Servo motor</text><text class="sub" x="810" y="55">moves</text></g>
+</svg>
+</figure>
+<p>A servo motor turns to an angle, which is told by the length of a pulse. The <a class="term" href="words.html#driver">driver</a> works it out.</p>
+<ul>
+<li><strong>Two kinds.</strong> One moves to an angle, the other turns all the time at a speed.</li>
+<li><strong>Start.</strong> When the device is made, the servo moves to its default position at once.</li>
+<li><strong>Limits.</strong> The smallest and largest angle are settings. Whoever asks for more gets an error, and nothing moves.</li>
+<li><strong>Trim.</strong> A small correction for a servo that does not stand straight.</li>
+<li><strong>Release.</strong> No pulse: the servo goes limp and can be turned by hand.</li>
+<li><strong>On a stop</strong> it is released. Afterwards it goes back to where it was.</li>
+</ul>
+<!-- guide servo -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Wire</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td>Brown or black</td><td>GND, the board's and the supply's together</td></tr>
+    <tr><td>Red</td><td>5 V of a supply that gives 1 A for each small servo</td></tr>
+    <tr><td>Orange, yellow or white</td><td>A pin with PWM, or a channel of a PCA9685</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="warning">Do not feed servos from the 3.3 V pin, and more than one not from USB: the board restarts when they start.</p>
+<h5>First steps</h5>
+<ol>
+  <li>Add the <strong>Servo</strong>, choose its pin, and take a preset: SG90 for a small one, or Continuous 360.</li>
+  <li>Move the slider <strong>Target</strong> on the device's page.</li>
+  <li>If it hums at an end, it pushes against its stop: narrow <strong>Min pulse</strong> and <strong>Max pulse</strong>.</li>
+</ol>
+<h5>In a program</h5>
+<p><strong>Servo: Position</strong> moves it, <strong>Home</strong> takes it to its default position and <strong>Release</strong> lets it go limp. <strong>Trim</strong> puts right an arm that
+was mounted a little askew.</p>
+<h5>When it does not work</h5>
+<details><summary>It shakes</summary><p>The supply is too weak, or the grounds are not connected.</p></details>
+<details><summary>A continuous servo creeps at speed 0</summary><p>Change <strong>Trim</strong> until it stands, or widen <strong>Deadband</strong>.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver servo -->
+<div class="commands">
+<p>In the firmware. No contract, only its own commands.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>PWM pin</td><td>a pin</td><td>Any pin that can output PWM; the servo is driven through the IO contract</td></tr>
+<tr><td>Servo type</td><td>Angle servo, Continuous (360) servo; default Angle servo</td><td>An angle servo moves to a position, a continuous one turns at a speed</td></tr>
+<tr><td>Byte steering</td><td>Off, On; default Off</td><td>Steer with one byte: 0 to 255 is the whole range</td></tr>
+<tr><td>Reverse direction</td><td>Off, On; default Off</td><td>Mirrors the movement, for a servo mounted the other way round</td></tr>
+<tr><td>Angle at min pulse</td><td>-360 to 360 deg; default 0 deg</td><td>Angle servo only</td></tr>
+<tr><td>Angle at max pulse</td><td>-360 to 360 deg; default 180 deg</td><td>Angle servo only; above the minimum</td></tr>
+<tr><td>Default position</td><td>-360 to 360; default 90</td><td>Where the servo goes at create and on Home: degrees (angle) or percent (continuous)</td></tr>
+<tr><td>Min pulse</td><td>400 to 2600 us; default 500 us</td><td>The lowest pulse ever sent (500 and 1000 are common)</td></tr>
+<tr><td>Max pulse</td><td>400 to 2600 us; default 2500 us</td><td>The highest pulse ever sent (2000 and 2500 are common)</td></tr>
+<tr><td>Deadband</td><td>0 to 200 us; default 0 us</td><td>Continuous servo: the pulse width around stop in which it does not move</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Commands of its own</h5>
+<div class="table">
+<table>
+<thead><tr><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Home</td><td>write</td><td>Moves servo to its configured default start position</td></tr>
+<tr><td>Trim</td><td>write</td><td>Applies pulse offset/trim</td></tr>
+<tr><td>Target</td><td>write</td><td>Sets servo angle or continuous speed</td></tr>
+<tr><td>Pulse</td><td>read</td><td>Reads current pulse in microseconds</td></tr>
+<tr><td>Release (Limp)</td><td>write</td><td>Stops driving PWM pulses, allowing the servo horn to move freely</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="dc-motor">DC motor</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 180" role="group" aria-label="How a DC motor works">
+  <path class="flow" d="M180 29H220" marker-end="url(#tip)"/>
+  <path class="flow" d="M420 29H460" marker-end="url(#tip)"/>
+  <path class="flow" d="M660 29H700" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 58V139H660" marker-end="url(#tip)"/>
+  <path class="flow" d="M460 139H420" marker-end="url(#tip)"/>
+  <a href="vm.html" class="l-vm"><rect x="0" y="0" width="180" height="58" rx="8"/><text class="name" x="90" y="26">Program</text><text class="sub" x="90" y="45">speed 60 %</text></a>
+  <g class="l-devices"><rect x="220" y="0" width="200" height="58" rx="8"/><text class="name" x="320" y="26">Ramp</text><text class="sub" x="320" y="45">goes there slowly</text></g>
+  <g class="l-devices"><rect x="460" y="0" width="200" height="58" rx="8"/><text class="name" x="560" y="26">Fitting</text><text class="sub" x="560" y="45">limits, trim, direction</text></g>
+  <a href="contract-hbridge.html" class="l-devices"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">H-bridge</text><text class="sub" x="800" y="45">of any device</text></a>
+  <g class="l-devices"><rect x="460" y="110" width="200" height="58" rx="8"/><text class="name" x="560" y="136">Blocked?</text><text class="sub" x="560" y="155">watches the current</text></g>
+  <g class="l-devices"><rect x="220" y="110" width="200" height="58" rx="8"/><text class="name" x="320" y="136">Stop</text><text class="sub" x="320" y="155">and an event</text></g>
+</svg>
+</figure>
+<p>The H-bridge only switches power. The DC motor makes a drive of it, once for every motor driver there is.</p>
+<ul>
+<li><strong>Smooth.</strong> It speeds up and slows down along a ramp. To change direction it first comes to a stop, with a pause if you want one, which spares the gears.</li>
+<li><strong>Fitted.</strong> You set where the motor begins to turn and how much it may get, for example a 6 V motor on 12 V. Two wheels can be matched, so a vehicle drives straight.</li>
+<li><strong>Blocked.</strong> When the current is too high for too long, the motor stops and an <a class="term" href="words.html#event">event</a> says so. The next speed starts it again.</li>
+<li><strong>It tells when it is there.</strong> An event says that the speed has been reached.</li>
+<li><strong>On a stop</strong> the motor is let go at once. Afterwards it stays still until a new speed.</li>
+</ul>
+<!-- guide dc_motor -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Wire</th><th>Goes to</th></tr></thead>
+  <tbody><tr><td>Both wires</td><td>The two outputs of one channel, either way round</td></tr></tbody>
+</table>
+</div>
+<p class="note">The motor never goes to the board itself. It goes to two outputs of a motor driver such as the DRV8962, and the driver is a device of its own.</p>
+<h5>First steps</h5>
+<ol>
+  <li>Add the motor driver first, then the <strong>DC motor</strong> and its channel.</li>
+  <li>Take the preset nearest to your motor.</li>
+  <li>A 6 V motor on 12 V: set <strong>Top speed</strong> to 50 %.</li>
+  <li>Try the slider <strong>Speed</strong>. When forward is backward, change <strong>Reverse direction</strong>.</li>
+</ol>
+<h5>Stall watch</h5>
+<p>When the driver measures current, set <strong>Stall current</strong> between what the motor takes running and what it takes held still. It then stops itself and sends the event
+<strong>Stall</strong>.</p>
+<h5>When it does not work</h5>
+<details><summary>It hums and does not start at low speeds</summary><p>Raise <strong>Start speed</strong> until it does.</p></details>
+<details><summary>A robot drifts to one side</summary><p>Lower <strong>Trim</strong> of the faster motor.</p></details>
+<details><summary>Gears clack at a change of direction</summary><p>Set a longer <strong>Reverse pause</strong>.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver dc_motor -->
+<div class="commands">
+<p>In the firmware. No contract, only its own commands.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Motor driver</td><td>a device: H-bridge</td><td>The motor driver the motor is wired to (a device with the H-bridge contract)</td></tr>
+<tr><td>Channel</td><td>a channel</td><td>The driver's channel the motor is on: a bridge (OUT1+OUT2, OUT3+OUT4), or one output when the driver runs half bridges</td></tr>
+<tr><td>One direction</td><td>Off, On; default Off</td><td>A motor on a half bridge (one lead to ground): forward only</td></tr>
+<tr><td>Reverse direction</td><td>Off, On; default Off</td><td>Swaps forward and reverse, instead of swapping the motor's wires</td></tr>
+<tr><td>At stop</td><td>Brake, Coast; default Brake</td><td>What the motor does at speed 0: brake (stops fast and holds) or coast (rolls to a stop)</td></tr>
+<tr><td>Top speed</td><td>1 to 100 %; default 100 %</td><td>The highest drive: a motor rated under the supply runs at most this (a 6 V motor on 12 V: 50 %)</td></tr>
+<tr><td>Start speed</td><td>0 to 60 %; default 0 %</td><td>The drive where the motor starts turning: any speed past the dead zone starts here, so the motor never just hums. At most the top speed</td></tr>
+<tr><td>Dead zone</td><td>0 to 20 %; default 2 %</td><td>A speed under it is a stop (joystick or slider noise round the middle)</td></tr>
+<tr><td>Trim</td><td>-20 to 20 %; default 0 %</td><td>Scales the drive by this many percent, to match the motor to its pair (a robot that drives straight)</td></tr>
+<tr><td>Ramp up</td><td>0 to 10000 ms; default 300 ms</td><td>Time from stop to full speed: the motor speeds up along it, never in one jump. 0 = at once</td></tr>
+<tr><td>Ramp down</td><td>0 to 10000 ms; default 200 ms</td><td>Time from full speed to stop. 0 = at once</td></tr>
+<tr><td>Reverse pause</td><td>0 to 2000 ms; default 100 ms</td><td>A change of direction goes through stop and waits this long there (spares the gearbox, no current spike)</td></tr>
+<tr><td>Stall current</td><td>0 to 10 A; default 0 A</td><td>A current at or over it, held for the stall time, is a stall: the motor stops and a STALL event is sent. Needs the bridge channel's current sense. 0 = not watched</td></tr>
+<tr><td>Stall time</td><td>50 to 5000 ms; default 500 ms</td><td>How long the stall current lasts before the motor stops (past the start-up surge)</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Commands of its own</h5>
+<div class="table">
+<table>
+<thead><tr><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Speed</td><td>read, write</td><td>The speed the motor runs at: it gets there along the ramps</td></tr>
+<tr><td>Output</td><td>read</td><td>Where the ramp is now: the speed the motor is running at</td></tr>
+<tr><td>Stop</td><td>write</td><td>Slows down to stop along the ramp, then brakes or coasts (At stop)</td></tr>
+<tr><td>Brake</td><td>write</td><td>Stops at once, no ramp: shorts the motor</td></tr>
+<tr><td>Coast</td><td>write</td><td>Stops driving at once, no ramp: the motor rolls free</td></tr>
+<tr><td>Settings</td><td>read, write</td><td>The motor's settings, changed live. The read answers them.</td></tr>
+<tr><td>Current</td><td>read</td><td>The current through the motor, from the driver's channel</td></tr>
+<tr><td>Stalled</td><td>read</td><td>Whether a stall stopped the motor since the speed was last set</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events of its own</h5>
+<div class="table">
+<table>
+<thead><tr><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td>Stall</td><td>The motor drew the stall current for the stall time and stopped itself; the value is the current in mA</td></tr>
+<tr><td>Speed reached</td><td>The motor ramp reached its target speed; the value is the speed in tenths of a percent</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="test-device">Test device</h2>
+<p>Has no hardware at all. It answers to most <a class="term" href="words.html#contract">contracts</a> like a real device, and commands of its own say what it should "measure" or which fault it should have. So programs and the links between boards can be tested with nothing connected. It is only in firmware built with it.</p>
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver testdev -->
+<div class="commands">
+<p>In the firmware. Contracts: <a href="contract-io.html">IO pins</a>, <a href="contract-buses.html">I2C bus</a>, <a href="contract-event.html">Event notification</a>, <a href="contract-power.html">Power monitor</a>, <a href="contract-power.html">Regulator</a>, <a href="contract-power.html">USB-PD sink</a>, <a href="contract-power.html">Power mux</a>, <a href="contract-hbridge.html">H-bridge</a>, <a href="contract-uart.html">UART bus</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Pins</td><td>1 to 64; default 16</td><td>IO pins, 1..64 (the app offers the first 16)</td></tr>
+<tr><td>Channels</td><td>1 to 4; default 4</td><td>Channels of the power monitor and the H-bridge, 1..4</td></tr>
+<tr><td>UART mode</td><td>runIT frames, After a pause, At a line feed; default After a pause</td><td>What the UART port says INFO</td></tr>
+<tr><td>UART baud</td><td>1200 to 5000000; default 115200</td><td>The UART port's baud rate</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Commands of its own</h5>
+<div class="table">
+<table>
+<thead><tr><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Fake pin</td><td>read, write</td><td>What the outside holds a pin at: the level an input reads (an edge is an event when armed with INTR) and the voltage an ADC pin reads (leaving or entering its window is an event). The read answers the pin's level and voltage.</td></tr>
+<tr><td>Fake I2C chip</td><td>write</td><td>Puts a chip on the simulated bus or takes it away: it acks its address and keeps a 256-byte register file.</td></tr>
+<tr><td>Fake channel</td><td>read, write</td><td>What a channel measures: the power monitor's voltage and current, and so the bridge's current. A current at or over an armed alert is an event.</td></tr>
+<tr><td>Fake fault</td><td>write</td><td>Publishes the event a real driver would, as if the hardware had raised it. Kinds: 0 IO rising, 1 IO falling (channel = pin), 2 monitor warning, 3 monitor critical, 4 regulator overvoltage, 5 regulator overcurrent, 6 regulator short circuit, 7 bridge overcurrent, 8 bridge thermal or undervoltage, 9 bridge external, 10 UART overflow; 11 holds the I2C bus until RECOVER.</td></tr>
+<tr><td>Fake UART message</td><td>write</td><td>A message arrives on the UART port, once or up to 4 times (to the subscriber, the hook, or the queue).</td></tr>
+<tr><td>Listen</td><td>write</td><td>ON_EVENT hears the events that pass this key (0xFFFF in source or channel: any; tag 0xFFFFFFFF: any event). A new key replaces the old one and clears what was heard.</td></tr>
+<tr><td>Heard</td><td>read</td><td>What ON_EVENT has been given: how many, and the last one (its key, its payload length and first bytes).</td></tr>
+<tr><td>Regulator</td><td>read</td><td>The regulator's settings as written: the contract's ops only write them.</td></tr>
+<tr><td>UART loopback</td><td>read, write</td><td>1: what the UART sends (SEND, TRANSACT) comes back as a message; 0: it goes nowhere.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Not from the contract</h5>
+<div class="table">
+<table>
+<thead><tr><th>Contract</th><th>What it cannot do</th></tr></thead>
+<tbody>
+<tr><td>Regulator</td><td>Under-voltage (event), Over-temperature (event)</td></tr>
+<tr><td>USB-PD sink</td><td>New offers (event)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+</main>
+</body>
+</html>

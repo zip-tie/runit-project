@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console provider · runIT architecture</title>
+<meta name="description" content="The console provider: the cable between a board and a computer.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Console provider</h1>
+<p>The console is the cable to a computer. It is the first way to reach a board, also when Bluetooth is off or the settings are broken. That is why it is made first at every start and cannot be removed.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 180" role="group" aria-label="The structure of the console provider">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M220 29H250V84H280" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M220 139H250V84"/>
+  <path class="flow" d="M480 84H530" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M660 84H700" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="0" width="220" height="58" rx="8"/><text class="name" x="110" y="26">USB</text><text class="sub" x="110" y="45">the chip's own</text></g>
+  <g class="outside"><rect x="0" y="110" width="220" height="58" rx="8"/><text class="name" x="110" y="136">UART0</text><text class="sub" x="110" y="155">through a USB adapter</text></g>
+  <g class="l-providers"><rect x="280" y="55" width="200" height="58" rx="8"/><text class="name" x="380" y="81">Reading, sending</text><text class="sub" x="380" y="100">two tasks and a queue</text></g>
+  <a href="data-matrix.html" class="l-core"><rect x="530" y="55" width="130" height="58" rx="8"/><text class="name" x="595" y="81">Data matrix</text><text class="sub" x="595" y="100">links</text></a>
+  <a href="sessions.html" class="m-talks"><rect x="700" y="55" width="200" height="58" rx="8"/><text class="name" x="800" y="81">Session</text><text class="sub" x="800" y="100">with the app</text></a>
+</svg>
+</figure>
+
+<h2>How it works</h2>
+<ul>
+<li><strong>Both at once.</strong> A message goes out over USB and over UART0. So the app works on either socket of the board and nothing has to be chosen.</li>
+<li><strong>One does not hold up the other.</strong> A slow or unplugged side is skipped.</li>
+<li><strong>Text and messages on one line.</strong> When the chip starts or crashes, it prints text on the same line. Each message has a mark and a <a href="core.html#crc">checksum</a>, so the board and the app leave out what is not one. A plain terminal still shows the text.</li>
+</ul>
+
+<h2>What goes over it</h2>
+<p>One <a class="term" href="words.html#session">session</a> with everything: commands, <a class="term" href="words.html#event">events</a>, errors, live values and logs. Over Bluetooth and MQTT the logs and live values have their own channels, but a cable has only one line.</p>
+
+<h2>Good to know</h2>
+<ul>
+<li>The pins of UART0 belong to the console. No <a class="term" href="words.html#device">device</a> can take them.</li>
+<li>What the line does not take in time is lost, and the board works on.</li>
+</ul>
+</main>
+</body>
+</html>

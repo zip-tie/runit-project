@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UART contract · runIT architecture</title>
+<meta name="description" content="The UART contract: a line to one other side, for a board, a module or a program.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>UART contract</h1>
+<p>A <a class="term" href="words.html#i2c">UART</a> is a line to one other side, with a wire for each direction. The contract covers three jobs that look very different and use the same line.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 312" role="group" aria-label="UART contract: who asks and who answers">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M100 58L348.889 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 58L450 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M800 58L551.111 126" marker-end="url(#tip)"/>
+  <path class="flow" d="M450 184L450 252" marker-end="url(#tip)"/>
+  <a href="provider-uart.html" class="l-providers"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">UART provider</text><text class="sub" x="100" y="45">a session with a board</text></a>
+  <a href="device-interface.html" class="l-devices"><rect x="350" y="0" width="200" height="58" rx="8"/><text class="name" x="450" y="26">A driver</text><text class="sub" x="450" y="45">a module on the line</text></a>
+  <a href="../software/index.html" class="outside"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">App</text><text class="sub" x="800" y="45">bytes by hand</text></a>
+  <g class="l-sys"><rect x="250" y="126" width="400" height="58" rx="8"/><text class="name" x="450" y="152">UART contract</text><text class="sub" x="450" y="171">send, receive, ask and wait</text></g>
+  <a href="chip-devices.html#uart" class="l-devices"><rect x="350" y="252" width="200" height="58" rx="8"/><text class="name" x="450" y="278">UART of the chip</text><text class="sub" x="450" y="297">one for each line</text></a>
+</svg>
+</figure>
+
+<h2>Where a message ends</h2>
+<p>Bytes come one after another. The setting of the line says how they become messages.</p>
+<div class="table">
+<table>
+<thead><tr><th>Mode</th><th>A message ends</th><th>For</th></tr></thead>
+<tbody>
+<tr><td>Framed</td><td>at a mark; a checksum shows damage</td><td>another board</td></tr>
+<tr><td>Line</td><td>at the end of a line of text</td><td><a class="term" href="words.html#module">modules</a> that answer in text</td></tr>
+<tr><td>Raw</td><td>at a pause</td><td>everything else</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>What it can do</h2>
+<ul>
+<li><strong>Send</strong> bytes. They wait in a <a class="term" href="words.html#queue">queue</a>, so nobody waits for the line.</li>
+<li><strong>Receive</strong> the next message, with a limit for waiting.</li>
+<li><strong>Ask and wait.</strong> Send a question and take the answer in one command, so nobody else gets in between.</li>
+<li><strong>Speed.</strong> Read it or change it while the line works.</li>
+</ul>
+
+<h2>One reader</h2>
+<p>A message can go to one place only: the <a class="term" href="words.html#provider">provider</a>, the <a class="term" href="words.html#driver">driver</a> that asked for the line, or whoever is waiting for it. A second reader is refused. With no reader the messages wait, and when there are too many, the oldest go. An <a class="term" href="words.html#event">event</a> tells when bytes were lost.</p>
+
+<h2>It is not stopped</h2>
+<p>A <a class="term" href="words.html#suspend">suspended</a> UART goes on carrying messages. Otherwise a board could not be told to go on.</p>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Commands, events and errors</summary>
+<!-- commands UART -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>00</code></td><td>Port info</td><td>read</td><td>Reads the current framing mode, baud rate, parity, and stop bits of the UART port.</td></tr>
+<tr><td><code>01</code></td><td>Baud rate</td><td>read, write</td><td>Gets or changes the UART baud rate at runtime.</td></tr>
+<tr><td><code>02</code></td><td>Send bytes</td><td>write</td><td>Enqueues bytes or a framed message for transmission on the UART port.</td></tr>
+<tr><td><code>03</code></td><td>Receive bytes</td><td>read</td><td>Reads one incoming message or buffered chunk from the UART port.</td></tr>
+<tr><td><code>04</code></td><td>Flush buffers</td><td>write</td><td>Discards queued RX data and pending messages on the UART port.</td></tr>
+<tr><td><code>06</code></td><td>Transact</td><td>write</td><td>Flushes RX, sends TX bytes, and waits for and returns the reply bytes.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Events</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Event</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><code>30001</code></td><td>RX buffer overflow</td><td>The hardware RX FIFO or driver receive buffer overflowed and lost bytes.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_UART_BUSY</code></td><td>low</td><td>UART port {port} TX queue is full</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_UART_BAD_BAUD</code></td><td>medium</td><td>{baud} is not a baud rate this UART takes</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_UART_INIT</code></td><td>high</td><td>UART {port} could not start</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_UART_IN_USE</code></td><td>medium</td><td>UART port {port} is in use by device {owner}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>Port</h3>
+<!-- api sys/devices_contracts/sys_uart_contract/sys_uart_contract.h: sys_uart_mode_e sys_uart_info_t sys_uart_port_subscribe -->
+<section class="api" id="sys_uart_mode_e">
+<h4>sys_uart_mode_e</h4>
+<pre><code>enum sys_uart_mode_e {
+  SYS_UART_MODE_FRAMED = 0,
+  SYS_UART_MODE_RAW = 1,
+  SYS_UART_MODE_RAW_LINE = 2,
+};</code></pre>
+<p>What the port carries.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_UART_MODE_FRAMED</code></td><td>COBS and CRC16 frames: a session can attach it (a way to another board)</td></tr>
+<tr><td><code>SYS_UART_MODE_RAW</code></td><td>The bytes as they are; a message is what arrives before a pause in the line</td></tr>
+<tr><td><code>SYS_UART_MODE_RAW_LINE</code></td><td>The bytes as they are; a message ends at a line feed (a GPS's sentences)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_uart_info_t">
+<h4>sys_uart_info_t</h4>
+<pre><code>struct sys_uart_info_t {
+  uint8_t mode;
+  uint32_t baud;
+  uint8_t parity;
+  uint8_t stop_bits;
+};</code></pre>
+<p>INFO answer.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>mode</code></td><td><a href="#sys_uart_mode_e"><code>sys_uart_mode_e</code></a></td></tr>
+<tr><td><code>baud</code></td><td>The rate now</td></tr>
+<tr><td><code>parity</code></td><td><code>sys_uart_parity_e</code></td></tr>
+<tr><td><code>stop_bits</code></td><td>1 or 2; 8 data bits</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_uart_port_subscribe">
+<h4>sys_uart_port_subscribe</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_uart_port_subscribe(uint8_t owner, sys_uart_port_t* sub, uint8_t port, uint16_t op)</code></pre>
+<p>Makes the owner the reader of port <code>port</code>: declares the use (the port has SUBSCRIBE, else <code>ERR_DEV_UNKNOWN_OP</code>), then SUBSCRIBE to the owner's own op <code>op</code>. Called from the owner's create(). The subscription is a resource of the owner: the registry lets it go when the owner is removed or its create() fails.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>owner</code></td><td>The owner's device ID</td></tr>
+<tr><td><code>sub</code></td><td>The subscription</td></tr>
+<tr><td><code>port</code></td><td>The port's device ID</td></tr>
+<tr><td><code>op</code></td><td>The owner's own op (<code>SYS_DEVICE_OWN_OP</code>): a write, LOCAL | TAIL | ALWAYS, its value <code>sys_uart_rx_t</code></td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><code>ERR_DEV_NOT_FOUND</code>{port}, <code>ERR_DEV_UNKNOWN_OP</code>, or the port's SUBSCRIBE error (<code>ERR_UART_IN_USE</code>{port, owner})</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

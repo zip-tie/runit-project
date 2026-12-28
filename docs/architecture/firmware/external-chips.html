@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>External chips · runIT architecture</title>
+<meta name="description" content="Chips beside the ESP32: expanders, a motor driver, a voltage meter and a voltage output.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>External chips</h1>
+<p>The ESP32 has few pins and cannot switch real power. Chips beside it add what is missing. Their <a class="term" href="words.html#driver">drivers</a> know only their own chip. They reach it through a <a class="term" href="words.html#bus">bus</a> or pins, which are <a class="term" href="words.html#device">devices</a> too. Sensors, power chips and displays have <a href="devices.html#all">pages of their own</a>.</p>
+
+<h2 id="pwm">PWM expander</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="The PWM expander">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M200 39H250" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M470 39H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M680 39H730" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">Servos, lamps</text><text class="sub" x="100" y="55">up to 16</text></g>
+  <g class="l-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">PWM expander</text><text class="sub" x="360" y="55">PCA9685</text></g>
+  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">I2C</text><text class="sub" x="600" y="55">of the chip</text></a>
+  <g class="outside"><rect x="730" y="10" width="170" height="58" rx="8"/><text class="name" x="815" y="36">ESP32</text><text class="sub" x="815" y="55">two pins</text></g>
+</svg>
+</figure>
+<p>Gives 16 pins with <a class="term" href="words.html#pwm">PWM</a> on a <a class="term" href="words.html#bus">bus</a> of two wires.</p>
+<ul>
+<li><strong>One frequency.</strong> All 16 have the same, and changing it stops them for a moment.</li>
+<li><strong>It works alone.</strong> Once set, the chip makes the pulses itself, so the ESP32 has nothing to do.</li>
+<li><strong>All off at once.</strong> One extra pin can do that.</li>
+<li><strong>On a stop</strong> all pins go off and the chip sleeps. Afterwards those that were on go on.</li>
+</ul>
+<!-- guide pca9685 -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Pin</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td>VCC</td><td>3.3 V, for the chip</td></tr>
+    <tr><td>V+</td><td>5 V from a supply, for the servos only</td></tr>
+    <tr><td>GND</td><td>GND of both</td></tr>
+    <tr><td>SDA, SCL</td><td>The same pins of an I2C bus</td></tr>
+    <tr><td>OE</td><td>Optional: an output that switches all channels at once</td></tr>
+    <tr><td>0 to 15</td><td>The channels: a servo's plug each, or an LED with its resistor</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="warning">VCC and V+ are not the same. 5 V on VCC puts 5 V on the pins of the ESP32.</p>
+<h5>First steps</h5>
+<ol>
+  <li>Add the <strong>PCA9685</strong>. Its address is 0x40 with no bridge soldered.</li>
+  <li>Add a <strong>Servo</strong> and choose one of its channels, or use <strong>IO pin: Set PWM duty</strong> for an LED.</li>
+</ol>
+<p class="note">All sixteen channels have one frequency: 50 Hz for servos, about 1000 Hz for LEDs. Do not mix them on one chip.</p>
+<h5>When it does not work</h5>
+<details><summary>The servos do not move, but the device is there</summary><p>V+ has no supply: the chip itself is fed from VCC.</p></details>
+<details><summary>The device cannot be made</summary><p>Look at the address: each bridge A0 to A5 changes it.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver pca9685 -->
+<div class="commands">
+<p>In the firmware. Contracts: <a href="contract-io.html">IO pins</a>. Datasheet: <a href="https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf">PCA9685</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>I2C bus</td><td>a device: I2C bus</td><td>The I2C bus the chip is on</td></tr>
+<tr><td>I2C address</td><td>0x40 to 0x77; default 0x40</td><td>Address pins A0-A5 select the address (0x40 - 0x77); 0x70 is All Call and 0x78 to 0x7F are reserved</td></tr>
+<tr><td>Output enable</td><td>a pin; may be left out</td><td>Active-low; leave unwired when the board has no OE control</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Not from the contract</h5>
+<div class="table">
+<table>
+<thead><tr><th>Contract</th><th>What it cannot do</th></tr></thead>
+<tbody>
+<tr><td>IO pins</td><td>Mode, Reset pin, Interrupt, Voltage, Voltages, Rising edge (event), Falling edge (event), Left window (event), Back inside window (event)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="io">I/O expander</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 180" role="group" aria-label="The I/O expander">
+  <path class="flow" d="M200 84H250" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M470 84H495V29H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M520 139H495V84"/>
+  <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">Buttons, relays</text><text class="sub" x="100" y="100">up to 24</text></g>
+  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">I/O expander</text><text class="sub" x="360" y="100">TCA6424A</text></g>
+  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">read and switch</text></a>
+  <a href="chip-devices.html#pins" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">One pin of the chip</text><text class="sub" x="630" y="155">"something changed"</text></a>
+</svg>
+</figure>
+<p>Gives 24 pins that can be switched and read, but no PWM.</p>
+<ul>
+<li><strong>It says when something changes.</strong> The board does not ask all the time whether a button was pressed. The chip pulls one wire, the driver then looks what it was and tells it by an <a class="term" href="words.html#event">event</a>.</li>
+<li><strong>On a stop</strong> all pins are let go. Afterwards they are as before, and what changed in the meantime is told.</li>
+</ul>
+<!-- guide tca6424a -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Pin</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td>VCCI, VCCP</td><td>3.3 V</td></tr>
+    <tr><td>GND</td><td>GND</td></tr>
+    <tr><td>SDA, SCL</td><td>The same pins of an I2C bus</td></tr>
+    <tr><td>ADDR</td><td>GND for 0x22, 3.3 V for 0x23</td></tr>
+    <tr><td>INT</td><td>An input: without it a button is not noticed by itself</td></tr>
+    <tr><td>RESET</td><td>3.3 V, or an output of the board</td></tr>
+  </tbody>
+</table>
+</div>
+<h5>First steps</h5>
+<ol>
+  <li>Add the <strong>TCA6424A</strong> on an I2C bus.</li>
+  <li>Its 24 pins are now in every list of pins. Each starts as an input.</li>
+  <li>Set one as an output with <strong>IO pin: Set mode</strong>, then <strong>Set level</strong>.</li>
+</ol>
+<p class="note">The chip has no pull-ups inside. A button needs a resistor of 10 kΩ to 3.3 V. It has no PWM and no analog inputs either.</p>
+<h5>When it does not work</h5>
+<details><summary>An input jumps by itself</summary><p>It floats: add the resistor.</p></details>
+<details><summary>Edges are not noticed</summary><p>INT is not wired, or not chosen in the settings.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver tca6424a -->
+<div class="commands">
+<p>In the firmware. Contracts: <a href="contract-io.html">IO pins</a>. Datasheet: <a href="https://www.ti.com/lit/ds/symlink/tca6424a.pdf">TCA6424A</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>I2C bus</td><td>a device: I2C bus</td><td>The I2C bus the chip is on</td></tr>
+<tr><td>I2C address</td><td>0x22 (ADDR low), 0x23 (ADDR high); default 0x22 (ADDR low)</td><td>ADDR low selects 0x22, high 0x23</td></tr>
+<tr><td>INT</td><td>a pin; may be left out</td><td>Open-drain, active-low: an input changed; needs CONFIGURE_INTR on its device</td></tr>
+<tr><td>RESET</td><td>a pin; may be left out</td><td>Active-low; suspending the device holds the chip in reset</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Not from the contract</h5>
+<div class="table">
+<table>
+<thead><tr><th>Contract</th><th>What it cannot do</th></tr></thead>
+<tbody>
+<tr><td>IO pins</td><td>PWM duty, PWM frequency, Voltage, Voltages, Left window (event), Back inside window (event)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="motor-driver">Motor driver</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 180" role="group" aria-label="The motor driver">
+  <path class="flow" d="M200 84H250" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M470 84H495V29H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M520 139H495V84"/>
+  <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">Motors</text><text class="sub" x="100" y="100">two, or four loads</text></g>
+  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Motor driver</text><text class="sub" x="360" y="100">DRV8962</text></g>
+  <a href="contract-io.html" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">PWM pins</text><text class="sub" x="630" y="45">how strong</text></a>
+  <a href="contract-io.html" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">Input pins</text><text class="sub" x="630" y="155">the current, faults</text></a>
+</svg>
+</figure>
+<p>Switches the power for two motors, or for four loads that run one way. It has no bus: every signal is a pin, and each pin can be on the chip or on an expander.</p>
+<ul>
+<li><strong>It protects itself.</strong> Too much current, heat or too low a voltage is noticed, told by an event and kept until somebody clears it. If you want, the motor stays off until then.</li>
+<li><strong>A limit.</strong> The highest current can be set, one value for the whole chip.</li>
+<li><strong>On a stop</strong> the motors are let go and run out. Afterwards they wait for the next command.</li>
+</ul>
+<!-- guide drv8962 -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Pin</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td>VM, GND</td><td>The motors' supply, with a large capacitor beside it</td></tr>
+    <tr><td>IN1 to IN4</td><td>Four pins with PWM</td></tr>
+    <tr><td>EN1 to EN4, nSLEEP</td><td>Outputs of the board or an expander</td></tr>
+    <tr><td>IPROPI1 to IPROPI4</td><td>Optional: analog inputs, to measure the current</td></tr>
+    <tr><td>VREF</td><td>Optional: an output of a DAC, for the current limit</td></tr>
+    <tr><td>nFAULT</td><td>Optional: an input</td></tr>
+    <tr><td>OUT1 and OUT2, OUT3 and OUT4</td><td>One motor each</td></tr>
+  </tbody>
+</table>
+</div>
+<h5>First steps</h5>
+<ol>
+  <li>Add the <strong>DRV8962</strong> and give it its pins.</li>
+  <li>Set <strong>Current limit</strong> a little over what the motor takes under load.</li>
+  <li>Add a <strong>DC motor</strong> on each channel: it brings ramps, direction and a stall watch.</li>
+</ol>
+<h5>When it does not work</h5>
+<details><summary>A channel stopped and takes no speed</summary><p>It had a fault. <strong>Read fault</strong> says which, <strong>Clear fault</strong> starts it again.</p></details>
+<details><summary>The motor whines</summary><p>Raise <strong>PWM frequency</strong> to 20 kHz. That needs pins of the ESP32, as a PCA9685 ends at 1.5 kHz.</p></details>
+<details><summary>The current is off</summary><p><strong>IPROPI resistor</strong> has to be the one on your board.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver drv8962 -->
+<div class="commands">
+<p>In the firmware. Contracts: <a href="contract-hbridge.html">H-bridge</a>, <a href="contract-power.html">Power monitor</a>. Datasheet: <a href="https://www.ti.com/lit/ds/symlink/drv8962.pdf">DRV8962</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Topology</td><td>Two full bridges, Four half bridges; default Two full bridges</td><td>How the four half bridges are used: the channels follow it (two full bridges: 2 channels, four half bridges: 4)</td></tr>
+<tr><td>Pins</td><td>a pin; may be left out</td><td>Every signal of the chip is a pin of another device</td></tr>
+<tr><td>PWM frequency</td><td>0 to 100000 Hz; default 20000 Hz</td><td>0 selects 20 kHz; a PCA9685 channel takes at most 1526 Hz</td></tr>
+<tr><td>IPROPI resistor</td><td>0 to 100000 ohm</td><td>The current-sense resistor of each half bridge (OUT1..OUT4); 0 selects 3090</td></tr>
+<tr><td>Current limit</td><td>0 to 10 A; default 0 A</td><td>The chip's chopping limit, every channel: the chip has one reference (VREF). 0 means no limit</td></tr>
+<tr><td>Brake on over-current</td><td>No, Yes; default Yes</td><td>A faulted channel brakes and stays off until its fault is cleared</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Commands of its own</h5>
+<div class="table">
+<table>
+<thead><tr><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Current limit</td><td>write</td><td>Sets the chopping current limit of the chip, every channel (VREF)</td></tr>
+<tr><td>Clear fault</td><td>write</td><td>Clears fault latches with an nSLEEP reset pulse; the channel brakes</td></tr>
+<tr><td>Fault</td><td>read</td><td>Reads whether a channel has a fault, and why</td></tr>
+<tr><td>Settings</td><td>read, write</td><td>The settings create takes that change live: the topology, the current limit, braking on over-current. The read answers them.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Not from the contract</h5>
+<div class="table">
+<table>
+<thead><tr><th>Contract</th><th>What it cannot do</th></tr></thead>
+<tbody>
+<tr><td>Power monitor</td><td>Voltage, Current alert, Power, Over-current warning (event), Over-current critical (event)</td></tr>
+<tr><td>Power monitor</td><td>Current when its pins are not connected</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="voltage-meter">Voltage meter</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 180" role="group" aria-label="The voltage meter">
+  <path class="flow" d="M200 84H250" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M470 84H495V29H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M520 139H495V84"/>
+  <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">Battery, potentiometer</text><text class="sub" x="100" y="100">up to 8</text></g>
+  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Voltage meter</text><text class="sub" x="360" y="100">ADS7128</text></g>
+  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">read and set</text></a>
+  <a href="chip-devices.html#pins" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">One pin of the chip</text><text class="sub" x="630" y="155">"a limit was passed"</text></a>
+</svg>
+</figure>
+<p>Measures the voltage on 8 pins. The ESP32 can do that too, but only on some of its pins.</p>
+<ul>
+<li><strong>It watches limits itself.</strong> With a limit set, the chip measures all the time and pulls one wire when the voltage passes it. The driver then sends an event, one for each time. With no limit set it measures only when asked.</li>
+<li><strong>A voltage as a switch.</strong> A pin can tell "rising" above a limit and "falling" below it, like a button.</li>
+<li><strong>It puts itself right.</strong> If a transfer fails halfway, the driver writes all settings again until the chip has them.</li>
+<li><strong>On a stop</strong> it no longer watches. Afterwards it watches the same limits again.</li>
+</ul>
+<!-- guide ads7128 -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Pin</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td>AVDD</td><td>3.3 V: also the most an input measures</td></tr>
+    <tr><td>GND</td><td>GND</td></tr>
+    <tr><td>SDA, SCL</td><td>The same pins of an I2C bus</td></tr>
+    <tr><td>AIN0 to AIN7</td><td>Inputs: what you measure, from 0 V to AVDD</td></tr>
+    <tr><td>ALERT</td><td>Output of the chip, low on an event: to a pin of the ESP. Only for events</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="warning">An input takes no more than AVDD. Put two resistors before it for a higher voltage.</p>
+<h5>First steps</h5>
+<ol>
+  <li>Add the <strong>ADS7128</strong> on an I2C bus. The resistor on its ADDR pin gives the address, from 0x10 to 0x17.</li>
+  <li>Set <strong>ADC reference voltage</strong> to its AVDD: 3.3 V on a bare chip.</li>
+  <li>Its channels are now pins like the board's own. Use the block <strong>IO pin: Read voltage</strong>.</li>
+</ol>
+<h5>Events</h5>
+<p>With ALERT wired, a channel can watch a window of voltage and tell when it is left or entered. It can also be a digital input with a
+threshold of your choice: good for a slow or noisy signal.</p>
+<h5>When it does not work</h5>
+<details><summary>Every reading is off by the same factor</summary><p>The reference voltage in the settings is not the chip's AVDD.</p></details>
+<details><summary>A channel with nothing on it shows a voltage</summary><p>That is right: an open input floats. Connect it, or ignore it.</p></details>
+<details><summary>No events come</summary><p>ALERT has to be wired and chosen in the settings. It only pulls low: the board turns the pin's pull-up on, but
+an expander without one needs a resistor to 3.3 V.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver ads7128 -->
+<div class="commands">
+<p>A package: <code>ads7128</code>. Contracts: <a href="contract-io.html">IO pins</a>. Datasheet: <a href="https://www.ti.com/lit/ds/symlink/ads7128.pdf">ADS7128</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>I2C bus</td><td>a device: I2C bus</td><td>The I2C bus the chip is on</td></tr>
+<tr><td>I2C address</td><td>0x10 (resistor on ADDR) to 0x17 (resistor on ADDR); default 0x10 (resistor on ADDR)</td><td>The resistor on the ADDR pin selects the address at power-up</td></tr>
+<tr><td>ALERT</td><td>a pin; may be left out</td><td>Open-drain, active-low; the device reads its falling edge</td></tr>
+<tr><td>ADC reference voltage</td><td>from 0.001 V; default 20 V</td><td>The input voltage that reads full scale: the chip's AVDD on a bare chip (2.35 to 5.5 V), 20 V on the runIT board (its front end scales the inputs to 20 V)</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Not from the contract</h5>
+<div class="table">
+<table>
+<thead><tr><th>Contract</th><th>What it cannot do</th></tr></thead>
+<tbody>
+<tr><td>IO pins</td><td>Level, Toggle, PWM duty, PWM frequency, Voltage (write), Levels</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="voltage-output">Voltage output</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="The voltage output">
+  <path class="flow" d="M250 39H200" marker-end="url(#tip)"/>
+  <path class="flow" d="M470 39H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <path class="flow" d="M680 39H730" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">Motor driver</text><text class="sub" x="100" y="55">its current limit</text></g>
+  <g class="l-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Voltage output</text><text class="sub" x="360" y="55">DAC53202</text></g>
+  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">I2C</text><text class="sub" x="600" y="55">of the chip</text></a>
+  <g class="outside"><rect x="730" y="10" width="170" height="58" rx="8"/><text class="name" x="815" y="36">ESP32</text><text class="sub" x="815" y="55">two pins</text></g>
+</svg>
+</figure>
+<p>Gives a steady voltage on 2 pins, for example the one that sets the current limit of a motor driver.</p>
+<ul>
+<li><strong>Off at first.</strong> Until a voltage is set, a pin is let go.</li>
+<li><strong>On a stop</strong> both are let go. Afterwards those that were on come back with their last voltage.</li>
+</ul>
+<!-- guide dac53202 -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Pin</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td>VDD</td><td>3.3 V</td></tr>
+    <tr><td>GND</td><td>GND</td></tr>
+    <tr><td>SDA, SCL</td><td>The same pins of an I2C bus</td></tr>
+    <tr><td>A0</td><td>Chooses the address: GND for 0x48</td></tr>
+    <tr><td>OUT0, OUT1</td><td>Outputs: to an input that takes a voltage</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">An output gives a signal, not power: put no motor, lamp or relay on it.</p>
+<h5>First steps</h5>
+<ol>
+  <li>Add the <strong>DAC53202</strong> on an I2C bus.</li>
+  <li>Its outputs are now pins. Use the block <strong>IO pin: Set voltage</strong> with one of them.</li>
+  <li>Measure the output with a meter: 1.65 V has to be there when you set 1.65 V.</li>
+</ol>
+<p>Until a voltage is set, an output is not connected to anything. The same is so while the device is suspended.</p>
+<h5>When it does not work</h5>
+<details><summary>The voltage is a little off</summary><p>The outputs follow the 3.3 V supply: with 3.2 V there, every voltage is 3 % lower.</p></details>
+<details><summary>The voltage falls when something is connected</summary><p>It draws too much current. Put an amplifier between them.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver dac53202 -->
+<div class="commands">
+<p>A package: <code>dac53202</code>. Contracts: <a href="contract-io.html">IO pins</a>. Datasheet: <a href="https://www.ti.com/lit/ds/symlink/dac53202.pdf">DAC53202</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>I2C bus</td><td>a device: I2C bus</td><td>The I2C bus the chip is on</td></tr>
+<tr><td>I2C address</td><td>0x48 (A0 to GND), 0x49 (A0 to VDD), 0x4A (A0 to SDA), 0x4B (A0 to SCL); default 0x48 (A0 to GND)</td><td>The A0 pin selects one of four addresses</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Not from the contract</h5>
+<div class="table">
+<table>
+<thead><tr><th>Contract</th><th>What it cannot do</th></tr></thead>
+<tbody>
+<tr><td>IO pins</td><td>Level, Toggle, PWM duty, PWM frequency, Mode, Interrupt, Levels, Rising edge (event), Falling edge (event), Left window (event), Back inside window (event)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+</main>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Errors · runIT architecture</title>
+<meta name="description" content="How errors work in runIT: chains that say what went wrong and the whole way to it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Errors</h1>
+<p>In most firmware a function that fails returns a number, such as <code>-1</code> or <code>ESP_ERR_TIMEOUT</code>. It says that
+something failed. It does not say which <a class="term" href="words.html#device">device</a>, which command or why. In runIT it returns a <strong>chain</strong>: the cause, and
+around it a line from every part the error passed on its way up.</p>
+
+<h2>One error, from the cause up</h2>
+<p>A servo is connected to a <a class="term" href="words.html#pwm">PWM</a> expander, a chip on the <a class="term" href="words.html#i2c">I2C</a> <a class="term" href="words.html#bus">bus</a>. The cable of the expander has come off. The app moves the servo.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 530" role="group" aria-label="How an error chain is made">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <text class="case" x="0" y="14">the call goes down</text>
+  <text class="case" x="330" y="14">the error goes up, each part adds a line</text>
+  <a href="router.html" class="l-core"><rect x="0" y="30" width="230" height="58" rx="8"/><text class="name" x="115" y="56">Router</text><text class="sub" x="115" y="75">calls the devices</text></a>
+  <g class="note"><rect x="330" y="30" width="450" height="58" rx="8"/><text class="name" x="350" y="56">In devices</text><text class="sub" x="350" y="75">the part of the firmware the command was for</text></g>
+  <a href="device-registry.html" class="m-has"><rect x="0" y="116" width="230" height="58" rx="8"/><text class="name" x="115" y="142">Device registry</text><text class="sub" x="115" y="161">calls the servo</text></a>
+  <g class="note"><rect x="330" y="116" width="450" height="58" rx="8"/><text class="name" x="350" y="142">In servo: set target</text><text class="sub" x="350" y="161">the device and what it was asked to do</text></g>
+  <path class="flow" d="M115 88V116" marker-end="url(#tip)"/>
+  <path class="flow" d="M555 116V88" marker-end="url(#tip)"/>
+  <a href="device-registry.html" class="m-has"><rect x="0" y="202" width="230" height="58" rx="8"/><text class="name" x="115" y="228">Device registry</text><text class="sub" x="115" y="247">the servo calls its pin</text></a>
+  <g class="note"><rect x="330" y="202" width="450" height="58" rx="8"/><text class="name" x="350" y="228">In PWM expander: PWM duty</text><text class="sub" x="350" y="247">the pin is on another chip, so that is the next device</text></g>
+  <path class="flow" d="M115 174V202" marker-end="url(#tip)"/>
+  <path class="flow" d="M555 202V174" marker-end="url(#tip)"/>
+  <a href="devices.html" class="l-devices"><rect x="0" y="288" width="230" height="58" rx="8"/><text class="name" x="115" y="314">PWM expander</text><text class="sub" x="115" y="333">writes a register</text></a>
+  <g class="note"><rect x="330" y="288" width="450" height="58" rx="8"/><text class="name" x="350" y="314">At a register</text><text class="sub" x="350" y="333">what the driver was doing</text></g>
+  <path class="flow" d="M115 260V288" marker-end="url(#tip)"/>
+  <path class="flow" d="M555 288V260" marker-end="url(#tip)"/>
+  <a href="device-registry.html" class="m-has"><rect x="0" y="374" width="230" height="58" rx="8"/><text class="name" x="115" y="400">Device registry</text><text class="sub" x="115" y="419">the expander calls its bus</text></a>
+  <g class="note"><rect x="330" y="374" width="450" height="58" rx="8"/><text class="name" x="350" y="400">In I2C bus: transfer</text><text class="sub" x="350" y="419">the bus is a device too</text></g>
+  <path class="flow" d="M115 346V374" marker-end="url(#tip)"/>
+  <path class="flow" d="M555 374V346" marker-end="url(#tip)"/>
+  <a href="devices.html" class="l-devices"><rect x="0" y="460" width="230" height="58" rx="8"/><text class="name" x="115" y="486">I2C bus</text><text class="sub" x="115" y="505">sends to the expander</text></a>
+  <g class="note"><rect x="330" y="460" width="450" height="58" rx="8"/><text class="name" x="350" y="486">The chip did not answer</text><text class="sub" x="350" y="505">the cause: this is where it began</text></g>
+  <path class="flow" d="M115 432V460" marker-end="url(#tip)"/>
+  <path class="flow" d="M555 460V432" marker-end="url(#tip)"/>
+  <path class="flow" d="M230 489H330" marker-end="url(#tip)"/>
+</svg>
+</figure>
+<p>The app shows the cause first, which address on which bus did not answer, with a hint: "Check the wiring and the power of the
+module." Below it is the way: the servo, the expander, the bus. With a plain error number the user would know only that the
+servo did not move.</p>
+
+<h2>What is in one line of the chain</h2>
+<p>The last line of the example, as the firmware has it:</p>
+<div class="bytes"><span><code>module</code>I2C</span><span><code>code</code>no answer</span><span><code>values</code>bus, address</span><span><code>severity</code>high</span></div>
+<ul>
+<li><strong>Module and code.</strong> Every <a class="term" href="words.html#module">module</a> numbers its own errors, so two modules never get in each other's way. The number of the module is the same one its commands have, see <a href="router.html">Router</a>.</li>
+<li><strong>Values.</strong> Each error has its own fields. Here they are the bus and the address, not a text that somebody has to read them out of.</li>
+<li><strong>Severity.</strong> Fixed for each error. A line that only says where, such as "In servo", has none.</li>
+</ul>
+<p>The answer has no text. The message and the hint are in the app, so they take no memory on the board.</p>
+
+<h2>Why it is done this way</h2>
+<div class="table">
+<table>
+<thead><tr><th>How it is</th><th>What it gives</th></tr></thead>
+<tbody>
+<tr><td>Every part adds only what it knows itself.</td><td>A <a class="term" href="words.html#driver">driver</a> does not need to know who called it. The way is still complete.</td></tr>
+<tr><td>The answer has the error, and also the command that caused it.</td><td>The app can point at the device, the pin or the block that is to blame.</td></tr>
+<tr><td>An empty error means success, and the compiler warns when a result is not looked at.</td><td>A failure is hard to miss by accident.</td></tr>
+<tr><td>The lines have their own memory, set aside at the start.</td><td>An error can be made when memory is out, and also in an <a class="term" href="words.html#interrupt">interrupt</a>.</td></tr>
+<tr><td>When the store is empty, a new line is left out and the error goes on without it.</td><td>The cause is not lost because there is no room to say where it was.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Where an error goes</h2>
+<p>An error goes up until somebody ends it. For a command that is the <a class="term" href="words.html#router">router</a>. For work of the board's own, such as a timer, it
+is whoever started it. Then it is reported:</p>
+<ol>
+<li><strong>To who asked.</strong> The answer to the command is the error.</li>
+<li><strong>To everyone who listens.</strong> Every connected app and the boards linked with this one get it.</li>
+<li><strong>To the log and the history.</strong> An app that connects later can still read the latest ones.</li>
+<li><strong>To the reaction of the device.</strong> Each device can have one set: do nothing, suspend it, reset it or run a stored <a class="term" href="words.html#action">action</a>.</li>
+</ol>
+
+<h2>How serious it is</h2>
+<p>The severity of a chain is that of its most serious line.</p>
+<div class="table">
+<table>
+<thead><tr><th>Severity</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Low</td><td>Worth knowing. Nothing has to stop.</td></tr>
+<tr><td>Medium</td><td>Something failed and a function may not work.</td></tr>
+<tr><td>High</td><td>A serious failure. The board may need attention.</td></tr>
+<tr><td>Critical</td><td>The board must be made safe. It enters the <a class="term" href="words.html#safe-state">safe state</a> by itself: every device is <a class="term" href="words.html#suspend">suspended</a> and the <a class="term" href="words.html#program">program</a> stops.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Rules</h2>
+<ul>
+<li>A failure is always returned as an error, never as success.</li>
+<li>An error is passed on, reported or freed, and only once.</li>
+<li>What is expected is not an error: a scan of the bus that finds nothing at an address goes on.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Errors in C</summary>
+<h3>In the code</h3>
+<p>A driver says what is wrong and returns. This is the check of the servo:</p>
+<pre><code>ERR_CHECK_RANGE(value_x10, cfg-&gt;angle_min_deg * 10, cfg-&gt;angle_max_deg * 10);</code></pre>
+<p>Whoever calls a function that can fail passes its error on, with or without a line of their own:</p>
+<pre><code>ERR_TRY(servo_duty(c, pulse_us));   // failed: return its error as it is
+
+err_h err = bus_write(dev, reg, data);
+if (err != NULL) {
+  return ERR_WRAP(err, ERR_I2C_REG, .reg = reg, .write = 1);   // put a line in front of it
+}
+return NULL;                        // no error: success</code></pre>
+<p>The errors of a module are one list in its header: the name, the code, the severity and the fields.</p>
+<pre><code>#define ERR_MY_MAP(X, M)                                                        \
+  X(M, ERR_MY_NO_ACK,  1,  ERR_SEV_HIGH, { uint8_t bus; uint8_t addr; })        \
+  X(M, ERR_MY_REG,     2,  ERR_SEV_NONE, { uint8_t reg; uint8_t write; })</code></pre>
+<p>And its text, in a file next to it. The app fills in the values, with the names from the project:</p>
+<pre><code>"ERR_MY_NO_ACK": {
+  "message": "{addr} on {bus} did not answer",
+  "hint": "Check the wiring and the power of the module."
+}</code></pre>
+
+<h3>Making an error</h3>
+<!-- api core/errors/err_macros.h: ERR_CHECK ERR_CHECK_RANGE ERR_NEW ERR_WRAP -->
+<section class="api" id="ERR_CHECK">
+<h4>ERR_CHECK</h4>
+<pre><code>ERR_CHECK(cond, tag, ...)</code></pre>
+<p>Returns a new error from the current function when <code>cond</code> is false.</p>
+<h5>Example</h5>
+<pre><code>ERR_CHECK(ch &lt; 8, ERR_ADC_BAD_CHANNEL, .ch = ch);</code></pre>
+</section>
+<section class="api" id="ERR_CHECK_RANGE">
+<h4>ERR_CHECK_RANGE</h4>
+<pre><code>ERR_CHECK_RANGE(v, lo, hi)</code></pre>
+<p>Returns <code>ERR_RANGE</code> {value, min, max} from the current function unless lo &lt;= v &lt;= hi; <code>ERR_RANGE_F</code> for a float or double v. The check is exact (<code>err_in_range</code>); the payload is <code>int32_t</code> / float, so a value past them is reported cut. v is evaluated once, lo and hi twice.</p>
+<h5>Example</h5>
+<pre><code>ERR_CHECK_RANGE(args-&gt;duty, 0, IO_PWM_DUTY_MAX);</code></pre>
+</section>
+<section class="api" id="ERR_NEW">
+<h4>ERR_NEW</h4>
+<pre><code>ERR_NEW(tag, ...)</code></pre>
+<p>New root error (no cause).</p>
+<h5>Example</h5>
+<pre><code>return ERR_NEW(ERR_I2C_NACK, .addr = addr, .reg = reg);</code></pre>
+</section>
+<section class="api" id="ERR_WRAP">
+<h4>ERR_WRAP</h4>
+<pre><code>ERR_WRAP(cause, tag, ...)</code></pre>
+<p>New error wrapping <code>cause</code> (takes ownership of it).</p>
+<h5>Example</h5>
+<pre><code>return ERR_WRAP(err, ERR_TPS_RAIL, .rail = 1, .want_mv = mv);</code></pre>
+</section>
+<!-- /api -->
+<h3>Passing it on</h3>
+<!-- api core/errors/err_macros.h: ERR_TRY ERR_KEEP_FIRST -->
+<section class="api" id="ERR_TRY">
+<h4>ERR_TRY</h4>
+<pre><code>ERR_TRY(call)</code></pre>
+<p>Returns the error of <code>call</code> from the current function, if any.</p>
+<h5>Example</h5>
+<pre><code>ERR_TRY(i2c_read(dev, reg, &amp;val));</code></pre>
+</section>
+<section class="api" id="ERR_KEEP_FIRST">
+<h4>ERR_KEEP_FIRST</h4>
+<pre><code>ERR_KEEP_FIRST(acc, call)</code></pre>
+<p>Keeps the first error of a sequence whose steps all run (teardown); a later error is freed.</p>
+<h5>Example</h5>
+<pre><code><a href="#err_h">err_h</a> err = NULL; ERR_KEEP_FIRST(err, chip_sleep(c, true)); ERR_KEEP_FIRST(err, ...);</code></pre>
+</section>
+<!-- /api -->
+<h3>Reading and ending it</h3>
+<!-- api core/errors/errors.h: err_h err_report err_free err_find err_drop err_chain_sev err_sev_e -->
+<section class="api" id="err_h">
+<h4>err_h</h4>
+<pre><code>typedef struct err* err_h</code></pre>
+<p>Marks a function whose result must not be dropped (<code>warn_unused_result</code>). One error in a chain, opaque: its layout is the errors component's own (internal/<code>err_internal.h</code>). A node has a tag (<a href="#ERR_TAG"><code>ERR_TAG</code></a>(module, code), <code>err_tag</code>), the tag's payload (<code>err_data</code>, <code>ERR_DATA</code>) and its cause, the deeper error (<code>err_cause</code>, NULL at the root cause). NULL is success. Only <a href="#ERR_NEW"><code>ERR_NEW</code></a> / <a href="#ERR_WRAP"><code>ERR_WRAP</code></a> make one; whoever holds it returns it, frees it (<a href="#err_free"><code>err_free</code></a>) or reports it (<a href="#err_report"><code>err_report</code></a>).</p>
+</section>
+<section class="api" id="err_report">
+<h4>err_report</h4>
+<pre><code>void err_report(<a href="#err_h">err_h</a> chain)</code></pre>
+<p>Ends a chain: logs it (<code>err_log</code>), passes it to the sink (<code>err_sink.h</code>), frees it. Task context only.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>chain</code></td><td>The chain, may be NULL (ignored). Owned: freed here.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Example</h5>
+<pre><code>err_report(sys_i2c_probe(bus, addr));   // nobody to return it to</code></pre>
+</section>
+<section class="api" id="err_free">
+<h4>err_free</h4>
+<pre><code>void err_free(<a href="#err_h">err_h</a> chain)</code></pre>
+<p>Frees a whole chain: the node and all its causes. The static <code>ERR_POOL_EMPTY</code> node is never freed.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>chain</code></td><td>The chain, may be NULL (ignored).</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="err_find">
+<h4>err_find</h4>
+<pre><code><a href="#err_h">err_h</a> err_find(<a href="#err_h">err_h</a> chain, uint32_t tag)</code></pre>
+<p>The first node of the chain with <code>tag</code>, from the outermost one in.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>chain</code></td><td>The chain, may be NULL.</td></tr>
+<tr><td><code>tag</code></td><td>The tag looked for.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>The node, NULL when no node has it.</p>
+<h5>Example</h5>
+<pre><code><a href="#err_h">err_h</a> n = err_find(chain, ERR_DEV_ID); if (n != NULL) { id = ERR_DATA(n, ERR_DEV_ID)-&gt;id; }</code></pre>
+</section>
+<section class="api" id="err_drop">
+<h4>err_drop</h4>
+<pre><code>bool err_drop(<a href="#err_h">err_h</a>* err, uint32_t tag)</code></pre>
+<p>Takes away an error that is an answer, not a failure: when the root cause of *err is <code>tag</code> (a probe that found nothing, an op the device doesn't have), the chain is freed and *err becomes NULL. Any other error, and NULL, is left as it is.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>err</code></td><td>The chain, may be NULL</td></tr>
+<tr><td><code>tag</code></td><td>The tag of the cause the caller tolerates</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>true when *err had that cause and is gone</p>
+<h5>Example</h5>
+<pre><code>(void)err_drop(&amp;err, ERR_DEV_UNKNOWN_OP); return err;
+if (err_drop(&amp;err, ERR_I2C_DEV_NOT_FOUND)) { continue; } <a href="#ERR_TRY">ERR_TRY</a>(err);</code></pre>
+</section>
+<section class="api" id="err_chain_sev">
+<h4>err_chain_sev</h4>
+<pre><code>uint8_t err_chain_sev(<a href="#err_h">err_h</a> chain)</code></pre>
+<p>The severity of a whole chain: the highest of its nodes.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>chain</code></td><td>The chain, may be NULL.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>An <a href="#err_sev_e"><code>err_sev_e</code></a>; <code>ERR_SEV_NONE</code> for NULL.</p>
+</section>
+<section class="api" id="err_sev_e">
+<h4>err_sev_e</h4>
+<pre><code>enum err_sev_e {
+  ERR_SEV_NONE = 0,
+  ERR_SEV_LOW = 1,
+  ERR_SEV_MEDIUM = 2,
+  ERR_SEV_HIGH = 3,
+  ERR_SEV_CRITICAL = 4,
+};</code></pre>
+<p>Severity: each tag has one, in its module's map. How a device reacts to it is decided by its error policy (<code>sys_device.md</code>).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ERR_SEV_NONE</code></td><td>No severity: context only (a route, a request)</td></tr>
+<tr><td><code>ERR_SEV_LOW</code></td><td>Noteworthy; nothing needs to stop</td></tr>
+<tr><td><code>ERR_SEV_MEDIUM</code></td><td>Something failed and a feature may not work</td></tr>
+<tr><td><code>ERR_SEV_HIGH</code></td><td>A significant failure; the board may need attention</td></tr>
+<tr><td><code>ERR_SEV_CRITICAL</code></td><td>The board must be made safe</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<h3>The list of a module</h3>
+<!-- api core/errors/err_macros.h: ERR_TAGS_DECLARE ERR_MODULE_DEFINE ERR_TAG -->
+<section class="api" id="ERR_TAGS_DECLARE">
+<h4>ERR_TAGS_DECLARE</h4>
+<pre><code>ERR_TAGS_DECLARE(mod, MAP)</code></pre>
+<p>Declares the tags (enum) and payload types of module <code>mod</code> (its <code>MODULE_ID_</code>&lt;NAME&gt;), map MAP(X, M). Use in its header, after it includes the module's &lt;module&gt;_id.h.</p>
+</section>
+<section class="api" id="ERR_MODULE_DEFINE">
+<h4>ERR_MODULE_DEFINE</h4>
+<pre><code>ERR_MODULE_DEFINE(mod, MAP)</code></pre>
+<p>Defines and registers the tag table of module <code>mod</code> (its <code>MODULE_ID_</code>&lt;NAME&gt;), map MAP. Use once, in a .c file. Fails to compile on a code out of 1..0xFFFF, a payload that does not fit a node, or two tags with one code (duplicate case). At registration asserts that the module ID is not taken. The module's name (the log) is <code>mod</code> without its <code>MODULE_ID_</code> prefix.</p>
+</section>
+<section class="api" id="ERR_TAG">
+<h4>ERR_TAG</h4>
+<pre><code>ERR_TAG(module, code)</code></pre>
+<p>Error tag: high 16 bits = code module, low 16 bits = error code within that module. Compared and switched on as a whole; split only when the module itself is needed (logging, dispatch).</p>
+<h5>Example</h5>
+<pre><code>ERR_TAG(MODULE_ID_I2C, 2)  // what <a href="#ERR_TAGS_DECLARE">ERR_TAGS_DECLARE</a> gives ERR_I2C_TIMEOUT</code></pre>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

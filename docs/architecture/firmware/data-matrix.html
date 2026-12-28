@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data matrix · runIT architecture</title>
+<meta name="description" content="The data matrix: the switch every byte of a provider goes through.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Data matrix</h1>
+<p>The data matrix joins the parts of the firmware that send and take data. It works like a patch panel: every part plugs in with a
+<em>port</em>, and a <em>link</em> joins two ports. What one sends, the other gets, unchanged.</p>
+
+<h2>Ports and links</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 330" role="group" aria-label="Three ways ports are linked">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <text class="case" x="0" y="22">Commands of the app</text>
+  <a href="provider-bluetooth.html" class="l-providers"><rect x="0" y="36" width="200" height="58" rx="8"/><text class="name" x="100" y="62">Bluetooth</text><text class="sub" x="100" y="81">provider port</text></a>
+  <path class="flow" d="M200 65H250" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a href="sessions.html" class="m-talks"><rect x="250" y="36" width="200" height="58" rx="8"/><text class="name" x="350" y="62">Session</text><text class="sub" x="350" y="81">sorts what comes</text></a>
+  <path class="flow" d="M450 65H500" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a href="router.html" class="l-core"><rect x="500" y="36" width="200" height="58" rx="8"/><text class="name" x="600" y="62">Router</text><text class="sub" x="600" y="81">module port</text></a>
+  <text class="case" id="raw" x="0" y="136">Logs with no session</text>
+  <a href="log.html" class="m-says"><rect x="0" y="150" width="200" height="58" rx="8"/><text class="name" x="100" y="176">Log</text><text class="sub" x="100" y="195">module port</text></a>
+  <path class="flow" d="M200 179H250" marker-end="url(#tip)"/>
+  <a href="provider-mqtt.html" class="l-providers"><rect x="250" y="150" width="200" height="58" rx="8"/><text class="name" x="350" y="176">MQTT topic</text><text class="sub" x="350" y="195">provider port, raw</text></a>
+  <text class="case" id="tunnel" x="0" y="250">A tunnel to the board behind</text>
+  <a href="provider-bluetooth.html" class="l-providers"><rect x="0" y="264" width="200" height="58" rx="8"/><text class="name" x="100" y="290">Bluetooth</text><text class="sub" x="100" y="309">provider port</text></a>
+  <path class="flow" d="M200 293H250" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <a href="provider-uart.html" class="l-providers"><rect x="250" y="264" width="200" height="58" rx="8"/><text class="name" x="350" y="290">UART</text><text class="sub" x="350" y="309">provider port</text></a>
+</svg>
+</figure>
+<ul>
+<li>A <strong>port</strong> belongs to a <a class="term" href="words.html#provider">provider</a>, a <a class="term" href="words.html#session">session</a> or a <a class="term" href="words.html#module">module</a>. A module is a part of the firmware with one job, such as the <a class="term" href="words.html#router">router</a> or the log.</li>
+<li>A <strong>link</strong> goes one way: the output of one port to the input of another. Both ways are two links.</li>
+<li>A port can have many links out. It can also send to one port by name, as an answer does.</li>
+</ul>
+
+<h2>One port for everyone</h2>
+<p>All ports are the same type, <a href="#data_matrix_port_t"><code>data_matrix_port_t</code></a>, with the same calls. What
+differs is who has the port, its name and what its <code>in</code> does with a packet.</p>
+<div class="table">
+<table>
+<thead><tr><th>Whose</th><th>Its name</th><th>What its <code>in</code> does</th></tr></thead>
+<tbody>
+<tr><td><a href="providers.html">Provider</a></td><td>the provider's ID</td><td>puts the packet on the line</td></tr>
+<tr><td><a href="sessions.html">Session</a>, toward the provider</td><td>the provider's ID, marked as a session</td><td>takes what came in and sends it out of the port for its kind</td></tr>
+<tr><td>Session, one each for commands, events, logs</td><td>the same, with the number of the module it is for</td><td>sends what the module gave it to the other end</td></tr>
+<tr><td>Module: the router, events, errors</td><td>the module's number</td><td>its own work: the router <a class="term" href="words.html#queue">queues</a> a command</td></tr>
+</tbody>
+</table>
+</div>
+<p>A port that only sends, as the log's does, has no <code>in</code>.</p>
+
+<h2>Why it is there</h2>
+<div class="table">
+<table>
+<thead><tr><th>How it is</th><th>What it gives</th></tr></thead>
+<tbody>
+<tr><td>Modules do not know providers, and providers do not know modules.</td><td>A new way to communicate works with everything there is.</td></tr>
+<tr><td>Links are commands, stored with the board's <a class="term" href="words.html#profile">profile</a>.</td><td>Where data goes is changed in the <a class="term" href="words.html#project">project</a>, not in the code.</td></tr>
+<tr><td>It does not look into packets.</td><td>Two linked providers are a <a class="term" href="words.html#tunnel">tunnel</a>: the app reaches a board behind this one.</td></tr>
+<tr><td>It has no queue and no <a class="term" href="words.html#task">task</a>. A send runs on the sender's task.</td><td>No extra copy and no extra wait. The provider has the queue.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Functions in C</summary>
+<h3>A port in C</h3>
+<p>From <code>data_matrix.h</code>. A module puts a port in its own struct and registers it.</p>
+<pre><code>static data_matrix_port_t s_port = {
+  .id = DATA_MATRIX_PORT(DATA_MATRIX_PORT_MODULE, MODULE_ID_MY),
+  .in = my_in,   // called with each packet
+};
+
+data_matrix_register(&amp;s_port);
+data_matrix_connect(&amp;(data_matrix_link_t){from, to});
+
+data_matrix_send(&amp;s_port, flags, head, body);                // to every linked port
+data_matrix_send_to(&amp;s_port, to, flags, head, body);         // to one port by name
+data_matrix_send_except(&amp;s_port, from, flags, head, body);   // to all but one: passing on, never back</code></pre>
+<p>An input is short, does not block and copies what it keeps. A packet with no link is dropped.</p>
+
+<h3 id="ports">Ports</h3>
+<!-- api core/data_matrix/data_matrix.h: data_matrix_port_t data_matrix_in_f data_matrix_port_id_t DATA_MATRIX_PORT data_matrix_port_kind_e DATA_MATRIX_OWNER data_matrix_register data_matrix_unregister -->
+<section class="api" id="data_matrix_port_t">
+<h4>data_matrix_port_t</h4>
+<pre><code>struct data_matrix_port_t {
+  <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> id;
+  <a href="#data_matrix_in_f">data_matrix_in_f</a> in;
+  uint8_t place;
+};</code></pre>
+<p>One port, embedded in its owner's struct.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The owner's: the port's name, unique among the registered ports</td></tr>
+<tr><td><code>in</code></td><td>The owner's: its input; NULL: the port takes nothing</td></tr>
+<tr><td><code>place</code></td><td>The switch's: the port's place in its table while it is registered</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="data_matrix_in_f">
+<h4>data_matrix_in_f</h4>
+<pre><code>typedef void (*data_matrix_in_f)(<a href="#data_matrix_port_t">data_matrix_port_t</a>* self, <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> from,
+                                 uint8_t flags, cmd_in_t head, cmd_in_t body)</code></pre>
+<p>A port's input: bytes for its owner. On the sender's task: short, never blocks (a provider: at most its bound, without <code>CMD_SEND_NOWAIT</code>), copies what it keeps.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>self</code></td><td>The port (<a href="#DATA_MATRIX_OWNER"><code>DATA_MATRIX_OWNER</code></a> gives its owner).</td></tr>
+<tr><td><code>from</code></td><td>The port the packet came out of.</td></tr>
+<tr><td><code>flags</code></td><td>The sender's <code>CMD_SEND_*</code>.</td></tr>
+<tr><td><code>head</code></td><td>The packet, or its first part; valid for the call only.</td></tr>
+<tr><td><code>body</code></td><td>The rest of a packet in two parts, else empty; valid for the call only.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="data_matrix_port_id_t">
+<h4>data_matrix_port_id_t</h4>
+<pre><code>typedef uint16_t data_matrix_port_id_t</code></pre>
+<p>A port's name: its kind in the high byte, its id in the low one (<a href="#DATA_MATRIX_PORT"><code>DATA_MATRIX_PORT</code></a>). Compared as a whole.</p>
+</section>
+<section class="api" id="DATA_MATRIX_PORT">
+<h4>DATA_MATRIX_PORT</h4>
+<pre><code>DATA_MATRIX_PORT(kind, id)</code></pre>
+<p>A port's name from its kind (<a href="#data_matrix_port_kind_e"><code>data_matrix_port_kind_e</code></a>) and its id (a module's number, a provider's id).</p>
+<h5>Example</h5>
+<pre><code>DATA_MATRIX_PORT(DATA_MATRIX_PORT_MODULE, MODULE_ID_ROUTER)
+DATA_MATRIX_PORT(DATA_MATRIX_PORT_SESSION | provider, MODULE_ID_ROUTER)   // a session's commands</code></pre>
+</section>
+<section class="api" id="data_matrix_port_kind_e">
+<h4>data_matrix_port_kind_e</h4>
+<pre><code>enum data_matrix_port_kind_e {
+  DATA_MATRIX_PORT_MODULE = 0,
+  DATA_MATRIX_PORT_PROVIDER = 1,
+  DATA_MATRIX_PORT_SESSION = 0x80,
+};</code></pre>
+<p>What a port belongs to: a module (its number), a provider (its id) or a session (its provider's id).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>DATA_MATRIX_PORT_MODULE</code></td><td>A module's port, by its module number</td></tr>
+<tr><td><code>DATA_MATRIX_PORT_PROVIDER</code></td><td>A provider's port, by its provider id</td></tr>
+<tr><td><code>DATA_MATRIX_PORT_SESSION</code></td><td>ORed with provider id (&lt;0x80): a session's port or module sub-port</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="DATA_MATRIX_OWNER">
+<h4>DATA_MATRIX_OWNER</h4>
+<pre><code>DATA_MATRIX_OWNER(self, type, member)</code></pre>
+<p>The struct a port is embedded in, from the port: <code>type</code> is the owner's struct, <code>member</code> the port's field.</p>
+</section>
+<section class="api" id="data_matrix_register">
+<h4>data_matrix_register</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> data_matrix_register(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port)</code></pre>
+<p>Registers a port: keeps it and its place. A module's at boot; a provider's by its CREATE.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>port</code></td><td>The port, the owner's (kept by pointer), its id and <code>in</code> filled.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_BAD_ARG</code> (NULL, a name already registered), <code>ERR_FULL</code> (<code>CONFIG_DATA_MATRIX_PORTS</code> taken)</p>
+</section>
+<section class="api" id="data_matrix_unregister">
+<h4>data_matrix_unregister</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> data_matrix_unregister(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port)</code></pre>
+<p>Unregisters a port: its links go with it. A provider's first thing at its REMOVE.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>port</code></td><td>The port.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_BAD_ARG</code> (not registered)</p>
+</section>
+<!-- /api -->
+
+<h3>Links</h3>
+<!-- api core/data_matrix/data_matrix.h: data_matrix_link_t data_matrix_connect data_matrix_disconnect data_matrix_linked -->
+<section class="api" id="data_matrix_link_t">
+<h4>data_matrix_link_t</h4>
+<pre><code>struct data_matrix_link_t {
+  <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> from;
+  <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> to;
+};</code></pre>
+<p>A link: the output of <code>from</code> goes to the input of <code>to</code>.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>from</code></td><td>The port that sends (u16 LE)</td></tr>
+<tr><td><code>to</code></td><td>The port that takes (u16 LE)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="data_matrix_connect">
+<h4>data_matrix_connect</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> data_matrix_connect(const <a href="#data_matrix_link_t">data_matrix_link_t</a>* link)</code></pre>
+<p>Links the output of <code>from</code> to the input of <code>to</code>. The same link again changes nothing.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>link</code></td><td>The link.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; <code>ERR_BAD_ARG</code> (an unknown port, a port to itself, <code>to</code> with no input), <code>ERR_FULL</code> (<code>from</code> already goes to <code>CONFIG_DATA_MATRIX_TARGETS</code> ports)</p>
+</section>
+<section class="api" id="data_matrix_disconnect">
+<h4>data_matrix_disconnect</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> data_matrix_disconnect(const <a href="#data_matrix_link_t">data_matrix_link_t</a>* link)</code></pre>
+<p>Removes a link; not there: nothing changes.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>link</code></td><td>The link.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL</p>
+</section>
+<section class="api" id="data_matrix_linked">
+<h4>data_matrix_linked</h4>
+<pre><code>bool data_matrix_linked(const <a href="#data_matrix_port_t">data_matrix_port_t</a>* port)</code></pre>
+<p>Whether a port has a link out: a sender skips building what nobody would get.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>port</code></td><td>The owner's port.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>true when it is registered and linked to at least one port.</p>
+</section>
+<!-- /api -->
+
+<h3>Sending</h3>
+<!-- api core/data_matrix/data_matrix.h: data_matrix_send data_matrix_send_to data_matrix_send_except data_matrix_push data_matrix_push_to -->
+<section class="api" id="data_matrix_send">
+<h4>data_matrix_send</h4>
+<pre><code>void data_matrix_send(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, uint8_t flags, cmd_in_t head, cmd_in_t body)</code></pre>
+<p>Sends a packet out of a port: to every port linked from it, unchanged, at once. Nothing when the port is not registered or has no link. From a task only.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>port</code></td><td>The owner's port.</td></tr>
+<tr><td><code>flags</code></td><td><code>CMD_SEND_*</code>: how the takers send it on.</td></tr>
+<tr><td><code>head</code></td><td>The packet, or its first part; borrowed for the call.</td></tr>
+<tr><td><code>body</code></td><td>The rest of a packet in two parts, {0}: none; borrowed for the call.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="data_matrix_send_to">
+<h4>data_matrix_send_to</h4>
+<pre><code>bool data_matrix_send_to(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> to, uint8_t flags,
+                         cmd_in_t head, cmd_in_t body)</code></pre>
+<p>Sends a packet out of a port to one registered port by its name, with no link: an answer to <code>from</code>, a call to the port its caller names.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>port</code></td><td>The owner's port.</td></tr>
+<tr><td><code>to</code></td><td>The target's name.</td></tr>
+<tr><td><code>flags</code></td><td><code>CMD_SEND_*</code>.</td></tr>
+<tr><td><code>head</code></td><td>The packet, or its first part; borrowed for the call.</td></tr>
+<tr><td><code>body</code></td><td>The rest of a packet in two parts, {0}: none; borrowed for the call.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>true when <code>to</code> is registered and took it; false: no such port, or it takes nothing.</p>
+</section>
+<section class="api" id="data_matrix_send_except">
+<h4>data_matrix_send_except</h4>
+<pre><code>void data_matrix_send_except(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> except, uint8_t flags,
+                             cmd_in_t head, cmd_in_t body)</code></pre>
+<p>Sends a packet out of a port to every port linked from it but one: what a port passes on, never back to the port it came from.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>port</code></td><td>The owner's port.</td></tr>
+<tr><td><code>except</code></td><td>The port left out (the <code>from</code> of what is passed on).</td></tr>
+<tr><td><code>flags</code></td><td><code>CMD_SEND_*</code>.</td></tr>
+<tr><td><code>head</code></td><td>The packet, or its first part; borrowed for the call.</td></tr>
+<tr><td><code>body</code></td><td>The rest of a packet in two parts, {0}: none; borrowed for the call.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="data_matrix_push">
+<h4>data_matrix_push</h4>
+<pre><code>void data_matrix_push(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, uint8_t urgent, const void* head,
+                      uint32_t head_len, const void* data, uint32_t len)</code></pre>
+<p>Sends a PUSH out of a port, NOWAIT: [hdr PUSH, key = the port's number][head][data] to every port linked from it, in two parts: <code>data</code> is not copied. A PUSH over <code>CMD_FRAME_MAX</code>, or a head over <code>DATA_MATRIX_PUSH_HEAD_MAX</code>, is dropped.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>port</code></td><td>The owner's port: a module's stream, named by its module number.</td></tr>
+<tr><td><code>urgent</code></td><td><code>CMD_SEND_URGENT</code> or 0.</td></tr>
+<tr><td><code>head</code></td><td>A fixed part before the data (NULL: none), borrowed for the call.</td></tr>
+<tr><td><code>head_len</code></td><td>Bytes in head, at most <code>DATA_MATRIX_PUSH_HEAD_MAX</code>.</td></tr>
+<tr><td><code>data</code></td><td>The data, borrowed for the call.</td></tr>
+<tr><td><code>len</code></td><td>Bytes in data.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="data_matrix_push_to">
+<h4>data_matrix_push_to</h4>
+<pre><code>void data_matrix_push_to(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> to, uint8_t urgent,
+                         const void* head, uint32_t head_len, const void* data, uint32_t len)</code></pre>
+<p><a href="#data_matrix_push"><code>data_matrix_push</code></a> of what one session asked for: it goes to <code>to</code>, with no link needed, and to every linked port that is no session's (a raw output carries the whole stream). Another session gets nothing, linked or not.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>port</code></td><td>The owner's port: a module's stream, named by its module number.</td></tr>
+<tr><td><code>to</code></td><td>The session's sub-port; 0: who asked has none, only the raw outputs get it.</td></tr>
+<tr><td><code>urgent</code></td><td><code>CMD_SEND_URGENT</code> or 0.</td></tr>
+<tr><td><code>head</code></td><td>A fixed part before the data (NULL: none), borrowed for the call.</td></tr>
+<tr><td><code>head_len</code></td><td>Bytes in head.</td></tr>
+<tr><td><code>data</code></td><td>The data, borrowed for the call.</td></tr>
+<tr><td><code>len</code></td><td>Bytes in data.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>
