@@ -29,13 +29,13 @@
   <path class="flow" d="M450 88V120H266V150" marker-end="url(#tip)"/>
   <path class="flow" d="M552 179H348" marker-end="url(#tip)"/>
   <text class="case" x="0" y="14">the app asks: run for 5 seconds</text>
-  <a href="errors.html" class="l-core"><rect x="0" y="30" width="164" height="58" rx="8"/><text class="name" x="82" y="56">Check the value</text><text class="sub" x="82" y="75">from 1 to 600</text></a>
-  <a href="#side-by-side" class="l-core"><rect x="184" y="30" width="164" height="58" rx="8"/><text class="name" x="266" y="56">Take the lock</text><text class="sub" x="266" y="75">one at a time</text></a>
-  <g class="l-sys"><rect x="368" y="30" width="164" height="58" rx="8"/><text class="name" x="450" y="56">Pump on</text><text class="sub" x="450" y="75">the module itself</text></g>
-  <a href="#time" class="l-core"><rect x="552" y="30" width="164" height="58" rx="8"/><text class="name" x="634" y="56">Set a timer</text><text class="sub" x="634" y="75">in 5 seconds</text></a>
-  <a href="#memory" class="l-core"><rect x="736" y="30" width="164" height="58" rx="8"/><text class="name" x="818" y="56">Save the total</text><text class="sub" x="818" y="75">survives a power cut</text></a>
-  <g class="l-sys"><rect x="552" y="150" width="164" height="58" rx="8"/><text class="name" x="634" y="176">Pump off</text><text class="sub" x="634" y="195">the module itself</text></g>
-  <a href="errors.html" class="l-core"><rect x="0" y="150" width="348" height="58" rx="8"/><text class="name" x="174" y="176">An error, if a step fails</text><text class="sub" x="174" y="195">to the one who asked, or to the log and the app</text></a>
+  <a href="errors.html" class="e-reports"><rect x="0" y="30" width="164" height="58" rx="8"/><text class="name" x="82" y="56">Check the value</text><text class="sub" x="82" y="75">from 1 to 600</text></a>
+  <a href="#side-by-side" class="e-core"><rect x="184" y="30" width="164" height="58" rx="8"/><text class="name" x="266" y="56">Take the lock</text><text class="sub" x="266" y="75">one at a time</text></a>
+  <g class="e-sys"><rect x="368" y="30" width="164" height="58" rx="8"/><text class="name" x="450" y="56">Pump on</text><text class="sub" x="450" y="75">the module itself</text></g>
+  <a href="#time" class="e-core"><rect x="552" y="30" width="164" height="58" rx="8"/><text class="name" x="634" y="56">Set a timer</text><text class="sub" x="634" y="75">in 5 seconds</text></a>
+  <a href="#memory" class="e-core"><rect x="736" y="30" width="164" height="58" rx="8"/><text class="name" x="818" y="56">Save the total</text><text class="sub" x="818" y="75">survives a power cut</text></a>
+  <g class="e-sys"><rect x="552" y="150" width="164" height="58" rx="8"/><text class="name" x="634" y="176">Pump off</text><text class="sub" x="634" y="195">the module itself</text></g>
+  <a href="errors.html" class="e-reports"><rect x="0" y="150" width="348" height="58" rx="8"/><text class="name" x="174" y="176">An error, if a step fails</text><text class="sub" x="174" y="195">to the one who asked, or to the log and the app</text></a>
 </svg>
 </figure>
 <p>Yellow is ready in core, violet is written by the author of the module: two lines that switch a pin. The whole source is <a href="#example">below</a>.</p>

@@ -24,13 +24,13 @@
   <path class="flow" d="M348.889 184L100 252" marker-end="url(#tip)"/>
   <path class="flow" d="M450 184L450 252" marker-end="url(#tip)"/>
   <path class="flow" d="M551.111 184L800 252" marker-end="url(#tip)"/>
-  <a href="virtual-devices.html#servo" class="l-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Servo, LED</text><text class="sub" x="100" y="45">switch, PWM</text></a>
-  <a href="external-chips.html" class="l-devices"><rect x="350" y="0" width="200" height="58" rx="8"/><text class="name" x="450" y="26">Other drivers</text><text class="sub" x="450" y="45">reset, chip select</text></a>
-  <a href="vm.html" class="l-vm"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Program, app</text><text class="sub" x="800" y="45">buttons, relays, levels</text></a>
-  <g class="l-sys"><rect x="250" y="126" width="400" height="58" rx="8"/><text class="name" x="450" y="152">Pins contract</text><text class="sub" x="450" y="171">one way to use any pin</text></g>
-  <a href="chip-devices.html#pins" class="l-devices"><rect x="0" y="252" width="200" height="58" rx="8"/><text class="name" x="100" y="278">Pins of the chip</text><text class="sub" x="100" y="297">switch, read, PWM, measure</text></a>
-  <a href="external-chips.html#pwm" class="l-devices"><rect x="350" y="252" width="200" height="58" rx="8"/><text class="name" x="450" y="278">PWM expander</text><text class="sub" x="450" y="297">switch, PWM</text></a>
-  <a href="external-chips.html#io" class="l-devices"><rect x="700" y="252" width="200" height="58" rx="8"/><text class="name" x="800" y="278">I/O expander</text><text class="sub" x="800" y="297">switch, read</text></a>
+  <a href="virtual-devices.html#servo" class="e-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Servo, LED</text><text class="sub" x="100" y="45">switch, PWM</text></a>
+  <a href="external-chips.html" class="e-devices"><rect x="350" y="0" width="200" height="58" rx="8"/><text class="name" x="450" y="26">Other drivers</text><text class="sub" x="450" y="45">reset, chip select</text></a>
+  <a href="vm.html" class="e-program"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Program, app</text><text class="sub" x="800" y="45">buttons, relays, levels</text></a>
+  <g class="e-devices deep"><rect x="250" y="126" width="400" height="58" rx="8"/><text class="name" x="450" y="152">Pins contract</text><text class="sub" x="450" y="171">one way to use any pin</text></g>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="0" y="252" width="200" height="58" rx="8"/><text class="name" x="100" y="278">Pins of the chip</text><text class="sub" x="100" y="297">switch, read, PWM, measure</text></a>
+  <a href="external-chips.html#pwm" class="e-devices"><rect x="350" y="252" width="200" height="58" rx="8"/><text class="name" x="450" y="278">PWM expander</text><text class="sub" x="450" y="297">switch, PWM</text></a>
+  <a href="external-chips.html#io" class="e-devices"><rect x="700" y="252" width="200" height="58" rx="8"/><text class="name" x="800" y="278">I/O expander</text><text class="sub" x="800" y="297">switch, read</text></a>
 </svg>
 </figure>
 
@@ -67,10 +67,10 @@
   <path class="flow" d="M460 29H500" marker-end="url(#tip)"/>
   <path class="flow" d="M690 29H720" marker-end="url(#tip)"/>
   <path class="flow" d="M355 58V130" marker-end="url(#tip)"/>
-  <g class="l-devices"><rect x="0" y="0" width="210" height="58" rx="8"/><text class="name" x="105" y="26">Servo is made</text><text class="sub" x="105" y="45">asks for the pin</text></g>
-  <g class="l-sys"><rect x="250" y="0" width="210" height="58" rx="8"/><text class="name" x="355" y="26">Pin is locked</text><text class="sub" x="355" y="45">the servo owns it</text></g>
-  <g class="l-devices"><rect x="500" y="0" width="190" height="58" rx="8"/><text class="name" x="595" y="26">Servo works</text><text class="sub" x="595" y="45">switches it</text></g>
-  <g class="l-sys"><rect x="720" y="0" width="180" height="58" rx="8"/><text class="name" x="810" y="26">Servo removed</text><text class="sub" x="810" y="45">the pin is free</text></g>
+  <g class="e-devices"><rect x="0" y="0" width="210" height="58" rx="8"/><text class="name" x="105" y="26">Servo is made</text><text class="sub" x="105" y="45">asks for the pin</text></g>
+  <g class="e-devices deep"><rect x="250" y="0" width="210" height="58" rx="8"/><text class="name" x="355" y="26">Pin is locked</text><text class="sub" x="355" y="45">the servo owns it</text></g>
+  <g class="e-devices"><rect x="500" y="0" width="190" height="58" rx="8"/><text class="name" x="595" y="26">Servo works</text><text class="sub" x="595" y="45">switches it</text></g>
+  <g class="e-devices deep"><rect x="720" y="0" width="180" height="58" rx="8"/><text class="name" x="810" y="26">Servo removed</text><text class="sub" x="810" y="45">the pin is free</text></g>
   <g class="outside"><rect x="250" y="130" width="210" height="58" rx="8"/><text class="name" x="355" y="156">Somebody else</text><text class="sub" x="355" y="175">app, program, driver</text></g>
   <text class="case" x="480" y="155">switch: refused, with the name of the owner</text>
   <text class="case" x="480" y="175">read: always allowed</text>
@@ -85,9 +85,9 @@
   <path class="flow" d="M400 65H440" marker-end="url(#tip)"/>
   <path class="flow" d="M640 65H680" marker-end="url(#tip)"/>
   <g class="outside"><rect x="0" y="36" width="170" height="58" rx="8"/><text class="name" x="85" y="62">Button</text><text class="sub" x="85" y="81">pressed</text></g>
-  <g class="l-devices"><rect x="210" y="36" width="190" height="58" rx="8"/><text class="name" x="305" y="62">Pin</text><text class="sub" x="305" y="81">looks out for it</text></g>
-  <a href="events.html" class="m-says"><rect x="440" y="36" width="200" height="58" rx="8"/><text class="name" x="540" y="62">Event</text><text class="sub" x="540" y="81">rising or falling</text></a>
-  <a href="vm.html" class="l-vm"><rect x="680" y="36" width="220" height="58" rx="8"/><text class="name" x="790" y="62">Program or driver</text><text class="sub" x="790" y="81">reacts</text></a>
+  <g class="e-devices"><rect x="210" y="36" width="190" height="58" rx="8"/><text class="name" x="305" y="62">Pin</text><text class="sub" x="305" y="81">looks out for it</text></g>
+  <a href="events.html" class="e-reports"><rect x="440" y="36" width="200" height="58" rx="8"/><text class="name" x="540" y="62">Event</text><text class="sub" x="540" y="81">rising or falling</text></a>
+  <a href="vm.html" class="e-program"><rect x="680" y="36" width="220" height="58" rx="8"/><text class="name" x="790" y="62">Program or driver</text><text class="sub" x="790" y="81">reacts</text></a>
 </svg>
 </figure>
 <ul>

@@ -19,15 +19,15 @@ matrix</a>, the same for every provider: whatever has a port can be linked with 
 <figure class="diagram ports">
 <svg viewBox="0 0 900 274" role="group" aria-label="The two sides of the provider interface">
   <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
-  <a href="#own" class="l-providers"><rect x="0" y="96" width="200" height="58" rx="8"/><text class="name" x="100" y="122">Driver</text><text class="sub" x="100" y="141">UART, Bluetooth, your own</text></a>
+  <a href="#own" class="e-links"><rect x="0" y="96" width="200" height="58" rx="8"/><text class="name" x="100" y="122">Driver</text><text class="sub" x="100" y="141">UART, Bluetooth, your own</text></a>
   <path class="flow" d="M200 125H290" marker-start="url(#tip)" marker-end="url(#tip)"/>
-  <a href="providers.html" class="l-providers"><rect x="290" y="96" width="200" height="58" rx="8"/><text class="name" x="390" y="122">Provider</text><text class="sub" x="390" y="141">one port, one state</text></a>
+  <a href="providers.html" class="e-links"><rect x="290" y="96" width="200" height="58" rx="8"/><text class="name" x="390" y="122">Provider</text><text class="sub" x="390" y="141">one port, one state</text></a>
   <path class="flow" d="M490 125H600" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M545 125V45H600" marker-end="url(#tip)"/>
   <path class="flow" d="M545 125V205H600" marker-end="url(#tip)"/>
-  <a href="sessions.html" class="m-talks"><rect x="600" y="16" width="220" height="58" rx="8"/><text class="name" x="710" y="42">Session</text><text class="sub" x="710" y="61">commands and streams of a peer</text></a>
-  <a href="data-matrix.html#raw" class="l-sys"><rect x="600" y="96" width="220" height="58" rx="8"/><text class="name" x="710" y="122">Module</text><text class="sub" x="710" y="141">raw logs, telemetry</text></a>
-  <a href="data-matrix.html#tunnel" class="l-providers"><rect x="600" y="176" width="220" height="58" rx="8"/><text class="name" x="710" y="202">Another provider</text><text class="sub" x="710" y="221">a tunnel to the board behind</text></a>
+  <a href="sessions.html" class="e-links deep"><rect x="600" y="16" width="220" height="58" rx="8"/><text class="name" x="710" y="42">Session</text><text class="sub" x="710" y="61">commands and streams of a peer</text></a>
+  <a href="sys.html" class="e-sys"><rect x="600" y="96" width="220" height="58" rx="8"/><text class="name" x="710" y="122">Module</text><text class="sub" x="710" y="141">raw logs, telemetry</text></a>
+  <a href="providers.html" class="e-links"><rect x="600" y="176" width="220" height="58" rx="8"/><text class="name" x="710" y="202">Another provider</text><text class="sub" x="710" y="221">a tunnel to the board behind</text></a>
   <text class="case" x="0" y="262">the driver's side</text>
   <text class="case" x="600" y="262">the side of the data matrix</text>
 </svg>

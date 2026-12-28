@@ -25,25 +25,25 @@ around it a line from every part the error passed on its way up.</p>
   <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
   <text class="case" x="0" y="14">the call goes down</text>
   <text class="case" x="330" y="14">the error goes up, each part adds a line</text>
-  <a href="router.html" class="l-core"><rect x="0" y="30" width="230" height="58" rx="8"/><text class="name" x="115" y="56">Router</text><text class="sub" x="115" y="75">calls the devices</text></a>
+  <a href="router.html" class="e-core"><rect x="0" y="30" width="230" height="58" rx="8"/><text class="name" x="115" y="56">Router</text><text class="sub" x="115" y="75">calls the devices</text></a>
   <g class="note"><rect x="330" y="30" width="450" height="58" rx="8"/><text class="name" x="350" y="56">In devices</text><text class="sub" x="350" y="75">the part of the firmware the command was for</text></g>
-  <a href="device-registry.html" class="m-has"><rect x="0" y="116" width="230" height="58" rx="8"/><text class="name" x="115" y="142">Device registry</text><text class="sub" x="115" y="161">calls the servo</text></a>
+  <a href="device-registry.html" class="e-devices deep"><rect x="0" y="116" width="230" height="58" rx="8"/><text class="name" x="115" y="142">Device registry</text><text class="sub" x="115" y="161">calls the servo</text></a>
   <g class="note"><rect x="330" y="116" width="450" height="58" rx="8"/><text class="name" x="350" y="142">In servo: set target</text><text class="sub" x="350" y="161">the device and what it was asked to do</text></g>
   <path class="flow" d="M115 88V116" marker-end="url(#tip)"/>
   <path class="flow" d="M555 116V88" marker-end="url(#tip)"/>
-  <a href="device-registry.html" class="m-has"><rect x="0" y="202" width="230" height="58" rx="8"/><text class="name" x="115" y="228">Device registry</text><text class="sub" x="115" y="247">the servo calls its pin</text></a>
+  <a href="device-registry.html" class="e-devices deep"><rect x="0" y="202" width="230" height="58" rx="8"/><text class="name" x="115" y="228">Device registry</text><text class="sub" x="115" y="247">the servo calls its pin</text></a>
   <g class="note"><rect x="330" y="202" width="450" height="58" rx="8"/><text class="name" x="350" y="228">In PWM expander: PWM duty</text><text class="sub" x="350" y="247">the pin is on another chip, so that is the next device</text></g>
   <path class="flow" d="M115 174V202" marker-end="url(#tip)"/>
   <path class="flow" d="M555 202V174" marker-end="url(#tip)"/>
-  <a href="devices.html" class="l-devices"><rect x="0" y="288" width="230" height="58" rx="8"/><text class="name" x="115" y="314">PWM expander</text><text class="sub" x="115" y="333">writes a register</text></a>
+  <a href="devices.html" class="e-devices"><rect x="0" y="288" width="230" height="58" rx="8"/><text class="name" x="115" y="314">PWM expander</text><text class="sub" x="115" y="333">writes a register</text></a>
   <g class="note"><rect x="330" y="288" width="450" height="58" rx="8"/><text class="name" x="350" y="314">At a register</text><text class="sub" x="350" y="333">what the driver was doing</text></g>
   <path class="flow" d="M115 260V288" marker-end="url(#tip)"/>
   <path class="flow" d="M555 288V260" marker-end="url(#tip)"/>
-  <a href="device-registry.html" class="m-has"><rect x="0" y="374" width="230" height="58" rx="8"/><text class="name" x="115" y="400">Device registry</text><text class="sub" x="115" y="419">the expander calls its bus</text></a>
+  <a href="device-registry.html" class="e-devices deep"><rect x="0" y="374" width="230" height="58" rx="8"/><text class="name" x="115" y="400">Device registry</text><text class="sub" x="115" y="419">the expander calls its bus</text></a>
   <g class="note"><rect x="330" y="374" width="450" height="58" rx="8"/><text class="name" x="350" y="400">In I2C bus: transfer</text><text class="sub" x="350" y="419">the bus is a device too</text></g>
   <path class="flow" d="M115 346V374" marker-end="url(#tip)"/>
   <path class="flow" d="M555 374V346" marker-end="url(#tip)"/>
-  <a href="devices.html" class="l-devices"><rect x="0" y="460" width="230" height="58" rx="8"/><text class="name" x="115" y="486">I2C bus</text><text class="sub" x="115" y="505">sends to the expander</text></a>
+  <a href="devices.html" class="e-devices"><rect x="0" y="460" width="230" height="58" rx="8"/><text class="name" x="115" y="486">I2C bus</text><text class="sub" x="115" y="505">sends to the expander</text></a>
   <g class="note"><rect x="330" y="460" width="450" height="58" rx="8"/><text class="name" x="350" y="486">The chip did not answer</text><text class="sub" x="350" y="505">the cause: this is where it began</text></g>
   <path class="flow" d="M115 432V460" marker-end="url(#tip)"/>
   <path class="flow" d="M555 460V432" marker-end="url(#tip)"/>

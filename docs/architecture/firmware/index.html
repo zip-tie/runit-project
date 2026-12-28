@@ -31,46 +31,46 @@ keeps both and runs them on its own. A word underlined with dots is explained in
   <a data-part="app" href="../software/index.html" class="outside"><rect x="100" y="8" width="200" height="58" rx="8"/><text class="name" x="200" y="34">runit-app</text><text class="sub" x="200" y="53">or another client</text></a>
   <a data-part="boards" href="boards.html" class="outside"><rect x="320" y="8" width="200" height="58" rx="8"/><text class="name" x="420" y="34">Other boards</text><text class="sub" x="420" y="53">the same firmware</text></a>
   <a data-part="broker" href="provider-mqtt.html" class="outside"><rect x="540" y="8" width="200" height="58" rx="8"/><text class="name" x="640" y="34">MQTT broker</text><text class="sub" x="640" y="53">a server on the network</text></a>
-  <a data-part="providers" href="providers.html" class="l-providers"><rect x="60" y="130" width="780" height="156" rx="8"/><text class="name" x="450" y="154">Providers</text><text class="sub" x="450" y="172">one interface, many ways to communicate</text></a>
-  <a href="provider-console.html" class="l-providers tile"><rect x="74" y="184" width="144" height="58" rx="8"/><text class="name" x="146" y="210">Console</text><text class="sub" x="146" y="229">USB and UART0</text></a>
-  <a data-part="uart" href="provider-uart.html" class="l-providers tile"><rect x="226" y="184" width="144" height="58" rx="8"/><text class="name" x="298" y="210">UART</text><text class="sub" x="298" y="229">a wire to a board</text></a>
-  <a data-part="bluetooth" href="provider-bluetooth.html" class="l-providers tile"><rect x="378" y="184" width="144" height="58" rx="8"/><text class="name" x="450" y="210">Bluetooth</text><text class="sub" x="450" y="229">an app or a board</text></a>
-  <a data-part="mqtt" href="provider-mqtt.html" class="l-providers tile"><rect x="530" y="184" width="144" height="58" rx="8"/><text class="name" x="602" y="210">MQTT</text><text class="sub" x="602" y="229">through a broker</text></a>
-  <a href="provider-interface.html#own" class="l-providers tile own"><rect x="682" y="184" width="144" height="58" rx="8"/><text class="name" x="754" y="210">Your own</text><text class="sub" x="754" y="229">one driver to write</text></a>
-  <a href="provider-interface.html" class="l-providers tile"><rect x="74" y="250" width="752" height="26" rx="13"/><text class="sub" x="450" y="267">the provider interface, the same for every driver</text></a>
-  <a data-part="provider-port" href="data-matrix.html#ports" class="l-core link"><path class="flow" d="M140 286V342" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="85" y="301" width="110" height="26" rx="13"/><text class="sub" x="140" y="318">port</text></a>
-  <a data-part="matrix" href="data-matrix.html" class="l-core"><rect x="60" y="342" width="160" height="260" rx="8"/><text class="name" x="140" y="455">Data matrix</text><text class="sub" x="140" y="475">the switch: what one</text><text class="sub" x="140" y="491">port sends goes to the</text><text class="sub" x="140" y="507">ports linked from it</text></a>
-  <a data-part="session-port" href="data-matrix.html#ports" class="l-core link"><path class="flow" d="M220 360H360" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="240" y="349" width="100" height="22" rx="11"/><text class="sub" x="290" y="364">port</text></a>
-  <a data-part="session-ports" href="data-matrix.html#ports" class="l-core link"><path class="flow" d="M220 390H360" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="234" y="379" width="112" height="22" rx="11"/><text class="sub" x="290" y="394">ports</text></a>
-  <a data-part="program-port" href="data-matrix.html#ports" class="l-core link"><path class="flow" d="M220 430H765V458" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="240" y="419" width="100" height="22" rx="11"/><text class="sub" x="290" y="434">port</text></a>
-  <a data-part="stream-port" href="data-matrix.html#ports" class="l-core link"><path class="flow" d="M220 487H360" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="234" y="476" width="112" height="22" rx="11"/><text class="sub" x="290" y="491">ports</text></a>
-  <a data-part="router-port" href="data-matrix.html#ports" class="l-core link"><path class="flow" d="M220 573H360" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="240" y="562" width="100" height="22" rx="11"/><text class="sub" x="290" y="577">port</text></a>
-  <a data-part="session" href="sessions.html" class="m-talks"><rect x="360" y="346" width="480" height="58" rx="8"/><text class="name" x="600" y="372">Session</text><text class="sub" x="600" y="391">knows who is on the other end, sorts what comes: commands, events, logs</text></a>
-  <a data-part="streams" href="events.html" class="m-says"><rect x="360" y="458" width="310" height="58" rx="8"/><text class="name" x="515" y="484">Streams</text><text class="sub" x="515" y="503">what any part reports: events, errors, logs, values</text></a>
-  <a data-part="router" href="router.html" class="l-core"><rect x="360" y="544" width="310" height="58" rx="8"/><text class="name" x="515" y="570">Router</text><text class="sub" x="515" y="589">queues the commands and runs them</text></a>
-  <a data-part="program" href="vm.html" class="l-vm"><rect x="690" y="458" width="150" height="144" rx="8"/><text class="name" x="765" y="527">Program</text><text class="sub" x="765" y="546">blocks, in passes</text></a>
+  <a data-part="providers" href="providers.html" class="e-links"><rect x="60" y="130" width="780" height="156" rx="8"/><text class="name" x="450" y="154">Providers</text><text class="sub" x="450" y="172">one interface, many ways to communicate</text></a>
+  <a href="provider-console.html" class="e-links tile"><rect x="74" y="184" width="144" height="58" rx="8"/><text class="name" x="146" y="210">Console</text><text class="sub" x="146" y="229">USB and UART0</text></a>
+  <a data-part="uart" href="provider-uart.html" class="e-links tile"><rect x="226" y="184" width="144" height="58" rx="8"/><text class="name" x="298" y="210">UART</text><text class="sub" x="298" y="229">a wire to a board</text></a>
+  <a data-part="bluetooth" href="provider-bluetooth.html" class="e-links tile"><rect x="378" y="184" width="144" height="58" rx="8"/><text class="name" x="450" y="210">Bluetooth</text><text class="sub" x="450" y="229">an app or a board</text></a>
+  <a data-part="mqtt" href="provider-mqtt.html" class="e-links tile"><rect x="530" y="184" width="144" height="58" rx="8"/><text class="name" x="602" y="210">MQTT</text><text class="sub" x="602" y="229">through a broker</text></a>
+  <a href="provider-interface.html#own" class="e-links tile own"><rect x="682" y="184" width="144" height="58" rx="8"/><text class="name" x="754" y="210">Your own</text><text class="sub" x="754" y="229">one driver to write</text></a>
+  <a href="provider-interface.html" class="e-links tile"><rect x="74" y="250" width="752" height="26" rx="13"/><text class="sub" x="450" y="267">the provider interface, the same for every driver</text></a>
+  <a data-part="provider-port" href="data-matrix.html#ports" class="e-core link"><path class="flow" d="M140 286V342" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="85" y="301" width="110" height="26" rx="13"/><text class="sub" x="140" y="318">port</text></a>
+  <a data-part="matrix" href="data-matrix.html" class="e-core"><rect x="60" y="342" width="160" height="260" rx="8"/><text class="name" x="140" y="455">Data matrix</text><text class="sub" x="140" y="475">the switch: what one</text><text class="sub" x="140" y="491">port sends goes to the</text><text class="sub" x="140" y="507">ports linked from it</text></a>
+  <a data-part="session-port" href="data-matrix.html#ports" class="e-core link"><path class="flow" d="M220 360H360" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="240" y="349" width="100" height="22" rx="11"/><text class="sub" x="290" y="364">port</text></a>
+  <a data-part="session-ports" href="data-matrix.html#ports" class="e-core link"><path class="flow" d="M220 390H360" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="234" y="379" width="112" height="22" rx="11"/><text class="sub" x="290" y="394">ports</text></a>
+  <a data-part="program-port" href="data-matrix.html#ports" class="e-core link"><path class="flow" d="M220 430H765V458" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="240" y="419" width="100" height="22" rx="11"/><text class="sub" x="290" y="434">port</text></a>
+  <a data-part="stream-port" href="data-matrix.html#ports" class="e-core link"><path class="flow" d="M220 487H360" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="234" y="476" width="112" height="22" rx="11"/><text class="sub" x="290" y="491">ports</text></a>
+  <a data-part="router-port" href="data-matrix.html#ports" class="e-core link"><path class="flow" d="M220 573H360" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="240" y="562" width="100" height="22" rx="11"/><text class="sub" x="290" y="577">port</text></a>
+  <a data-part="session" href="sessions.html" class="e-links deep"><rect x="360" y="346" width="480" height="58" rx="8"/><text class="name" x="600" y="372">Session</text><text class="sub" x="600" y="391">knows who is on the other end, sorts what comes: commands, events, logs</text></a>
+  <a data-part="streams" href="events.html" class="e-reports"><rect x="360" y="458" width="310" height="58" rx="8"/><text class="name" x="515" y="484">Streams</text><text class="sub" x="515" y="503">what any part reports: events, errors, logs, values</text></a>
+  <a data-part="router" href="router.html" class="e-core"><rect x="360" y="544" width="310" height="58" rx="8"/><text class="name" x="515" y="570">Router</text><text class="sub" x="515" y="589">queues the commands and runs them</text></a>
+  <a data-part="program" href="vm.html" class="e-program"><rect x="690" y="458" width="150" height="144" rx="8"/><text class="name" x="765" y="527">Program</text><text class="sub" x="765" y="546">blocks, in passes</text></a>
   <path data-part="program-events" class="flow" d="M670 487H690" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path data-part="program-commands" class="flow" d="M670 573H690" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path data-part="stored-line" class="flow" d="M140 658V630H385V602" marker-start="url(#tip)" marker-end="url(#tip)"/>
-  <a data-part="module-commands" href="router.html" class="l-sys link"><path class="flow" d="M470 602V658" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="415" y="617" width="110" height="26" rx="13"/><text class="sub" x="470" y="634">commands</text></a>
-  <a data-part="stored" href="actions.html" class="m-keeps"><rect x="60" y="658" width="160" height="58" rx="8"/><text class="name" x="140" y="684">Actions</text><text class="sub" x="140" y="703">run at start or on request</text></a>
-  <a data-part="modules" href="sys.html" class="l-sys"><rect x="240" y="658" width="290" height="58" rx="8"/><text class="name" x="385" y="684">System modules</text><text class="sub" x="385" y="703">Wi-Fi, MQTT, power, log, screens and others</text></a>
+  <a data-part="module-commands" href="router.html" class="e-core link"><path class="flow" d="M470 602V658" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="415" y="617" width="110" height="26" rx="13"/><text class="sub" x="470" y="634">commands</text></a>
+  <a data-part="stored" href="actions.html" class="e-storage"><rect x="60" y="658" width="160" height="58" rx="8"/><text class="name" x="140" y="684">Actions</text><text class="sub" x="140" y="703">run at start or on request</text></a>
+  <a data-part="modules" href="sys.html" class="e-sys"><rect x="240" y="658" width="290" height="58" rx="8"/><text class="name" x="385" y="684">System modules</text><text class="sub" x="385" y="703">Wi-Fi, MQTT, power, log, screens and others</text></a>
   <path data-part="network" class="flow" d="M260 716V729H40V263H60" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path data-part="safe-line" class="flow" d="M330 716V742" marker-end="url(#tip)"/>
   <path data-part="module-calls" class="flow" d="M530 708H545V826" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path data-part="safe-program" class="flow" d="M520 771H815V602" marker-end="url(#tip)"/>
   <path data-part="safe-devices" class="flow" d="M140 800V826" marker-end="url(#tip)"/>
-  <a data-part="router-calls" href="device-interface.html" class="l-sys link"><path class="flow" d="M600 602V826" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="542" y="674" width="116" height="26" rx="13"/><text class="sub" x="600" y="691">device calls</text></a>
-  <a data-part="program-calls" href="device-interface.html" class="l-sys link"><path class="flow" d="M728 602V826" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="670" y="674" width="116" height="26" rx="13"/><text class="sub" x="728" y="691">device calls</text></a>
+  <a data-part="router-calls" href="device-interface.html" class="e-devices deep link"><path class="flow" d="M600 602V826" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="542" y="674" width="116" height="26" rx="13"/><text class="sub" x="600" y="691">device calls</text></a>
+  <a data-part="program-calls" href="device-interface.html" class="e-devices deep link"><path class="flow" d="M728 602V826" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="670" y="674" width="116" height="26" rx="13"/><text class="sub" x="728" y="691">device calls</text></a>
   <path data-part="uart-device" class="flow" d="M840 213H860V855H840" marker-start="url(#tip)" marker-end="url(#tip)"><title>The line of the UART provider is a device</title></path>
   <text class="where" x="868" y="640" transform="rotate(90 868 640)">the wire of the UART provider is a device</text>
-  <a data-part="safe" href="safe-state.html" class="m-safe"><rect x="60" y="742" width="460" height="58" rx="8"/><text class="name" x="290" y="768">Safe state</text><text class="sub" x="290" y="787">one switch: stops the program, suspends every device</text></a>
-  <a data-part="registry" href="device-registry.html" class="m-has"><rect x="60" y="826" width="780" height="58" rx="8"/><text class="name" x="450" y="852">Device registry</text><text class="sub" x="450" y="871">the only way to a device; each kind has its contract, such as pins, buses, sensors, displays</text></a>
-  <a data-part="device-interface" href="device-interface.html" class="l-devices link"><path class="flow" d="M150 884V940" marker-start="url(#tip)" marker-end="url(#tip)"/><path class="flow" d="M350 884V940" marker-start="url(#tip)" marker-end="url(#tip)"/><path class="flow" d="M550 884V940" marker-start="url(#tip)" marker-end="url(#tip)"/><path class="flow" d="M750 884V940" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="60" y="899" width="780" height="26" rx="13"/><text class="sub" x="450" y="916">the device interface, the same for every driver</text></a>
-  <a data-part="chip" href="chip-devices.html" class="l-devices"><rect x="60" y="940" width="180" height="58" rx="8"/><text class="name" x="150" y="966">Devices of the chip</text><text class="sub" x="150" y="985">pins, I2C, SPI, UART, LEDs</text></a>
-  <a href="external-chips.html" class="l-devices"><rect x="260" y="940" width="180" height="58" rx="8"/><text class="name" x="350" y="966">External chips</text><text class="sub" x="350" y="985">motor driver, expanders</text></a>
-  <a data-part="virtual" href="virtual-devices.html" class="l-devices"><rect x="460" y="940" width="180" height="58" rx="8"/><text class="name" x="550" y="966">Virtual devices</text><text class="sub" x="550" y="985">servo, DC motor</text></a>
-  <a href="packages.html" class="l-devices"><rect x="660" y="940" width="180" height="58" rx="8"/><text class="name" x="750" y="966">Packages</text><text class="sub" x="750" y="985">installed when needed</text></a>
+  <a data-part="safe" href="safe-state.html" class="e-safety"><rect x="60" y="742" width="460" height="58" rx="8"/><text class="name" x="290" y="768">Safe state</text><text class="sub" x="290" y="787">one switch: stops the program, suspends every device</text></a>
+  <a data-part="registry" href="device-registry.html" class="e-devices deep"><rect x="60" y="826" width="780" height="58" rx="8"/><text class="name" x="450" y="852">Device registry</text><text class="sub" x="450" y="871">the only way to a device; each kind has its contract, such as pins, buses, sensors, displays</text></a>
+  <a data-part="device-interface" href="device-interface.html" class="e-devices link"><path class="flow" d="M150 884V940" marker-start="url(#tip)" marker-end="url(#tip)"/><path class="flow" d="M350 884V940" marker-start="url(#tip)" marker-end="url(#tip)"/><path class="flow" d="M550 884V940" marker-start="url(#tip)" marker-end="url(#tip)"/><path class="flow" d="M750 884V940" marker-start="url(#tip)" marker-end="url(#tip)"/><rect x="60" y="899" width="780" height="26" rx="13"/><text class="sub" x="450" y="916">the device interface, the same for every driver</text></a>
+  <a data-part="chip" href="chip-devices.html" class="e-devices"><rect x="60" y="940" width="180" height="58" rx="8"/><text class="name" x="150" y="966">Devices of the chip</text><text class="sub" x="150" y="985">pins, I2C, SPI, UART, LEDs</text></a>
+  <a href="external-chips.html" class="e-devices"><rect x="260" y="940" width="180" height="58" rx="8"/><text class="name" x="350" y="966">External chips</text><text class="sub" x="350" y="985">motor driver, expanders</text></a>
+  <a data-part="virtual" href="virtual-devices.html" class="e-devices"><rect x="460" y="940" width="180" height="58" rx="8"/><text class="name" x="550" y="966">Virtual devices</text><text class="sub" x="550" y="985">servo, DC motor</text></a>
+  <a href="packages.html" class="e-devices"><rect x="660" y="940" width="180" height="58" rx="8"/><text class="name" x="750" y="966">Packages</text><text class="sub" x="750" y="985">installed when needed</text></a>
   <path data-part="parts-line" class="flow" d="M150 998V1070" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <a data-part="parts" href="../hardware/index.html#parts" class="outside"><rect x="60" y="1070" width="780" height="58" rx="8"/><text class="name" x="450" y="1096">Connected parts</text><text class="sub" x="450" y="1115">motors · servos · sensors · displays · power chips</text></a>
 </svg>
@@ -203,16 +203,33 @@ keeps both and runs them on its own. A word underlined with dots is explained in
 <h2 id="layers">What it consists of</h2>
 <p>The code is in five levels. A layer uses only what is below it.</p>
 <div class="stack">
-<a class="l-app" href="app.html"><strong>app</strong><span>starts the modules and wires them together</span></a>
-<a class="l-vm" href="vm.html"><strong>vm</strong><span>runs the program and its blocks</span></a>
+<a class="e-app" href="app.html"><strong>app</strong><span>starts the modules and wires them together</span></a>
+<a class="e-program" href="vm.html"><strong>vm</strong><span>runs the program and its blocks</span></a>
 <div>
-<a class="l-devices" href="devices.html"><strong>devices</strong><span>drivers of the parts</span></a>
-<a class="l-providers" href="providers.html"><strong>providers</strong><span>ways in and out of the board</span></a>
+<a class="e-devices" href="devices.html"><strong>devices</strong><span>drivers of the parts</span></a>
+<a class="e-links" href="providers.html"><strong>providers</strong><span>ways in and out of the board</span></a>
 </div>
-<a class="l-sys" href="sys.html"><strong>sys</strong><span>device registry, sessions, storage of the project, events, power, screens, wireless, updates</span></a>
-<a class="l-core" href="core.html"><strong>core</strong><span>router, moving packets, errors, flash storage, time, memory</span></a>
+<a class="e-sys" href="sys.html"><strong>sys</strong><span>device registry, sessions, storage of the project, events, power, screens, wireless, updates</span></a>
+<a class="e-core" href="core.html"><strong>core</strong><span>router, moving packets, errors, flash storage, time, memory</span></a>
 <p><a class="term" href="words.html#esp-idf">ESP-IDF</a> v6.1</p>
 </div>
+
+<h2 id="colours">Colours in the diagrams</h2>
+<p>Each part of the firmware has one colour, the same in every diagram. A darker shade of it is what manages the rest. A box with only a frame is outside the firmware: the app, a wire, another board.</p>
+<ul class="legend">
+<li class="e-devices"><strong>Devices</strong> drivers, what is connected, packages</li>
+<li class="e-devices deep"><strong>What manages them</strong> device registry, contracts</li>
+<li class="e-links"><strong>Connections</strong> providers, Bluetooth, Wi-Fi, MQTT</li>
+<li class="e-links deep"><strong>Who is at the other end</strong> sessions, other boards</li>
+<li class="e-core"><strong>Core</strong> router, data matrix, ready-made tools</li>
+<li class="e-program"><strong>Program</strong> objects, blocks, a pass</li>
+<li class="e-reports"><strong>Reports</strong> events, errors, log, watched values</li>
+<li class="e-safety"><strong>Safety</strong> safe state, reactions to errors</li>
+<li class="e-storage"><strong>Storage</strong> actions, project, updates</li>
+<li class="e-board"><strong>The board itself</strong> start, power, screens</li>
+<li class="e-app"><strong>Startup</strong> the layer app</li>
+<li class="e-sys"><strong>Any other module</strong> where it does not matter which one</li>
+</ul>
 
 <h2 id="why">Why it is built this way</h2>
 <div class="table">

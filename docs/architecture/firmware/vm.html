@@ -25,12 +25,12 @@
   <path class="flow" d="M650 29H680V109H710" marker-end="url(#tip)"/>
   <path class="flow" d="M650 109H710" marker-end="url(#tip)"/>
   <path class="flow" d="M650 189H680V109H710" marker-end="url(#tip)"/>
-  <g class="l-app"><rect x="0" y="80" width="170" height="58" rx="8"/><text class="name" x="85" y="106">Project in the app</text><text class="sub" x="85" y="125">variables and blocks</text></g>
-  <g class="l-app"><rect x="220" y="80" width="170" height="58" rx="8"/><text class="name" x="305" y="106">App</text><text class="sub" x="305" y="125">turns it into lists</text></g>
-  <a href="vm-objects.html" class="l-vm"><rect x="450" y="0" width="200" height="58" rx="8"/><text class="name" x="550" y="26">Objects</text><text class="sub" x="550" y="45">the values</text></a>
-  <a href="vm-accessors.html" class="l-vm"><rect x="450" y="80" width="200" height="58" rx="8"/><text class="name" x="550" y="106">Accessors</text><text class="sub" x="550" y="125">the ways to them</text></a>
-  <a href="#blocks" class="l-vm"><rect x="450" y="160" width="200" height="58" rx="8"/><text class="name" x="550" y="186">Blocks</text><text class="sub" x="550" y="205">what to do</text></a>
-  <a href="#pass" class="l-vm"><rect x="710" y="80" width="190" height="58" rx="8"/><text class="name" x="805" y="106">Pass</text><text class="sub" x="805" y="125">all blocks, again and again</text></a>
+  <g class="outside"><rect x="0" y="80" width="170" height="58" rx="8"/><text class="name" x="85" y="106">Project in the app</text><text class="sub" x="85" y="125">variables and blocks</text></g>
+  <g class="outside"><rect x="220" y="80" width="170" height="58" rx="8"/><text class="name" x="305" y="106">App</text><text class="sub" x="305" y="125">turns it into lists</text></g>
+  <a href="vm-objects.html" class="e-program"><rect x="450" y="0" width="200" height="58" rx="8"/><text class="name" x="550" y="26">Objects</text><text class="sub" x="550" y="45">the values</text></a>
+  <a href="vm-accessors.html" class="e-program"><rect x="450" y="80" width="200" height="58" rx="8"/><text class="name" x="550" y="106">Accessors</text><text class="sub" x="550" y="125">the ways to them</text></a>
+  <a href="#blocks" class="e-program"><rect x="450" y="160" width="200" height="58" rx="8"/><text class="name" x="550" y="186">Blocks</text><text class="sub" x="550" y="205">what to do</text></a>
+  <a href="#pass" class="e-program"><rect x="710" y="80" width="190" height="58" rx="8"/><text class="name" x="805" y="106">Pass</text><text class="sub" x="805" y="125">all blocks, again and again</text></a>
 </svg>
 </figure>
 <p>Everything on this page follows one small program. A room has a temperature and two limits. One block, <strong>Threshold</strong>, turns a fan on when it gets warmer than the upper limit, and off again below the lower one.</p>
@@ -41,10 +41,10 @@
   <path class="flow" d="M450 58V74H120V90" marker-end="url(#tip)"/>
   <path class="flow" d="M450 58V90" marker-end="url(#tip)"/>
   <path class="flow" d="M450 58V74H780V90" marker-end="url(#tip)"/>
-  <g class="l-vm"><rect x="330" y="0" width="240" height="58" rx="8"/><text class="name" x="450" y="26">room</text><text class="sub" x="450" y="45">references: three objects</text></g>
-  <g class="l-vm"><rect x="0" y="90" width="240" height="58" rx="8"/><text class="name" x="120" y="116">temp</text><text class="sub" x="120" y="135">float: 24.5</text></g>
-  <g class="l-vm"><rect x="330" y="90" width="240" height="58" rx="8"/><text class="name" x="450" y="116">limits</text><text class="sub" x="450" y="135">float: 27, 30</text></g>
-  <g class="l-vm"><rect x="660" y="90" width="240" height="58" rx="8"/><text class="name" x="780" y="116">name</text><text class="sub" x="780" y="135">text: Kitchen</text></g>
+  <g class="e-program"><rect x="330" y="0" width="240" height="58" rx="8"/><text class="name" x="450" y="26">room</text><text class="sub" x="450" y="45">references: three objects</text></g>
+  <g class="e-program"><rect x="0" y="90" width="240" height="58" rx="8"/><text class="name" x="120" y="116">temp</text><text class="sub" x="120" y="135">float: 24.5</text></g>
+  <g class="e-program"><rect x="330" y="90" width="240" height="58" rx="8"/><text class="name" x="450" y="116">limits</text><text class="sub" x="450" y="135">float: 27, 30</text></g>
+  <g class="e-program"><rect x="660" y="90" width="240" height="58" rx="8"/><text class="name" x="780" y="116">name</text><text class="sub" x="780" y="135">text: Kitchen</text></g>
 </svg>
 </figure>
 <p>What an object is made of, its types and more trees are on the page <a href="vm-objects.html">Objects</a>. How a message in JSON becomes such a tree is on the page <a href="vm-json.html">JSON</a>.</p>
@@ -58,11 +58,11 @@
   <path class="flow" d="M200 109H350" marker-end="url(#tip)"/>
   <path class="flow" d="M200 189H310V139H350" marker-end="url(#tip)"/>
   <path class="flow" d="M570 109H650" marker-end="url(#tip)"/>
-  <g class="l-vm"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">temp</text><text class="sub" x="100" y="45">input: the signal</text></g>
-  <g class="l-vm"><rect x="0" y="80" width="200" height="58" rx="8"/><text class="name" x="100" y="106">limits[1]</text><text class="sub" x="100" y="125">input: turns on at</text></g>
-  <g class="l-vm"><rect x="0" y="160" width="200" height="58" rx="8"/><text class="name" x="100" y="186">limits[0]</text><text class="sub" x="100" y="205">input: turns off at</text></g>
-  <g class="l-vm"><rect x="350" y="50" width="220" height="118" rx="8"/><text class="name" x="460" y="105">Threshold</text><text class="sub" x="460" y="124">remembers: on or off</text></g>
-  <g class="l-vm"><rect x="650" y="80" width="200" height="58" rx="8"/><text class="name" x="750" y="106">fan on</text><text class="sub" x="750" y="125">ENO: true or false</text></g>
+  <g class="e-program"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">temp</text><text class="sub" x="100" y="45">input: the signal</text></g>
+  <g class="e-program"><rect x="0" y="80" width="200" height="58" rx="8"/><text class="name" x="100" y="106">limits[1]</text><text class="sub" x="100" y="125">input: turns on at</text></g>
+  <g class="e-program"><rect x="0" y="160" width="200" height="58" rx="8"/><text class="name" x="100" y="186">limits[0]</text><text class="sub" x="100" y="205">input: turns off at</text></g>
+  <g class="e-program"><rect x="350" y="50" width="220" height="118" rx="8"/><text class="name" x="460" y="105">Threshold</text><text class="sub" x="460" y="124">remembers: on or off</text></g>
+  <g class="e-program"><rect x="650" y="80" width="200" height="58" rx="8"/><text class="name" x="750" y="106">fan on</text><text class="sub" x="750" y="125">ENO: true or false</text></g>
 </svg>
 </figure>
 <div class="table">
@@ -89,11 +89,11 @@
   <path class="flow" d="M536 29H549" marker-end="url(#tip)"/>
   <path class="flow" d="M719 29H732" marker-end="url(#tip)"/>
   <path class="flow" d="M815 58V120H85V58" marker-end="url(#tip)"/>
-  <g class="l-vm"><rect x="0" y="0" width="170" height="58" rx="8"/><text class="name" x="85" y="26">Clock and events</text><text class="sub" x="85" y="45">taken once</text></g>
-  <g class="l-vm"><rect x="183" y="0" width="170" height="58" rx="8"/><text class="name" x="268" y="26">Writes</text><text class="sub" x="268" y="45">from the app</text></g>
-  <g class="l-vm"><rect x="366" y="0" width="170" height="58" rx="8"/><text class="name" x="451" y="26">Blocks</text><text class="sub" x="451" y="45">in their order</text></g>
-  <g class="l-vm"><rect x="549" y="0" width="170" height="58" rx="8"/><text class="name" x="634" y="26">What is new</text><text class="sub" x="634" y="45">to app and screens</text></g>
-  <g class="l-vm"><rect x="732" y="0" width="168" height="58" rx="8"/><text class="name" x="816" y="26">Keep</text><text class="sub" x="816" y="45">values to be kept</text></g>
+  <g class="e-program"><rect x="0" y="0" width="170" height="58" rx="8"/><text class="name" x="85" y="26">Clock and events</text><text class="sub" x="85" y="45">taken once</text></g>
+  <g class="e-program"><rect x="183" y="0" width="170" height="58" rx="8"/><text class="name" x="268" y="26">Writes</text><text class="sub" x="268" y="45">from the app</text></g>
+  <g class="e-program"><rect x="366" y="0" width="170" height="58" rx="8"/><text class="name" x="451" y="26">Blocks</text><text class="sub" x="451" y="45">in their order</text></g>
+  <g class="e-program"><rect x="549" y="0" width="170" height="58" rx="8"/><text class="name" x="634" y="26">What is new</text><text class="sub" x="634" y="45">to app and screens</text></g>
+  <g class="e-program"><rect x="732" y="0" width="168" height="58" rx="8"/><text class="name" x="816" y="26">Keep</text><text class="sub" x="816" y="45">values to be kept</text></g>
   <text class="case" x="450" y="142" text-anchor="middle">wait for the next beat</text>
 </svg>
 </figure>

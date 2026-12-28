@@ -42,7 +42,7 @@ parts between markers, and says what is not right.
 | A link | blue; `class="term"` for a word explained in `firmware/words.html`, at its first use on a page |
 | Chosen, pressed, in focus | orange (`--accent`), never for a link |
 | A table | in `<div class="table">`; its first column is what the row is about. No head: names and what they mean |
-| A diagram | `<figure class="diagram ports">`, boxes 58 high, their class the layer (`l-*`) or the purpose of a system module (`m-*`) |
+| A diagram | `<figure class="diagram ports">`, boxes 58 high. Their class is the part of the firmware (`e-*`), the same everywhere; `deep` for what manages the rest of it; `outside` for what is not firmware. The list is in `firmware/index.html#colours`, which page is which in `ELEMENTS` of `tools/docs-api.py`, and that tool stops on a box of another colour |
 | Steps on a diagram | `<ol data-follow="id of the figure">` (`follow.js`), not told again on the page |
 | JSON beside its objects | `<div class="json">` with a `<ul class="tree">`; `python tools/docs-blocks.py` runs it through the firmware |
 | A board from above | `<!-- board pcb -->` in the `<svg>` of a `<figure class="pcb">`; `node tools/docs-board.mjs` draws it from the app's part |

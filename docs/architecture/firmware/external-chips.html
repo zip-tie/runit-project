@@ -23,8 +23,8 @@
   <path class="flow" d="M470 39H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M680 39H730" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <g class="outside"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">Servos, lamps</text><text class="sub" x="100" y="55">up to 16</text></g>
-  <g class="l-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">PWM expander</text><text class="sub" x="360" y="55">PCA9685</text></g>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">I2C</text><text class="sub" x="600" y="55">of the chip</text></a>
+  <g class="e-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">PWM expander</text><text class="sub" x="360" y="55">PCA9685</text></g>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">I2C</text><text class="sub" x="600" y="55">of the chip</text></a>
   <g class="outside"><rect x="730" y="10" width="170" height="58" rx="8"/><text class="name" x="815" y="36">ESP32</text><text class="sub" x="815" y="55">two pins</text></g>
 </svg>
 </figure>
@@ -100,9 +100,9 @@
   <path class="flow" d="M470 84H495V29H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M520 139H495V84"/>
   <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">Buttons, relays</text><text class="sub" x="100" y="100">up to 24</text></g>
-  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">I/O expander</text><text class="sub" x="360" y="100">TCA6424A</text></g>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">read and switch</text></a>
-  <a href="chip-devices.html#pins" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">One pin of the chip</text><text class="sub" x="630" y="155">"something changed"</text></a>
+  <g class="e-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">I/O expander</text><text class="sub" x="360" y="100">TCA6424A</text></g>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">read and switch</text></a>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">One pin of the chip</text><text class="sub" x="630" y="155">"something changed"</text></a>
 </svg>
 </figure>
 <p>Gives 24 pins that can be switched and read, but no PWM.</p>
@@ -176,9 +176,9 @@
   <path class="flow" d="M470 84H495V29H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M520 139H495V84"/>
   <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">Motors</text><text class="sub" x="100" y="100">two, or four loads</text></g>
-  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Motor driver</text><text class="sub" x="360" y="100">DRV8962</text></g>
-  <a href="contract-io.html" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">PWM pins</text><text class="sub" x="630" y="45">how strong</text></a>
-  <a href="contract-io.html" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">Input pins</text><text class="sub" x="630" y="155">the current, faults</text></a>
+  <g class="e-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Motor driver</text><text class="sub" x="360" y="100">DRV8962</text></g>
+  <a href="contract-io.html" class="e-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">PWM pins</text><text class="sub" x="630" y="45">how strong</text></a>
+  <a href="contract-io.html" class="e-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">Input pins</text><text class="sub" x="630" y="155">the current, faults</text></a>
 </svg>
 </figure>
 <p>Switches the power for two motors, or for four loads that run one way. It has no bus: every signal is a pin, and each pin can be on the chip or on an expander.</p>
@@ -269,9 +269,9 @@
   <path class="flow" d="M470 84H495V29H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M520 139H495V84"/>
   <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">Battery, potentiometer</text><text class="sub" x="100" y="100">up to 8</text></g>
-  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Voltage meter</text><text class="sub" x="360" y="100">ADS7128</text></g>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">read and set</text></a>
-  <a href="chip-devices.html#pins" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">One pin of the chip</text><text class="sub" x="630" y="155">"a limit was passed"</text></a>
+  <g class="e-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Voltage meter</text><text class="sub" x="360" y="100">ADS7128</text></g>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">read and set</text></a>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">One pin of the chip</text><text class="sub" x="630" y="155">"a limit was passed"</text></a>
 </svg>
 </figure>
 <p>Measures the voltage on 8 pins. The ESP32 can do that too, but only on some of its pins.</p>
@@ -351,8 +351,8 @@ an expander without one needs a resistor to 3.3 V.</p></details>
   <path class="flow" d="M470 39H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M680 39H730" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <g class="outside"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">Motor driver</text><text class="sub" x="100" y="55">its current limit</text></g>
-  <g class="l-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Voltage output</text><text class="sub" x="360" y="55">DAC53202</text></g>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">I2C</text><text class="sub" x="600" y="55">of the chip</text></a>
+  <g class="e-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Voltage output</text><text class="sub" x="360" y="55">DAC53202</text></g>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">I2C</text><text class="sub" x="600" y="55">of the chip</text></a>
   <g class="outside"><rect x="730" y="10" width="170" height="58" rx="8"/><text class="name" x="815" y="36">ESP32</text><text class="sub" x="815" y="55">two pins</text></g>
 </svg>
 </figure>

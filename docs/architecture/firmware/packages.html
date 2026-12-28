@@ -25,9 +25,9 @@
   <path class="flow" d="M721 29H748" marker-end="url(#tip)"/>
   <a href="package-write.html#folder" class="outside"><rect x="0" y="0" width="160" height="58" rx="8"/><text class="name" x="80" y="26">Folder</text><text class="sub" x="80" y="45">source and descriptions</text></a>
   <a href="package-write.html#start" class="outside"><rect x="187" y="0" width="160" height="58" rx="8"/><text class="name" x="267" y="26">Package tool</text><text class="sub" x="267" y="45">builds and checks</text></a>
-  <a href="#file" class="l-devices"><rect x="374" y="0" width="160" height="58" rx="8"/><text class="name" x="454" y="26">Package file</text><text class="sub" x="454" y="45">.runitpkg</text></a>
-  <a href="#app" class="l-app"><rect x="561" y="0" width="160" height="58" rx="8"/><text class="name" x="641" y="26">App</text><text class="sub" x="641" y="45">Library</text></a>
-  <a href="#board" class="l-core"><rect x="748" y="0" width="152" height="58" rx="8"/><text class="name" x="824" y="26">Board</text><text class="sub" x="824" y="45">a place in its flash</text></a>
+  <a href="#file" class="e-devices"><rect x="374" y="0" width="160" height="58" rx="8"/><text class="name" x="454" y="26">Package file</text><text class="sub" x="454" y="45">.runitpkg</text></a>
+  <a href="#app" class="outside"><rect x="561" y="0" width="160" height="58" rx="8"/><text class="name" x="641" y="26">App</text><text class="sub" x="641" y="45">Library</text></a>
+  <a href="#board" class="e-board"><rect x="748" y="0" width="152" height="58" rx="8"/><text class="name" x="824" y="26">Board</text><text class="sub" x="824" y="45">a place in its flash</text></a>
 </svg>
 </figure>
 <p>A driver in a package and one in the firmware are written the same way, against the <a href="device-interface.html">Device interface</a>. So one can move from the firmware into a package or back with no change. Which drivers are packages is in the list on the page <a href="devices.html">Devices</a>.</p>
@@ -65,12 +65,12 @@
   <path data-part="second" class="flow" d="M515 169H535V106" marker-end="url(#tip)"/>
   <path data-part="registry" class="flow" d="M630 77H700" marker-end="url(#tip)"/>
   <path data-part="device" class="flow" d="M800 106V140" marker-end="url(#tip)"/>
-  <g data-part="app" class="l-app"><rect x="0" y="48" width="150" height="58" rx="8"/><text class="name" x="75" y="74">App</text><text class="sub" x="75" y="93">sends the driver</text></g>
-  <g data-part="first" class="l-core"><rect x="220" y="48" width="190" height="58" rx="8"/><text class="name" x="315" y="74">First half</text><text class="sub" x="315" y="93">as it came</text></g>
-  <g data-part="check" class="m-safe"><rect x="335" y="140" width="180" height="58" rx="8"/><text class="name" x="425" y="166">Check</text><text class="sub" x="425" y="185">fits this board?</text></g>
-  <g data-part="second" class="l-core"><rect x="440" y="48" width="190" height="58" rx="8"/><text class="name" x="535" y="74">Second half</text><text class="sub" x="535" y="93">ready to run</text></g>
-  <a data-part="registry" href="device-registry.html" class="m-has"><rect x="700" y="48" width="200" height="58" rx="8"/><text class="name" x="800" y="74">Device registry</text><text class="sub" x="800" y="93">knows the new type</text></a>
-  <a data-part="device" href="devices.html" class="l-devices"><rect x="700" y="140" width="200" height="58" rx="8"/><text class="name" x="800" y="166">Devices</text><text class="sub" x="800" y="185">made from it</text></a>
+  <g data-part="app" class="outside"><rect x="0" y="48" width="150" height="58" rx="8"/><text class="name" x="75" y="74">App</text><text class="sub" x="75" y="93">sends the driver</text></g>
+  <g data-part="first" class="e-storage"><rect x="220" y="48" width="190" height="58" rx="8"/><text class="name" x="315" y="74">First half</text><text class="sub" x="315" y="93">as it came</text></g>
+  <g data-part="check" class="e-safety"><rect x="335" y="140" width="180" height="58" rx="8"/><text class="name" x="425" y="166">Check</text><text class="sub" x="425" y="185">fits this board?</text></g>
+  <g data-part="second" class="e-storage"><rect x="440" y="48" width="190" height="58" rx="8"/><text class="name" x="535" y="74">Second half</text><text class="sub" x="535" y="93">ready to run</text></g>
+  <a data-part="registry" href="device-registry.html" class="e-devices deep"><rect x="700" y="48" width="200" height="58" rx="8"/><text class="name" x="800" y="74">Device registry</text><text class="sub" x="800" y="93">knows the new type</text></a>
+  <a data-part="device" href="devices.html" class="e-devices"><rect x="700" y="140" width="200" height="58" rx="8"/><text class="name" x="800" y="166">Devices</text><text class="sub" x="800" y="185">made from it</text></a>
 </svg>
 </figure>
 <ol data-follow="board-diagram" data-name="Installing" data-title="Follow a driver into its place: how it is installed, what a start does, how it is removed.">

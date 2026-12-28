@@ -27,14 +27,14 @@
   <path class="flow" d="M632 145V231H655" marker-end="url(#tip)"/>
   <text class="case" x="0" y="14">who uses a device</text>
   <text class="case" x="655" y="14">what the driver uses</text>
-  <a href="vm.html" class="l-vm"><rect x="0" y="30" width="200" height="58" rx="8"/><text class="name" x="100" y="56">Program</text><text class="sub" x="100" y="75">a block</text></a>
-  <a href="router.html" class="l-core"><rect x="0" y="116" width="200" height="58" rx="8"/><text class="name" x="100" y="142">Router</text><text class="sub" x="100" y="161">the app, other boards</text></a>
-  <a href="devices.html" class="l-devices"><rect x="0" y="202" width="200" height="58" rx="8"/><text class="name" x="100" y="228">Another device</text><text class="sub" x="100" y="247">a servo needs a pin</text></a>
-  <a href="device-registry.html" class="m-has"><rect x="250" y="116" width="150" height="58" rx="8"/><text class="name" x="325" y="142">Registry</text><text class="sub" x="325" y="161">checks and locks</text></a>
-  <g class="l-devices"><rect x="440" y="116" width="170" height="58" rx="8"/><text class="name" x="525" y="142">Driver</text><text class="sub" x="525" y="161">knows the part</text></g>
-  <a href="devices.html" class="l-devices"><rect x="655" y="30" width="245" height="58" rx="8"/><text class="name" x="777.5" y="56">Another device</text><text class="sub" x="777.5" y="75">a pin, a bus</text></a>
+  <a href="vm.html" class="e-program"><rect x="0" y="30" width="200" height="58" rx="8"/><text class="name" x="100" y="56">Program</text><text class="sub" x="100" y="75">a block</text></a>
+  <a href="router.html" class="e-core"><rect x="0" y="116" width="200" height="58" rx="8"/><text class="name" x="100" y="142">Router</text><text class="sub" x="100" y="161">the app, other boards</text></a>
+  <a href="devices.html" class="e-devices"><rect x="0" y="202" width="200" height="58" rx="8"/><text class="name" x="100" y="228">Another device</text><text class="sub" x="100" y="247">a servo needs a pin</text></a>
+  <a href="device-registry.html" class="e-devices deep"><rect x="250" y="116" width="150" height="58" rx="8"/><text class="name" x="325" y="142">Registry</text><text class="sub" x="325" y="161">checks and locks</text></a>
+  <g class="e-devices"><rect x="440" y="116" width="170" height="58" rx="8"/><text class="name" x="525" y="142">Driver</text><text class="sub" x="525" y="161">knows the part</text></g>
+  <a href="devices.html" class="e-devices"><rect x="655" y="30" width="245" height="58" rx="8"/><text class="name" x="777.5" y="56">Another device</text><text class="sub" x="777.5" y="75">a pin, a bus</text></a>
   <g class="outside"><rect x="655" y="116" width="245" height="58" rx="8"/><text class="name" x="777.5" y="142">The hardware</text><text class="sub" x="777.5" y="161">only drivers of the chip</text></g>
-  <a href="events.html" class="m-says"><rect x="655" y="202" width="245" height="58" rx="8"/><text class="name" x="777.5" y="228">Events and errors</text><text class="sub" x="777.5" y="247">what happened</text></a>
+  <a href="events.html" class="e-reports"><rect x="655" y="202" width="245" height="58" rx="8"/><text class="name" x="777.5" y="228">Events and errors</text><text class="sub" x="777.5" y="247">what happened</text></a>
 </svg>
 </figure>
 
@@ -69,10 +69,10 @@
   <path class="flow" d="M230 29H300V84H340" marker-end="url(#tip)"/>
   <path class="flow" d="M230 139H300V84"/>
   <path class="flow" d="M570 84H640" marker-end="url(#tip)"/>
-  <a href="core.html#timer" class="l-core"><rect x="0" y="0" width="230" height="58" rx="8"/><text class="name" x="115" y="26">Timer</text><text class="sub" x="115" y="45">every few milliseconds</text></a>
-  <a href="events.html" class="m-says"><rect x="0" y="110" width="230" height="58" rx="8"/><text class="name" x="115" y="136">Event</text><text class="sub" x="115" y="155">a pin has changed</text></a>
-  <g class="l-devices"><rect x="340" y="55" width="230" height="58" rx="8"/><text class="name" x="455" y="81">Command of its own</text><text class="sub" x="455" y="100">for the driver only</text></g>
-  <g class="l-devices"><rect x="640" y="55" width="260" height="58" rx="8"/><text class="name" x="770" y="81">Next step</text><text class="sub" x="770" y="100">ramp, measuring, effect</text></g>
+  <a href="core.html#timer" class="e-core"><rect x="0" y="0" width="230" height="58" rx="8"/><text class="name" x="115" y="26">Timer</text><text class="sub" x="115" y="45">every few milliseconds</text></a>
+  <a href="events.html" class="e-reports"><rect x="0" y="110" width="230" height="58" rx="8"/><text class="name" x="115" y="136">Event</text><text class="sub" x="115" y="155">a pin has changed</text></a>
+  <g class="e-devices"><rect x="340" y="55" width="230" height="58" rx="8"/><text class="name" x="455" y="81">Command of its own</text><text class="sub" x="455" y="100">for the driver only</text></g>
+  <g class="e-devices"><rect x="640" y="55" width="260" height="58" rx="8"/><text class="name" x="770" y="81">Next step</text><text class="sub" x="770" y="100">ramp, measuring, effect</text></g>
 </svg>
 </figure>
 <p>A motor ramps up and a sensor measures without being asked. The driver sets a timer or listens to an <a class="term" href="words.html#event">event</a>, and that calls one of its own commands. It goes through the registry like any other. So a step never runs on a device that is suspended or already gone.</p>

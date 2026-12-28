@@ -21,12 +21,12 @@
   <path class="flow" d="M333 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M566 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M800 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
-  <a href="#climate" class="l-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Climate sensor</text><text class="sub" x="100" y="45">BME280</text></a>
-  <a href="#humidity" class="l-devices"><rect x="233" y="0" width="200" height="58" rx="8"/><text class="name" x="333" y="26">Humidity sensor</text><text class="sub" x="333" y="45">DHT22</text></a>
-  <a href="#thermometers" class="l-devices"><rect x="466" y="0" width="200" height="58" rx="8"/><text class="name" x="566" y="26">Thermometers</text><text class="sub" x="566" y="45">DS18B20, up to eight</text></a>
-  <a href="#distance" class="l-devices"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Distance sensor</text><text class="sub" x="800" y="45">HC-SR04</text></a>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="0" y="126" width="200" height="58" rx="8"/><text class="name" x="100" y="152">I2C</text><text class="sub" x="100" y="171">of the chip</text></a>
-  <a href="chip-devices.html#pins" class="l-devices"><rect x="233" y="126" width="667" height="58" rx="8"/><text class="name" x="566.5" y="152">Pins</text><text class="sub" x="566.5" y="171">of the chip: one wire for the first two, two wires for the distance sensor</text></a>
+  <a href="#climate" class="e-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Climate sensor</text><text class="sub" x="100" y="45">BME280</text></a>
+  <a href="#humidity" class="e-devices"><rect x="233" y="0" width="200" height="58" rx="8"/><text class="name" x="333" y="26">Humidity sensor</text><text class="sub" x="333" y="45">DHT22</text></a>
+  <a href="#thermometers" class="e-devices"><rect x="466" y="0" width="200" height="58" rx="8"/><text class="name" x="566" y="26">Thermometers</text><text class="sub" x="566" y="45">DS18B20, up to eight</text></a>
+  <a href="#distance" class="e-devices"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Distance sensor</text><text class="sub" x="800" y="45">HC-SR04</text></a>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="0" y="126" width="200" height="58" rx="8"/><text class="name" x="100" y="152">I2C</text><text class="sub" x="100" y="171">of the chip</text></a>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="233" y="126" width="667" height="58" rx="8"/><text class="name" x="566.5" y="152">Pins</text><text class="sub" x="566.5" y="171">of the chip: one wire for the first two, two wires for the distance sensor</text></a>
 </svg>
 </figure>
 <p>Three of them talk by the length of pulses. That takes exact times, so they need pins of the ESP32 itself; those of an expander do not do.</p>
@@ -38,8 +38,8 @@
   <path class="flow" d="M470 39H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M680 39H730" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <g class="outside"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">The air</text><text class="sub" x="100" y="55">of a room</text></g>
-  <g class="l-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Climate sensor</text><text class="sub" x="360" y="55">BME280</text></g>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">I2C</text><text class="sub" x="600" y="55">of the chip</text></a>
+  <g class="e-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Climate sensor</text><text class="sub" x="360" y="55">BME280</text></g>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">I2C</text><text class="sub" x="600" y="55">of the chip</text></a>
   <g class="outside"><rect x="730" y="10" width="170" height="58" rx="8"/><text class="name" x="815" y="36">ESP32</text><text class="sub" x="815" y="55">two pins</text></g>
 </svg>
 </figure>
@@ -108,8 +108,8 @@ measure less often.</p></details>
   <path class="flow" d="M250 39H200" marker-start="url(#tip)"/>
   <path class="flow" d="M470 39H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <g class="outside"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">The air</text><text class="sub" x="100" y="55">of a room</text></g>
-  <g class="l-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Humidity sensor</text><text class="sub" x="360" y="55">DHT22</text></g>
-  <a href="chip-devices.html#pins" class="l-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">One pin</text><text class="sub" x="600" y="55">asks and hears</text></a>
+  <g class="e-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Humidity sensor</text><text class="sub" x="360" y="55">DHT22</text></g>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">One pin</text><text class="sub" x="600" y="55">asks and hears</text></a>
 </svg>
 </figure>
 <p>Measures temperature and humidity over one wire.</p>
@@ -176,8 +176,8 @@ harm: the next one comes in a few seconds.</p></details>
   <path class="flow" d="M250 39H200" marker-start="url(#tip)"/>
   <path class="flow" d="M470 39H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <g class="outside"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">Up to eight places</text><text class="sub" x="100" y="55">air, water, a machine</text></g>
-  <g class="l-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Thermometers</text><text class="sub" x="360" y="55">DS18B20</text></g>
-  <a href="chip-devices.html#pins" class="l-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">One pin</text><text class="sub" x="600" y="55">one wire for all</text></a>
+  <g class="e-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Thermometers</text><text class="sub" x="360" y="55">DS18B20</text></g>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">One pin</text><text class="sub" x="600" y="55">one wire for all</text></a>
 </svg>
 </figure>
 <p>Measure the temperature in several places, all on one wire.</p>
@@ -264,9 +264,9 @@ sensor instead of a star.</p></details>
   <path class="flow" d="M520 29H495V74H470" marker-end="url(#tip)"/>
   <path class="flow" d="M470 94H495V139H520" marker-end="url(#tip)"/>
   <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">A thing before it</text><text class="sub" x="100" y="100">sends the sound back</text></g>
-  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Distance sensor</text><text class="sub" x="360" y="100">HC-SR04</text></g>
-  <a href="chip-devices.html#pins" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">One pin</text><text class="sub" x="630" y="45">starts the sound</text></a>
-  <a href="chip-devices.html#pins" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">Another pin</text><text class="sub" x="630" y="155">on until the echo is back</text></a>
+  <g class="e-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Distance sensor</text><text class="sub" x="360" y="100">HC-SR04</text></g>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">One pin</text><text class="sub" x="630" y="45">starts the sound</text></a>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">Another pin</text><text class="sub" x="630" y="155">on until the echo is back</text></a>
 </svg>
 </figure>
 <p>Measures how far away something is, by sound that people cannot hear.</p>

@@ -27,16 +27,16 @@
   <path class="flow" d="M716 149H736" marker-end="url(#tip)"/>
   <path class="flow" d="M450 178V240" marker-end="url(#tip)"/>
   <path class="flow" d="M634 178V240" marker-end="url(#tip)"/>
-  <a href="vm.html" class="l-vm"><rect x="0" y="0" width="280" height="58" rx="8"/><text class="name" x="140" y="26">Program</text><text class="sub" x="140" y="45">a block uses a device</text></a>
-  <a href="router.html" class="l-core"><rect x="310" y="0" width="280" height="58" rx="8"/><text class="name" x="450" y="26">Router</text><text class="sub" x="450" y="45">a command for a device</text></a>
-  <a href="devices.html" class="l-devices"><rect x="620" y="0" width="280" height="58" rx="8"/><text class="name" x="760" y="26">Another device</text><text class="sub" x="760" y="45">a servo uses its pin</text></a>
-  <g class="m-has"><rect x="0" y="120" width="164" height="58" rx="8"/><text class="name" x="82" y="146">Guard</text><text class="sub" x="82" y="165">may change or refuse</text></g>
-  <g class="m-has"><rect x="184" y="120" width="164" height="58" rx="8"/><text class="name" x="266" y="146">Lock</text><text class="sub" x="266" y="165">one call at a time</text></g>
-  <g class="m-has"><rect x="368" y="120" width="164" height="58" rx="8"/><text class="name" x="450" y="146">Checks</text><text class="sub" x="450" y="165">exists, not suspended</text></g>
-  <a href="device-interface.html" class="l-devices"><rect x="552" y="120" width="164" height="58" rx="8"/><text class="name" x="634" y="146">Driver</text><text class="sub" x="634" y="165">does the work</text></a>
-  <a href="events.html" class="m-says"><rect x="736" y="120" width="164" height="58" rx="8"/><text class="name" x="818" y="146">Events</text><text class="sub" x="818" y="165">what has changed</text></a>
+  <a href="vm.html" class="e-program"><rect x="0" y="0" width="280" height="58" rx="8"/><text class="name" x="140" y="26">Program</text><text class="sub" x="140" y="45">a block uses a device</text></a>
+  <a href="router.html" class="e-core"><rect x="310" y="0" width="280" height="58" rx="8"/><text class="name" x="450" y="26">Router</text><text class="sub" x="450" y="45">a command for a device</text></a>
+  <a href="devices.html" class="e-devices"><rect x="620" y="0" width="280" height="58" rx="8"/><text class="name" x="760" y="26">Another device</text><text class="sub" x="760" y="45">a servo uses its pin</text></a>
+  <g class="e-devices deep"><rect x="0" y="120" width="164" height="58" rx="8"/><text class="name" x="82" y="146">Guard</text><text class="sub" x="82" y="165">may change or refuse</text></g>
+  <g class="e-devices deep"><rect x="184" y="120" width="164" height="58" rx="8"/><text class="name" x="266" y="146">Lock</text><text class="sub" x="266" y="165">one call at a time</text></g>
+  <g class="e-devices deep"><rect x="368" y="120" width="164" height="58" rx="8"/><text class="name" x="450" y="146">Checks</text><text class="sub" x="450" y="165">exists, not suspended</text></g>
+  <a href="device-interface.html" class="e-devices"><rect x="552" y="120" width="164" height="58" rx="8"/><text class="name" x="634" y="146">Driver</text><text class="sub" x="634" y="165">does the work</text></a>
+  <a href="events.html" class="e-reports"><rect x="736" y="120" width="164" height="58" rx="8"/><text class="name" x="818" y="146">Events</text><text class="sub" x="818" y="165">what has changed</text></a>
   <a href="boards.html" class="outside"><rect x="310" y="240" width="280" height="58" rx="8"/><text class="name" x="450" y="266">Another board</text><text class="sub" x="450" y="285">if the device is there</text></a>
-  <a href="devices.html" class="l-devices"><rect x="620" y="240" width="280" height="58" rx="8"/><text class="name" x="760" y="266">Chip or another device</text><text class="sub" x="760" y="285">pins, buses</text></a>
+  <a href="devices.html" class="e-devices"><rect x="620" y="240" width="280" height="58" rx="8"/><text class="name" x="760" y="266">Chip or another device</text><text class="sub" x="760" y="285">pins, buses</text></a>
 </svg>
 </figure>
 
@@ -56,9 +56,9 @@
   <path class="flow" d="M200 75H300" marker-end="url(#tip)"/>
   <path class="flow" d="M500 64H640" marker-end="url(#tip)"/>
   <path class="flow" d="M640 88H500" marker-end="url(#tip)"/>
-  <g class="m-has"><rect x="0" y="46" width="200" height="58" rx="8"/><text class="name" x="100" y="72">Created</text><text class="sub" x="100" y="91">the driver sets it up</text></g>
-  <g class="l-devices"><rect x="300" y="46" width="200" height="58" rx="8"/><text class="name" x="400" y="72">Working</text><text class="sub" x="400" y="91">takes every command</text></g>
-  <g class="m-has"><rect x="640" y="46" width="240" height="58" rx="8"/><text class="name" x="760" y="72">Suspended</text><text class="sub" x="760" y="91">safe: outputs off, no writes</text></g>
+  <g class="e-devices deep"><rect x="0" y="46" width="200" height="58" rx="8"/><text class="name" x="100" y="72">Created</text><text class="sub" x="100" y="91">the driver sets it up</text></g>
+  <g class="e-devices"><rect x="300" y="46" width="200" height="58" rx="8"/><text class="name" x="400" y="72">Working</text><text class="sub" x="400" y="91">takes every command</text></g>
+  <g class="e-devices deep"><rect x="640" y="46" width="240" height="58" rx="8"/><text class="name" x="760" y="72">Suspended</text><text class="sub" x="760" y="91">safe: outputs off, no writes</text></g>
   <text class="case" x="570" y="54" text-anchor="middle">suspend</text>
   <text class="case" x="570" y="108" text-anchor="middle">resume</text>
 </svg>

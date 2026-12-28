@@ -932,6 +932,42 @@ class Sections(HTMLParser):
             self.sections[-1][0 if self.title is not None else 2] += data + ("" if self.title is not None else " ")
 
 
+# The colour of a box in a diagram by the page it leads to: a part of the firmware has one, everywhere (docs.css, `.e-*`).
+ELEMENTS = {
+    "e-app": "app",
+    "e-program": "vm vm-objects vm-accessors vm-json blocks",
+    "e-devices": "devices chip-devices external-chips sensors power-chips displays virtual-devices device-interface device-registry "
+                 "contracts contract-io contract-hbridge contract-buses contract-uart contract-sensor contract-display contract-power "
+                 "contract-event packages package-write",
+    "e-links": "providers provider-interface provider-console provider-uart provider-bluetooth provider-mqtt sessions boards bluetooth "
+               "wifi mqtt",
+    "e-core": "core core-tools router data-matrix",
+    "e-reports": "events errors log watches",
+    "e-safety": "safe-state fault-policy",
+    "e-storage": "actions updates",
+    "e-board": "board-start power screens",
+    "e-sys": "sys",
+}
+ELEMENT_OF = {f"{page}.html": element for element, names in ELEMENTS.items() for page in names.split()}
+MANAGES = {"device-registry.html", "sessions.html", "boards.html"}
+
+
+def colour_problems(text):
+    """The boxes of the diagrams whose colour is not that of the part they lead to. A box may lead into its own page with any."""
+    for figure in re.findall(r'<figure class="diagram.*?</figure>', text, re.S):
+        for tag, inside in re.findall(r"<a\b([^>]*)>(.*?)</a>", figure, re.S):
+            to = (re.search(r'href="([^"#]*)', tag) or ["", ""])[1]
+            classes = (re.search(r'class="([^"]*)"', tag) or ["", ""])[1].split()
+            element = ELEMENT_OF.get(to)
+            if element is None or "outside" in classes:
+                continue
+            name = (re.search(r'class="name"[^>]*>([^<]*)', inside) or ["", "without a name"])[1]
+            if element not in classes:
+                yield f"the box {name} leads to {to}, so its class is {element}"
+            elif to in MANAGES and "deep" not in classes:
+                yield f"the box {name} leads to {to}, which manages the rest: its class is {element} deep"
+
+
 DESCRIPTION = re.compile(r'<meta name="description" content="([^"]*)">')
 # Which script a page needs, and by what in it.
 SCRIPTS = (("code.js", "<pre"), ("follow.js", "data-follow="), ("block-models.js", 'class="sim"'), ("block-sim.js", 'class="sim"'),
@@ -974,6 +1010,8 @@ def layout_problems(pages):
             yield f"{name}: an <h2> has no id"
         if 'id="reference"' in text and re.findall(r'<h2 id="([^"]+)"', text)[-1] != "reference":
             yield f"{name}: the Reference comes last"
+        for problem in colour_problems(text):
+            yield f"{name}: {problem}"
         if re.search(r'<style|\sstyle="', text):
             yield f"{name}: styles are in docs.css only"
         unknown = {c for found in re.findall(r'class="([^"]+)"', text) for c in found.split()} - classes

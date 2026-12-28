@@ -27,12 +27,12 @@
   <path class="flow" d="M120 178V269H330" marker-end="url(#tip)"/>
   <path class="flow" d="M570 269H640" marker-end="url(#tip)"/>
   <g class="outside"><rect x="0" y="0" width="240" height="58" rx="8"/><text class="name" x="120" y="26">Source</text><text class="sub" x="120" y="45">adapter, USB-C, battery</text></g>
-  <g class="m-has"><rect x="330" y="0" width="240" height="58" rx="8"/><text class="name" x="450" y="26">Budget</text><text class="sub" x="450" y="45">voltage × current it may give</text></g>
-  <g class="m-has"><rect x="640" y="0" width="260" height="58" rx="8"/><text class="name" x="770" y="26">Each rail</text><text class="sub" x="770" y="45">gets its share</text></g>
-  <a href="devices.html" class="l-devices"><rect x="0" y="120" width="240" height="58" rx="8"/><text class="name" x="120" y="146">Input monitor</text><text class="sub" x="120" y="165">measures all the time</text></a>
-  <a href="devices.html" class="l-devices"><rect x="640" y="120" width="260" height="58" rx="8"/><text class="name" x="770" y="146">Regulators</text><text class="sub" x="770" y="165">make the voltage of a rail</text></a>
-  <g class="m-has"><rect x="330" y="240" width="240" height="58" rx="8"/><text class="name" x="450" y="266">Fault</text><text class="sub" x="450" y="285">too much, too hot, too low</text></g>
-  <a href="safe-state.html" class="m-safe"><rect x="640" y="240" width="260" height="58" rx="8"/><text class="name" x="770" y="266">Reaction</text><text class="sub" x="770" y="285">notify, suspend, reset, stop</text></a>
+  <g class="e-board"><rect x="330" y="0" width="240" height="58" rx="8"/><text class="name" x="450" y="26">Budget</text><text class="sub" x="450" y="45">voltage × current it may give</text></g>
+  <g class="e-board"><rect x="640" y="0" width="260" height="58" rx="8"/><text class="name" x="770" y="26">Each rail</text><text class="sub" x="770" y="45">gets its share</text></g>
+  <a href="devices.html" class="e-devices"><rect x="0" y="120" width="240" height="58" rx="8"/><text class="name" x="120" y="146">Input monitor</text><text class="sub" x="120" y="165">measures all the time</text></a>
+  <a href="devices.html" class="e-devices"><rect x="640" y="120" width="260" height="58" rx="8"/><text class="name" x="770" y="146">Regulators</text><text class="sub" x="770" y="165">make the voltage of a rail</text></a>
+  <g class="e-board"><rect x="330" y="240" width="240" height="58" rx="8"/><text class="name" x="450" y="266">Fault</text><text class="sub" x="450" y="285">too much, too hot, too low</text></g>
+  <a href="safe-state.html" class="e-safety"><rect x="640" y="240" width="260" height="58" rx="8"/><text class="name" x="770" y="266">Reaction</text><text class="sub" x="770" y="285">notify, suspend, reset, stop</text></a>
 </svg>
 </figure>
 
@@ -55,9 +55,9 @@
 <svg viewBox="0 0 900 80" role="group" aria-label="The parts of the power manager">
   <path class="flow" d="M280 39H330" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M570 39H640" marker-start="url(#tip)" marker-end="url(#tip)"/>
-  <g class="l-core"><rect x="0" y="10" width="280" height="58" rx="8"/><text class="name" x="140" y="36">Counting</text><text class="sub" x="140" y="55">budget, source, battery</text></g>
-  <g class="m-has"><rect x="330" y="10" width="240" height="58" rx="8"/><text class="name" x="450" y="36">Doing</text><text class="sub" x="450" y="55">rails and reactions</text></g>
-  <a href="devices.html" class="l-devices"><rect x="640" y="10" width="260" height="58" rx="8"/><text class="name" x="770" y="36">Devices</text><text class="sub" x="770" y="55">monitors and regulators</text></a>
+  <g class="e-board"><rect x="0" y="10" width="280" height="58" rx="8"/><text class="name" x="140" y="36">Counting</text><text class="sub" x="140" y="55">budget, source, battery</text></g>
+  <g class="e-board"><rect x="330" y="10" width="240" height="58" rx="8"/><text class="name" x="450" y="36">Doing</text><text class="sub" x="450" y="55">rails and reactions</text></g>
+  <a href="devices.html" class="e-devices"><rect x="640" y="10" width="260" height="58" rx="8"/><text class="name" x="770" y="36">Devices</text><text class="sub" x="770" y="55">monitors and regulators</text></a>
 </svg>
 </figure>
 <p>The part that counts touches no <a class="term" href="words.html#device">device</a>. So it is tested on a computer, with any numbers.</p>

@@ -21,12 +21,12 @@
   <path class="flow" d="M333 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M566 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M800 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
-  <a href="#usb-c" class="l-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">USB-C power chip</text><text class="sub" x="100" y="45">AP33772S</text></a>
-  <a href="#regulator" class="l-devices"><rect x="233" y="0" width="200" height="58" rx="8"/><text class="name" x="333" y="26">Regulator</text><text class="sub" x="333" y="45">TPS55289</text></a>
-  <a href="#monitor" class="l-devices"><rect x="466" y="0" width="200" height="58" rx="8"/><text class="name" x="566" y="26">Power monitor</text><text class="sub" x="566" y="45">INA3221</text></a>
-  <a href="#switch" class="l-devices"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Power switch</text><text class="sub" x="800" y="45">two inputs</text></a>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="0" y="126" width="666" height="58" rx="8"/><text class="name" x="333" y="152">I2C</text><text class="sub" x="333" y="171">of the chip; a wire of each chip can also go to a pin, for its events</text></a>
-  <a href="contract-io.html" class="l-devices"><rect x="700" y="126" width="200" height="58" rx="8"/><text class="name" x="800" y="152">Two pins</text><text class="sub" x="800" y="171">of any device</text></a>
+  <a href="#usb-c" class="e-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">USB-C power chip</text><text class="sub" x="100" y="45">AP33772S</text></a>
+  <a href="#regulator" class="e-devices"><rect x="233" y="0" width="200" height="58" rx="8"/><text class="name" x="333" y="26">Regulator</text><text class="sub" x="333" y="45">TPS55289</text></a>
+  <a href="#monitor" class="e-devices"><rect x="466" y="0" width="200" height="58" rx="8"/><text class="name" x="566" y="26">Power monitor</text><text class="sub" x="566" y="45">INA3221</text></a>
+  <a href="#switch" class="e-devices"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Power switch</text><text class="sub" x="800" y="45">two inputs</text></a>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="0" y="126" width="666" height="58" rx="8"/><text class="name" x="333" y="152">I2C</text><text class="sub" x="333" y="171">of the chip; a wire of each chip can also go to a pin, for its events</text></a>
+  <a href="contract-io.html" class="e-devices"><rect x="700" y="126" width="200" height="58" rx="8"/><text class="name" x="800" y="152">Two pins</text><text class="sub" x="800" y="171">of any device</text></a>
 </svg>
 </figure>
 
@@ -37,9 +37,9 @@
   <path class="flow" d="M470 84H495V29H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M520 139H495V84"/>
   <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">USB-C charger</text><text class="sub" x="100" y="100">offers voltages</text></g>
-  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">USB-C power chip</text><text class="sub" x="360" y="100">AP33772S</text></g>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">ask, measure, switch</text></a>
-  <a href="contract-io.html" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">One pin</text><text class="sub" x="630" y="155">"something happened"</text></a>
+  <g class="e-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">USB-C power chip</text><text class="sub" x="360" y="100">AP33772S</text></g>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">ask, measure, switch</text></a>
+  <a href="contract-io.html" class="e-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">One pin</text><text class="sub" x="630" y="155">"something happened"</text></a>
 </svg>
 </figure>
 <p>Talks with a USB-C charger, so that the board gets the voltage you want. It also measures its output and can switch it.</p>
@@ -122,9 +122,9 @@ a regulator of its own with a large capacitor.</p></details>
   <path class="flow" d="M470 84H495V29H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M520 139H495V84"/>
   <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">What it feeds</text><text class="sub" x="100" y="100">at the voltage you set</text></g>
-  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Regulator</text><text class="sub" x="360" y="100">TPS55289</text></g>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">voltage, limit, on and off</text></a>
-  <a href="contract-io.html" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">Two pins</text><text class="sub" x="630" y="155">wake it, "a fault"</text></a>
+  <g class="e-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Regulator</text><text class="sub" x="360" y="100">TPS55289</text></g>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">voltage, limit, on and off</text></a>
+  <a href="contract-io.html" class="e-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">Two pins</text><text class="sub" x="630" y="155">wake it, "a fault"</text></a>
 </svg>
 </figure>
 <p>Makes a voltage you set out of the one it gets. The new one can be lower or higher.</p>
@@ -213,9 +213,9 @@ to run.</p></details>
   <path class="flow" d="M470 84H495V29H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M520 139H495V84"/>
   <g class="outside"><rect x="0" y="55" width="200" height="58" rx="8"/><text class="name" x="100" y="81">Three lines</text><text class="sub" x="100" y="100">a shunt in each</text></g>
-  <g class="l-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Power monitor</text><text class="sub" x="360" y="100">INA3221</text></g>
-  <a href="chip-devices.html#i2c" class="l-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">read the values</text></a>
-  <a href="contract-io.html" class="l-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">Two pins</text><text class="sub" x="630" y="155">"too much current"</text></a>
+  <g class="e-devices"><rect x="250" y="55" width="220" height="58" rx="8"/><text class="name" x="360" y="81">Power monitor</text><text class="sub" x="360" y="100">INA3221</text></g>
+  <a href="chip-devices.html#i2c" class="e-devices"><rect x="520" y="0" width="220" height="58" rx="8"/><text class="name" x="630" y="26">I2C</text><text class="sub" x="630" y="45">read the values</text></a>
+  <a href="contract-io.html" class="e-devices"><rect x="520" y="110" width="220" height="58" rx="8"/><text class="name" x="630" y="136">Two pins</text><text class="sub" x="630" y="155">"too much current"</text></a>
 </svg>
 </figure>
 <p>Measures three lines. In each there is a very small resistor, called a shunt. The voltage over it tells the current.</p>
@@ -287,9 +287,9 @@ again only after it has fallen.</p>
   <path class="flow" d="M180 39H220" marker-end="url(#tip)"/>
   <path class="flow" d="M420 39H460" marker-end="url(#tip)"/>
   <path class="flow" d="M680 39H720" marker-end="url(#tip)"/>
-  <a href="vm.html" class="l-vm"><rect x="0" y="10" width="180" height="58" rx="8"/><text class="name" x="90" y="36">Program</text><text class="sub" x="90" y="55">battery or adapter</text></a>
-  <g class="l-devices"><rect x="220" y="10" width="200" height="58" rx="8"/><text class="name" x="320" y="36">Power switch</text><text class="sub" x="320" y="55">one, then the other</text></g>
-  <a href="contract-io.html" class="l-devices"><rect x="460" y="10" width="220" height="58" rx="8"/><text class="name" x="570" y="36">Two pins</text><text class="sub" x="570" y="55">of any device</text></a>
+  <a href="vm.html" class="e-program"><rect x="0" y="10" width="180" height="58" rx="8"/><text class="name" x="90" y="36">Program</text><text class="sub" x="90" y="55">battery or adapter</text></a>
+  <g class="e-devices"><rect x="220" y="10" width="200" height="58" rx="8"/><text class="name" x="320" y="36">Power switch</text><text class="sub" x="320" y="55">one, then the other</text></g>
+  <a href="contract-io.html" class="e-devices"><rect x="460" y="10" width="220" height="58" rx="8"/><text class="name" x="570" y="36">Two pins</text><text class="sub" x="570" y="55">of any device</text></a>
   <g class="outside"><rect x="720" y="10" width="180" height="58" rx="8"/><text class="name" x="810" y="36">Two switches</text><text class="sub" x="810" y="55">one for each input</text></g>
 </svg>
 </figure>

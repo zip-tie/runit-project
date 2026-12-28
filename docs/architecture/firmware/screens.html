@@ -27,13 +27,13 @@
   <path class="flow" d="M470 229H430" marker-end="url(#tip)"/>
   <path class="flow" d="M250 229H200" marker-end="url(#tip)"/>
   <g class="outside"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">App</text><text class="sub" x="100" y="45">builds the screens</text></g>
-  <a href="vm.html" class="l-vm"><rect x="0" y="90" width="200" height="58" rx="8"/><text class="name" x="100" y="116">Program</text><text class="sub" x="100" y="135">changes the values</text></a>
-  <a href="router.html" class="l-core"><rect x="250" y="45" width="180" height="58" rx="8"/><text class="name" x="340" y="71">Router</text><text class="sub" x="340" y="90">commands for screens</text></a>
-  <g class="m-has"><rect x="470" y="45" width="180" height="58" rx="8"/><text class="name" x="560" y="71">Queue</text><text class="sub" x="560" y="90">in order</text></g>
-  <g class="m-has"><rect x="690" y="45" width="210" height="58" rx="8"/><text class="name" x="795" y="71">Drawing task</text><text class="sub" x="795" y="90">changes, then draws</text></g>
-  <g class="m-has"><rect x="690" y="200" width="210" height="58" rx="8"/><text class="name" x="795" y="226">Graphics engine</text><text class="sub" x="795" y="245">LVGL</text></g>
-  <g class="m-has"><rect x="470" y="200" width="180" height="58" rx="8"/><text class="name" x="560" y="226">Draw buffer</text><text class="sub" x="560" y="245">a part of the picture</text></g>
-  <a href="devices.html" class="l-devices"><rect x="250" y="200" width="180" height="58" rx="8"/><text class="name" x="340" y="226">Display</text><text class="sub" x="340" y="245">a device like others</text></a>
+  <a href="vm.html" class="e-program"><rect x="0" y="90" width="200" height="58" rx="8"/><text class="name" x="100" y="116">Program</text><text class="sub" x="100" y="135">changes the values</text></a>
+  <a href="router.html" class="e-core"><rect x="250" y="45" width="180" height="58" rx="8"/><text class="name" x="340" y="71">Router</text><text class="sub" x="340" y="90">commands for screens</text></a>
+  <g class="e-board"><rect x="470" y="45" width="180" height="58" rx="8"/><text class="name" x="560" y="71">Queue</text><text class="sub" x="560" y="90">in order</text></g>
+  <g class="e-board"><rect x="690" y="45" width="210" height="58" rx="8"/><text class="name" x="795" y="71">Drawing task</text><text class="sub" x="795" y="90">changes, then draws</text></g>
+  <g class="e-board"><rect x="690" y="200" width="210" height="58" rx="8"/><text class="name" x="795" y="226">Graphics engine</text><text class="sub" x="795" y="245">LVGL</text></g>
+  <g class="e-board"><rect x="470" y="200" width="180" height="58" rx="8"/><text class="name" x="560" y="226">Draw buffer</text><text class="sub" x="560" y="245">a part of the picture</text></g>
+  <a href="devices.html" class="e-devices"><rect x="250" y="200" width="180" height="58" rx="8"/><text class="name" x="340" y="226">Display</text><text class="sub" x="340" y="245">a device like others</text></a>
   <g class="outside"><rect x="0" y="200" width="200" height="58" rx="8"/><text class="name" x="100" y="226">Panel</text><text class="sub" x="100" y="245">what you see</text></g>
 </svg>
 </figure>
@@ -55,9 +55,9 @@
   <path class="flow" d="M540 52H690" marker-end="url(#tip)"/>
   <path class="flow" d="M690 78H540" marker-end="url(#tip)"/>
   <path class="flow" d="M795 94V122H100V94" marker-end="url(#tip)"/>
-  <g class="m-has"><rect x="0" y="36" width="200" height="58" rx="8"/><text class="name" x="100" y="62">Empty</text><text class="sub" x="100" y="81">no display, no memory</text></g>
-  <g class="m-has"><rect x="340" y="36" width="200" height="58" rx="8"/><text class="name" x="440" y="62">Stopped</text><text class="sub" x="440" y="81">ready, does not draw</text></g>
-  <g class="m-has"><rect x="690" y="36" width="210" height="58" rx="8"/><text class="name" x="795" y="62">Running</text><text class="sub" x="795" y="81">draws what changes</text></g>
+  <g class="e-board"><rect x="0" y="36" width="200" height="58" rx="8"/><text class="name" x="100" y="62">Empty</text><text class="sub" x="100" y="81">no display, no memory</text></g>
+  <g class="e-board"><rect x="340" y="36" width="200" height="58" rx="8"/><text class="name" x="440" y="62">Stopped</text><text class="sub" x="440" y="81">ready, does not draw</text></g>
+  <g class="e-board"><rect x="690" y="36" width="210" height="58" rx="8"/><text class="name" x="795" y="62">Running</text><text class="sub" x="795" y="81">draws what changes</text></g>
   <text class="case" x="270" y="44" text-anchor="middle">install</text>
   <text class="case" x="270" y="98" text-anchor="middle">reset</text>
   <text class="case" x="615" y="44" text-anchor="middle">start</text>
