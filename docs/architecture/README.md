@@ -5,7 +5,7 @@ from the disk.
 
 ## A new page
 
-Write a file with only this in it, name it in `tree.js`, and run `python tools/docs-api.py`: it puts the frame around it (title, styles, scripts), makes the
+Write a file with only this in it, name it in `tree.js`, and run `python tools/docs-api.py`: it puts the frame around it (title, styles, theme, scripts), makes the
 parts between markers, and says what is not right.
 
 ```html

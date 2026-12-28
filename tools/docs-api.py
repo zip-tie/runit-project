@@ -954,6 +954,7 @@ def framed(page, text):
         f"<title>{heading}{'' if page == PAGES / 'index.html' else ' · runIT architecture'}</title>",
         f'<meta name="description" content="{described[1] if described else html.escape(html.unescape(lead))}">',
         f'<link rel="icon" href="{up}../assets/favicon.svg" type="image/svg+xml">', f'<link rel="stylesheet" href="{up}docs.css">',
+        f'<script src="{up}../assets/theme.js"></script>',
         *(f'<script src="{up}{name}"></script>' for name in scripts), "</head>", "<body>", main[0], "</body>", "</html>", ""])
 
 

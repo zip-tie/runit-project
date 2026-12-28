@@ -21,6 +21,21 @@
   --has: #86c5b8; --says: #a9a4e6; --safe: #e39a8c; --keeps: #bdc77e; --talks: #dba0c2; --lines: #8db4dd;
   --on-layer: #1c1d20;
 }
+/* The website's light theme (../assets/theme.js). The app has colours of its own. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-2: #f6f6f7;
+  --surface: #ececef;
+  --border: #d8d9de;
+  --line: #94969e;
+  --text: #1d1e22;
+  --muted: #5b5d65;
+  --accent: #b45309;
+  --link: #0b63c4;
+  --category-flow: #9a3f94; --category-data: #0b63c4; --category-logic: #7a6a00;
+  --category-time: #0f766e; --category-io: #a04a21; --category-system: #b83a1d;
+}
 
 * { box-sizing: border-box; }
 html { scroll-padding-top: 24px; }
@@ -47,6 +62,11 @@ code { font: .94em var(--mono); font-variant-ligatures: none; }
 .logo { display: inline-flex; align-items: center; color: var(--text); font-weight: 800; font-size: 19px; text-decoration: none; }
 .logo img { margin-right: 8px; }
 .logo span { color: var(--accent); }
+.theme {
+  display: inline-flex; margin-left: auto; padding: 6px; border: 0; border-radius: 8px;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.theme:hover { color: var(--text); background: var(--surface); }
 .menu {
   display: none; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px;
   background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer;

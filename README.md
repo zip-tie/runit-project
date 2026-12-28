@@ -14,7 +14,7 @@ Describe the hardware, drop in logic, scale from one board to many. Or start rig
 [![Targets](https://img.shields.io/badge/targets-ESP32--S3%20%7C%20ESP32-informational.svg)](#getting-started)
 [![Status](https://img.shields.io/badge/status-active%20development-orange.svg)](#project-status)
 
-**[Website](https://zip-tie.github.io/runit-project/)** · **[Roadmap](https://github.com/users/zip-tie/projects/1)**
+**[Website](https://zip-tie.github.io/runit-project/)** · **[Docs](https://zip-tie.github.io/runit-project/architecture/index.html)** · **[Roadmap](https://github.com/users/zip-tie/projects/1)**
 
 </div>
 
@@ -29,13 +29,16 @@ project? **runIT has you covered.**
 | | |
 |---|---|
 | **[runit-esp](runit-esp)** | **One firmware, one project, many boards.** A ready-to-use framework for the ESP32, with the most common drivers built in, more installed as packages from a library, and a simple block language for your logic. |
-| **[runit-app](runit-app)** | **From idea to working project in minutes.** Set up your boards, build the logic, test it live, debug it and steer it, straight from the app. |
+| **[runit-app](runit-app)** | **From idea to working project in minutes.** Set up your boards, build the logic, test it live, debug it and steer it, straight from the desktop app. |
 | **[runit-board](runit-board)** | **The demo board: an Arduino on steroids.** Ready to power your motors and sensors, it measures what they draw and handles far more than 5 V out of the box. |
 
 <p align="center">
-  <img src="docs/images/runit-app.png" alt="runit-app: the block editor, device setup, a screen on a linked board showing values from another board, and the power manager" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/runit-app-light.png">
+    <img src="docs/images/runit-app.png" alt="runit-app: a running program with its live values, the wiring and supply of the parts, and a screen on a linked board showing values from another board" width="100%">
+  </picture>
   <br>
-  <sub>Logic from blocks · device setup · a screen on one board showing values from another · power management</sub>
+  <sub>Logic from blocks with live values · wiring · power · a screen on one board showing values from another</sub>
 </p>
 
 ## Why runIT
@@ -83,23 +86,27 @@ Every value, device and error on screen while it runs. Pause, step, change, try 
 ### And everything else you would expect to build yourself
 
 - **Describe your hardware, don't code it.** Tell runIT what is on your board; it knows the rest.
-- **Popular parts just work.** Servos, motors, sensors, displays, power chips: ready to use, nothing to install.
+- **Popular parts just work.** Servos, motors, displays and pins are built in. Sensors and power chips come as packages
+  the app installs from its library, with no rebuild of the firmware (ESP32-S3).
 - **Learn once, use everywhere.** Every part is used the same way, so a servo is a servo, on any pin, on any board. Swap a
   part, keep your logic.
+- **See the wiring first.** Your parts and your board drawn as they are, with every wire in its place, what each part
+  draws and how long the battery lasts.
 - **A screen in minutes.** Plug in a display, build the screen in the app and show your values on it, with no graphics
   code.
 - **Wireless out of the box.** Control it over Bluetooth from the app, or over Wi-Fi through MQTT, where it joins your IoT
   or home automation setup.
-- **On your desk and in your pocket.** The app runs on your computer and on your Android phone: set up at the bench, then
-  take control in the field.
-- **Your phone is the remote.** Steer your model or machine straight from the app, and mix live control with the logic
-  running on the board.
-- **Updates over the air.** New firmware and new programs reach the board wirelessly: no cable, no taking the model apart.
-- **Record what happened.** Log values and events over time and look back at what your project did.
+- **Take the controls.** Build a remote from sticks, sliders and charts, and drive it with the mouse, the keyboard or a
+  gamepad, next to the logic running on the board.
+- **Open to your own code.** Scripts on your computer read and write the variables of the running program over REST and
+  WebSocket.
+- **Updates over the air.** New programs reach every board wirelessly. So does new firmware on an ESP32-S3, and a version
+  that does not start is taken back.
 - **Safe by default.** It watches the power, reacts to faults and stops everything when the controller is lost, so a
   dropped link never leaves a motor running.
 - **Errors that tell you what to do.** Every problem comes with a plain message and a hint, not a number.
-- **Grows with you.** When blocks are not enough, write your own part or block in C; it shows up in the app by itself.
+- **Grows with you.** When blocks are not enough, write your own part in C; it shows up in the app by itself
+  ([write a package](https://zip-tie.github.io/runit-project/architecture/firmware/package-write.html)).
 - **Open and affordable.** Open source, on the ESP32: a cheap chip you can buy anywhere.
 
 ## The runIT board
@@ -166,7 +173,8 @@ flowchart TB
   subgraph CTRL["Control"]
     direction LR
     PC["💻 Desktop app"]
-    PHONE["📱 Android app"]
+    SCRIPT["Your scripts"]
+    SCRIPT <-->|"REST · WebSocket"| PC
   end
 
   CLOUD[("☁️ MQTT broker<br/>your IoT and home automation")]
@@ -178,8 +186,8 @@ flowchart TB
     B3["<b>Board 3</b><br/>own logic · parts · screen"]
   end
 
-  CTRL <-->|"Bluetooth"| MAIN
-  CTRL <-->|"Wi-Fi"| CLOUD
+  PC <-->|"Bluetooth"| MAIN
+  PC <-->|"Wi-Fi"| CLOUD
   CLOUD <-->|"Wi-Fi"| MAIN
   MAIN <-->|"wire · UART"| B2
   MAIN <-->|"wireless · Bluetooth"| B3
@@ -187,7 +195,7 @@ flowchart TB
   classDef app fill:#e8f1fd,stroke:#3b82f6,color:#0f172a
   classDef board fill:#eaf7ee,stroke:#22a06b,color:#0f172a
   classDef cloud fill:#fdf3e7,stroke:#f59e0b,color:#0f172a
-  class PC,PHONE app
+  class PC,SCRIPT app
   class MAIN,B2,B3 board
   class CLOUD cloud
 ```
@@ -207,7 +215,7 @@ appears in the app with no code written for it.
 ### Prerequisites
 
 - [ESP-IDF v6.1](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/get-started/)
-- Python 3.8+ with `jsonschema`: `pip install -r runit-esp/tools/descriptors/requirements.txt`
+- Python 3 with `jsonschema`: `pip install -r runit-esp/tools/descriptors/requirements.txt`
 - Node.js (current LTS) and npm
 - Git
 
@@ -224,11 +232,11 @@ Open `runit.code-workspace` in VS Code to get both repositories, their build tas
 
 ```sh
 cd runit-esp
-tools/idf.sh -t esp32s3 -p /dev/ttyUSB0     # Linux, macOS
-tools/idf.ps1 -t esp32s3 -p COM5            # Windows
+tools/idf.sh -t esp32s3 -p /dev/ttyUSB0 build flash     # Linux, macOS
+tools/idf.ps1 -t esp32s3 -p COM5 build flash            # Windows
 ```
 
-Use `-t esp32` for ESP32 boards, and leave out `-p` to build without flashing. More in
+Use `-t esp32` for a classic ESP32 with PSRAM (WROVER), and `build` alone to build without flashing. More in
 [runit-esp/CONTRIBUTING.md](runit-esp/CONTRIBUTING.md).
 
 ### Start the app
@@ -249,7 +257,7 @@ runit-project/
 ├── runit-esp/             the firmware
 ├── runit-app/             the app
 ├── runit-board/           the runIT board: schematics, layout, manufacturing files
-├── docs/                  documentation and images
+├── docs/                  the website and the docs
 ├── runit.code-workspace   the VS Code workspace for all of them
 ├── CONTRIBUTING.md
 └── LICENSE

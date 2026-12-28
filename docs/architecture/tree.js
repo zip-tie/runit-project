@@ -334,7 +334,7 @@
     const logo = el('a', { class: 'logo', href: new URL('../index.html', ROOT).href, 'aria-label': 'runIT website' },
       el('img', { src: new URL('../assets/logo.svg', ROOT).href, alt: '', width: '22', height: '22' }), 'run', el('span', {}, 'IT'))
     const search = el('script', { src: new URL('search.js', ROOT).href })
-    const side = el('header', { class: 'side' }, el('div', { class: 'head' }, logo, menu), tree, search)
+    const side = el('header', { class: 'side' }, el('div', { class: 'head' }, logo, themeButton(), menu), tree, search)
     const showMenu = (isOpen) => {
       side.classList.toggle('open', isOpen)
       menu.setAttribute('aria-expanded', String(isOpen))
