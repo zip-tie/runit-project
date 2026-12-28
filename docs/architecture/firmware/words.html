@@ -8,64 +8,63 @@
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../tree.js"></script>
-<script src="../code.js"></script>
 </head>
 <body>
 <main>
 <h1>Words</h1>
 <p>Every term these pages use, in one place. In the text a term is underlined with dots where a page first uses it, and leads here.</p>
 <div class="table">
-<table class="words">
+<table>
 <tbody>
-<tr id="accessor"><td><strong>Accessor</strong></td><td>The way to a value of a program: an object to start at and the steps from there. See <a href="vm-accessors.html">Accessors</a>.</td></tr>
-<tr id="action"><td><strong>Action</strong></td><td>A list of commands stored on the board and run together. See <a href="actions.html">Actions</a>.</td></tr>
-<tr id="answer"><td><strong>Answer</strong></td><td>What comes back after a command: OK, a value, or an error.</td></tr>
-<tr id="block"><td><strong>Block</strong></td><td>One step of a program, such as "set the servo" or "wait". See <a href="vm.html">vm</a>.</td></tr>
-<tr id="broker"><td><strong>Broker</strong></td><td>A server that passes MQTT messages between those who are connected to it. See <a href="mqtt.html">MQTT</a>.</td></tr>
-<tr id="bus"><td><strong>Bus</strong></td><td>A few wires shared by several chips. Each chip has an address or a wire that selects it.</td></tr>
-<tr id="callback"><td><strong>Callback</strong></td><td>A function given to another part, which calls it when something happens.</td></tr>
-<tr id="characteristic"><td><strong>Characteristic</strong></td><td>One channel of a Bluetooth connection. See <a href="bluetooth.html">Bluetooth</a>.</td></tr>
-<tr id="client"><td><strong>Client</strong></td><td>The app, or any other program that talks to a board.</td></tr>
-<tr id="command"><td><strong>Command</strong></td><td>A request to do or read something. It names a module and what that module should do.</td></tr>
-<tr id="contract"><td><strong>Contract</strong></td><td>What all devices of one kind can do, whatever chip is behind them. See <a href="contracts.html">Contracts</a>.</td></tr>
-<tr id="dead-man"><td><strong>Dead-man</strong></td><td>A time limit for silence. When the other side is silent longer, the session ends and the board can stop. See <a href="safe-state.html">Safe state</a>.</td></tr>
-<tr id="device"><td><strong>Device</strong></td><td>Anything the board can use: a pin, a bus, a chip, a servo. See <a href="devices.html">devices</a>.</td></tr>
-<tr id="driver"><td><strong>Driver</strong></td><td>The code that knows one kind of part and makes devices of it. See <a href="device-interface.html">Device interface</a>.</td></tr>
-<tr id="error-chain"><td><strong>Error chain</strong></td><td>What went wrong and the whole way to it. See <a href="errors.html">Errors</a>.</td></tr>
-<tr id="esp-idf"><td><strong>ESP-IDF</strong></td><td>The software from the maker of the ESP32 that the firmware is built on.</td></tr>
-<tr id="event"><td><strong>Event</strong></td><td>A message that something happened. See <a href="events.html">Events</a>.</td></tr>
-<tr id="flash"><td><strong>Flash</strong></td><td>The memory that keeps its data without power. The firmware is in it too.</td></tr>
-<tr id="frame"><td><strong>Frame</strong></td><td>One whole message: a command, an answer, an event. See <a href="router.html#frame">Router</a>.</td></tr>
-<tr id="framed"><td><strong>Framed, raw</strong></td><td>A framed line carries whole messages, with a mark where each one ends. A raw one carries bytes as they come.</td></tr>
-<tr id="i2c"><td><strong>I2C, SPI, UART</strong></td><td>Three ways to connect chips by wire: I2C is a shared bus with addresses, SPI is a fast one, UART joins two sides.</td></tr>
-<tr id="interrupt"><td><strong>Interrupt</strong></td><td>The chip stops what it is doing for a moment, because something happened on a pin or a line.</td></tr>
-<tr id="json"><td><strong>JSON</strong></td><td>A text format for data, readable by people and programs. See <a href="vm-json.html">JSON</a>.</td></tr>
-<tr id="link"><td><strong>Link</strong></td><td>Joins two ports: what one sends, the other gets. Two boards that are connected have a link too.</td></tr>
-<tr id="lock"><td><strong>Lock</strong></td><td>Makes others wait while one uses something, so two do not change it at once.</td></tr>
-<tr id="lvgl"><td><strong>LVGL</strong></td><td>A ready library that draws texts, buttons and charts on a display.</td></tr>
-<tr id="module"><td><strong>Module</strong></td><td>A part of the firmware with one job, such as the router or the log.</td></tr>
-<tr id="nvs"><td><strong>NVS</strong></td><td>Non-volatile storage: the part of the flash where the board keeps its settings.</td></tr>
-<tr id="object"><td><strong>Object</strong></td><td>A value of a program, with a type and maybe a name. See <a href="vm-objects.html">Objects</a>.</td></tr>
-<tr id="package"><td><strong>Package</strong></td><td>A driver installed on a board without a new firmware. See <a href="packages.html">Packages</a>.</td></tr>
-<tr id="pass"><td><strong>Pass</strong></td><td>One round of a program, in which every block is called once. See <a href="vm.html#pass">vm</a>.</td></tr>
-<tr id="port"><td><strong>Port</strong></td><td>The plug of a module, a provider or a session in the <a href="data-matrix.html">data matrix</a>. All ports are the same.</td></tr>
-<tr id="profile"><td><strong>Profile</strong></td><td>The description of a board: which buses, chips and connectors it has. See <a href="board-start.html">Board and start</a>.</td></tr>
-<tr id="program"><td><strong>Program</strong></td><td>What the user has built from blocks. The board runs it by itself.</td></tr>
-<tr id="project"><td><strong>Project</strong></td><td>Everything made in the app for one or more boards: devices, settings, screens and programs.</td></tr>
-<tr id="provider"><td><strong>Provider</strong></td><td>One way to communicate, such as Bluetooth or a wire. See <a href="providers.html">Providers</a>.</td></tr>
-<tr id="publish"><td><strong>Publish</strong></td><td>Send out for whoever wants it, without knowing who that is.</td></tr>
-<tr id="pwm"><td><strong>PWM</strong></td><td>A pin switched on and off very fast. The share of time it is on sets the brightness of a lamp or the speed of a motor.</td></tr>
-<tr id="queue"><td><strong>Queue</strong></td><td>Things waiting for their turn. Whoever puts one in does not have to wait.</td></tr>
-<tr id="remote-device"><td><strong>Remote device</strong></td><td>A name on this board for a device of another one. See <a href="boards.html">Between boards</a>.</td></tr>
-<tr id="router"><td><strong>Router</strong></td><td>Takes every command to the module it is for. See <a href="router.html">Router</a>.</td></tr>
-<tr id="safe-state"><td><strong>Safe state</strong></td><td>Everything is off and nothing new can start. See <a href="safe-state.html">Safe state</a>.</td></tr>
-<tr id="session"><td><strong>Session</strong></td><td>The conversation with one app or one board. See <a href="sessions.html">Sessions</a>.</td></tr>
-<tr id="stream"><td><strong>Stream</strong></td><td>What the board sends without being asked: events, errors, logs, live values.</td></tr>
-<tr id="suspend"><td><strong>Suspended</strong></td><td>A device in its safe state: outputs off, no commands that change something. Resume brings it back.</td></tr>
-<tr id="task"><td><strong>Task</strong></td><td>A part of the firmware that runs beside the others, as if it had the chip to itself. An important task goes before the others.</td></tr>
-<tr id="tcp"><td><strong>TCP</strong></td><td>The usual connection between two programs over a network.</td></tr>
-<tr id="topic"><td><strong>Topic</strong></td><td>The name an MQTT message is sent under. Whoever subscribes to it gets the message.</td></tr>
-<tr id="tunnel"><td><strong>Tunnel</strong></td><td>Two providers linked with each other, so what comes in on one goes out on the other.</td></tr>
+<tr id="accessor"><td>Accessor</td><td>The way to a value of a program: an object to start at and the steps from there. See <a href="vm-accessors.html">Accessors</a>.</td></tr>
+<tr id="action"><td>Action</td><td>A list of commands stored on the board and run together. See <a href="actions.html">Actions</a>.</td></tr>
+<tr id="answer"><td>Answer</td><td>What comes back after a command: OK, a value, or an error.</td></tr>
+<tr id="block"><td>Block</td><td>One step of a program, such as "set the servo" or "wait". See <a href="vm.html">vm</a>.</td></tr>
+<tr id="broker"><td>Broker</td><td>A server that passes MQTT messages between those who are connected to it. See <a href="mqtt.html">MQTT</a>.</td></tr>
+<tr id="bus"><td>Bus</td><td>A few wires shared by several chips. Each chip has an address or a wire that selects it.</td></tr>
+<tr id="callback"><td>Callback</td><td>A function given to another part, which calls it when something happens.</td></tr>
+<tr id="characteristic"><td>Characteristic</td><td>One channel of a Bluetooth connection. See <a href="bluetooth.html">Bluetooth</a>.</td></tr>
+<tr id="client"><td>Client</td><td>The app, or any other program that talks to a board.</td></tr>
+<tr id="command"><td>Command</td><td>A request to do or read something. It names a module and what that module should do.</td></tr>
+<tr id="contract"><td>Contract</td><td>What all devices of one kind can do, whatever chip is behind them. See <a href="contracts.html">Contracts</a>.</td></tr>
+<tr id="dead-man"><td>Dead-man</td><td>A time limit for silence. When the other side is silent longer, the session ends and the board can stop. See <a href="safe-state.html">Safe state</a>.</td></tr>
+<tr id="device"><td>Device</td><td>Anything the board can use: a pin, a bus, a chip, a servo. See <a href="devices.html">devices</a>.</td></tr>
+<tr id="driver"><td>Driver</td><td>The code that knows one kind of part and makes devices of it. See <a href="device-interface.html">Device interface</a>.</td></tr>
+<tr id="error-chain"><td>Error chain</td><td>What went wrong and the whole way to it. See <a href="errors.html">Errors</a>.</td></tr>
+<tr id="esp-idf"><td>ESP-IDF</td><td>The software from the maker of the ESP32 that the firmware is built on.</td></tr>
+<tr id="event"><td>Event</td><td>A message that something happened. See <a href="events.html">Events</a>.</td></tr>
+<tr id="flash"><td>Flash</td><td>The memory that keeps its data without power. The firmware is in it too.</td></tr>
+<tr id="frame"><td>Frame</td><td>One whole message: a command, an answer, an event. See <a href="router.html#frame">Router</a>.</td></tr>
+<tr id="framed"><td>Framed, raw</td><td>A framed line carries whole messages, with a mark where each one ends. A raw one carries bytes as they come.</td></tr>
+<tr id="i2c"><td>I2C, SPI, UART</td><td>Three ways to connect chips by wire: I2C is a shared bus with addresses, SPI is a fast one, UART joins two sides.</td></tr>
+<tr id="interrupt"><td>Interrupt</td><td>The chip stops what it is doing for a moment, because something happened on a pin or a line.</td></tr>
+<tr id="json"><td>JSON</td><td>A text format for data, readable by people and programs. See <a href="vm-json.html">JSON</a>.</td></tr>
+<tr id="link"><td>Link</td><td>Joins two ports: what one sends, the other gets. Two boards that are connected have a link too.</td></tr>
+<tr id="lock"><td>Lock</td><td>Makes others wait while one uses something, so two do not change it at once.</td></tr>
+<tr id="lvgl"><td>LVGL</td><td>A ready library that draws texts, buttons and charts on a display.</td></tr>
+<tr id="module"><td>Module</td><td>A part of the firmware with one job, such as the router or the log.</td></tr>
+<tr id="nvs"><td>NVS</td><td>Non-volatile storage: the part of the flash where the board keeps its settings.</td></tr>
+<tr id="object"><td>Object</td><td>A value of a program, with a type and maybe a name. See <a href="vm-objects.html">Objects</a>.</td></tr>
+<tr id="package"><td>Package</td><td>A driver installed on a board without a new firmware. See <a href="packages.html">Packages</a>.</td></tr>
+<tr id="pass"><td>Pass</td><td>One round of a program, in which every block is called once. See <a href="vm.html#pass">vm</a>.</td></tr>
+<tr id="port"><td>Port</td><td>The plug of a module, a provider or a session in the <a href="data-matrix.html">data matrix</a>. All ports are the same.</td></tr>
+<tr id="profile"><td>Profile</td><td>The description of a board: which buses, chips and connectors it has. See <a href="board-start.html">Board and start</a>.</td></tr>
+<tr id="program"><td>Program</td><td>What the user has built from blocks. The board runs it by itself.</td></tr>
+<tr id="project"><td>Project</td><td>Everything made in the app for one or more boards: devices, settings, screens and programs.</td></tr>
+<tr id="provider"><td>Provider</td><td>One way to communicate, such as Bluetooth or a wire. See <a href="providers.html">Providers</a>.</td></tr>
+<tr id="publish"><td>Publish</td><td>Send out for whoever wants it, without knowing who that is.</td></tr>
+<tr id="pwm"><td>PWM</td><td>A pin switched on and off very fast. The share of time it is on sets the brightness of a lamp or the speed of a motor.</td></tr>
+<tr id="queue"><td>Queue</td><td>Things waiting for their turn. Whoever puts one in does not have to wait.</td></tr>
+<tr id="remote-device"><td>Remote device</td><td>A name on this board for a device of another one. See <a href="boards.html">Between boards</a>.</td></tr>
+<tr id="router"><td>Router</td><td>Takes every command to the module it is for. See <a href="router.html">Router</a>.</td></tr>
+<tr id="safe-state"><td>Safe state</td><td>Everything is off and nothing new can start. See <a href="safe-state.html">Safe state</a>.</td></tr>
+<tr id="session"><td>Session</td><td>The conversation with one app or one board. See <a href="sessions.html">Sessions</a>.</td></tr>
+<tr id="stream"><td>Stream</td><td>What the board sends without being asked: events, errors, logs, live values.</td></tr>
+<tr id="suspend"><td>Suspended</td><td>A device in its safe state: outputs off, no commands that change something. Resume brings it back.</td></tr>
+<tr id="task"><td>Task</td><td>A part of the firmware that runs beside the others, as if it had the chip to itself. An important task goes before the others.</td></tr>
+<tr id="tcp"><td>TCP</td><td>The usual connection between two programs over a network.</td></tr>
+<tr id="topic"><td>Topic</td><td>The name an MQTT message is sent under. Whoever subscribes to it gets the message.</td></tr>
+<tr id="tunnel"><td>Tunnel</td><td>Two providers linked with each other, so what comes in on one goes out on the other.</td></tr>
 </tbody>
 </table>
 </div>

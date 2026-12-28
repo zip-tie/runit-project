@@ -8,7 +8,6 @@
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../tree.js"></script>
-<script src="../code.js"></script>
 </head>
 <body>
 <main>
@@ -39,17 +38,17 @@
 </svg>
 </figure>
 
-<h2>The channels every board has</h2>
+<h2 id="the-channels-every-board-has">The channels every board has</h2>
 <ul>
 <li><strong>Session.</strong> Everything that needs an answer.</li>
 <li><strong>Logs and live values.</strong> They only go out. Any app that knows Bluetooth can read them, also without a <a class="term" href="words.html#session">session</a>.</li>
 <li><strong>Bridge.</strong> Linked with nothing at first. When the app wants to reach a board behind this one, it links the bridge with the way to that board. This board then passes everything on without reading it.</li>
 </ul>
 
-<h2>Your own channels</h2>
+<h2 id="your-own-channels">Your own channels</h2>
 <p>A <a class="term" href="words.html#project">project</a> can add channels. A <a class="term" href="words.html#program">program</a> uses them with its blocks "Bluetooth send" and "Bluetooth receive", for example to talk to your own phone app.</p>
 
-<h2>The provider of a link to a board</h2>
+<h2 id="the-provider-of-a-link-to-a-board">The provider of a link to a board</h2>
 <p>There is a second type. In the channels above the board waits for somebody to connect. With this one it connects to another board itself and keeps the link up. What goes over it is one session with that board.</p>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 80" role="group" aria-label="A link from board to board over Bluetooth">
@@ -61,7 +60,7 @@
 </svg>
 </figure>
 
-<h2>Good to know</h2>
+<h2 id="good-to-know">Good to know</h2>
 <ul>
 <li>While nobody is connected, what is sent is dropped.</li>
 <li>How the radio itself works is in <a href="bluetooth.html">Bluetooth</a>.</li>

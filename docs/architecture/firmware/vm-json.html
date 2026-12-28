@@ -29,7 +29,7 @@
 <h2 id="types">What becomes what</h2>
 <p>JSON does not say how a number is to be stored, so the board chooses the type from the way it is written:</p>
 <div class="table">
-<table class="words">
+<table>
 <thead><tr><th>In JSON</th><th>On the board</th></tr></thead>
 <tbody>
 <tr><td><code>21</code></td><td>a whole number; a float if it is too large for one</td></tr>
@@ -81,14 +81,14 @@
 <table>
 <thead><tr><th>Message</th><th>What is wrong</th></tr></thead>
 <tbody>
-<tr><td><code class="json-bad">{'temp': 21}</code></td><td>names and texts need double quotes</td></tr>
-<tr><td><code class="json-bad">{temp: 21}</code></td><td>a name without quotes</td></tr>
-<tr><td><code class="json-bad">{"temp": 21,}</code></td><td>a comma too many</td></tr>
-<tr><td><code class="json-bad">{"temp": 21</code></td><td>cut short</td></tr>
-<tr><td><code class="json-bad">{"temp": +21}</code></td><td>a plus; <code>.5</code> and <code>01</code> are no numbers either</td></tr>
-<tr><td><code class="json-bad">{"on": True}</code></td><td>capital letters</td></tr>
-<tr><td><code class="json-bad">{"a": 1} {"b": 2}</code></td><td>two messages in one</td></tr>
-<tr><td><code class="json-bad">null</code></td><td>no value at all</td></tr>
+<tr><td><code data-json="bad">{'temp': 21}</code></td><td>names and texts need double quotes</td></tr>
+<tr><td><code data-json="bad">{temp: 21}</code></td><td>a name without quotes</td></tr>
+<tr><td><code data-json="bad">{"temp": 21,}</code></td><td>a comma too many</td></tr>
+<tr><td><code data-json="bad">{"temp": 21</code></td><td>cut short</td></tr>
+<tr><td><code data-json="bad">{"temp": +21}</code></td><td>a plus; <code>.5</code> and <code>01</code> are no numbers either</td></tr>
+<tr><td><code data-json="bad">{"on": True}</code></td><td>capital letters</td></tr>
+<tr><td><code data-json="bad">{"a": 1} {"b": 2}</code></td><td>two messages in one</td></tr>
+<tr><td><code data-json="bad">null</code></td><td>no value at all</td></tr>
 </tbody>
 </table>
 </div>
@@ -96,7 +96,7 @@
 <h2 id="send">Sending</h2>
 <p>What <a href="block-mqtt_send.html">MQTT send</a> and <a href="block-ble_send.html">Bluetooth send</a> write depends on the value they are given:</p>
 <div class="table">
-<table class="words">
+<table>
 <thead><tr><th>Value</th><th>The message</th></tr></thead>
 <tbody>
 <tr><td>a folder</td><td>JSON with all that is in it: <code>{"temp":24.5,"limits":[27,30]}</code></td></tr>
@@ -114,20 +114,20 @@
 <table>
 <thead><tr><th>Received</th><th>Sent on</th><th>Why</th></tr></thead>
 <tbody>
-<tr><td><code class="json-in">{ "a": 1, "b": [ true, false ] }</code></td><td><code class="json-out">{"a":1,"b":[true,false]}</code></td><td>without the spaces</td></tr>
-<tr><td><code class="json-in">{"a": 1, "b": null}</code></td><td><code class="json-out">{"a":1}</code></td><td>the empty place has no name any more</td></tr>
-<tr><td><code class="json-in">[1, null, "x"]</code></td><td><code class="json-out">[1,null,"x"]</code></td><td>in a list the place counts, so it stays</td></tr>
-<tr><td><code class="json-in">{"a": []}</code></td><td><code class="json-out">{"a":{}}</code></td><td>an empty list and an empty folder are the same</td></tr>
-<tr><td><code class="json-in">{"a": [5]}</code></td><td><code class="json-out">{"a":5}</code></td><td>a row of one is one value</td></tr>
-<tr><td><code class="json-in">21.0</code></td><td><code class="json-out">21</code></td><td>no digits that say nothing</td></tr>
-<tr><td><code class="json-in">3.14159265</code></td><td><code class="json-out">3.14159</code></td><td>six digits</td></tr>
-<tr><td><code class="json-in">3000000000</code></td><td><code class="json-out">3e+09</code></td><td>too large for a whole number</td></tr>
+<tr><td><code data-json="in">{ "a": 1, "b": [ true, false ] }</code></td><td><code data-json="out">{"a":1,"b":[true,false]}</code></td><td>without the spaces</td></tr>
+<tr><td><code data-json="in">{"a": 1, "b": null}</code></td><td><code data-json="out">{"a":1}</code></td><td>the empty place has no name any more</td></tr>
+<tr><td><code data-json="in">[1, null, "x"]</code></td><td><code data-json="out">[1,null,"x"]</code></td><td>in a list the place counts, so it stays</td></tr>
+<tr><td><code data-json="in">{"a": []}</code></td><td><code data-json="out">{"a":{}}</code></td><td>an empty list and an empty folder are the same</td></tr>
+<tr><td><code data-json="in">{"a": [5]}</code></td><td><code data-json="out">{"a":5}</code></td><td>a row of one is one value</td></tr>
+<tr><td><code data-json="in">21.0</code></td><td><code data-json="out">21</code></td><td>no digits that say nothing</td></tr>
+<tr><td><code data-json="in">3.14159265</code></td><td><code data-json="out">3.14159</code></td><td>six digits</td></tr>
+<tr><td><code data-json="in">3000000000</code></td><td><code data-json="out">3e+09</code></td><td>too large for a whole number</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="reference">Reference</h2>
 <details class="ref">
-<summary>In C: JSON</summary>
+<summary>JSON in C</summary>
 <!-- api vm/vm_core/obj/vm_obj_json.h: vm_obj_from_json vm_obj_to_json -->
 <section class="api" id="vm_obj_from_json">
 <h4>vm_obj_from_json</h4>

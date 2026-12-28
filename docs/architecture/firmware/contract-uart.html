@@ -29,7 +29,7 @@
 </svg>
 </figure>
 
-<h2>Where a message ends</h2>
+<h2 id="where-a-message-ends">Where a message ends</h2>
 <p>Bytes come one after another. The setting of the line says how they become messages.</p>
 <div class="table">
 <table>
@@ -42,7 +42,7 @@
 </table>
 </div>
 
-<h2>What it can do</h2>
+<h2 id="what-it-can-do">What it can do</h2>
 <ul>
 <li><strong>Send</strong> bytes. They wait in a <a class="term" href="words.html#queue">queue</a>, so nobody waits for the line.</li>
 <li><strong>Receive</strong> the next message, with a limit for waiting.</li>
@@ -50,10 +50,10 @@
 <li><strong>Speed.</strong> Read it or change it while the line works.</li>
 </ul>
 
-<h2>One reader</h2>
+<h2 id="one-reader">One reader</h2>
 <p>A message can go to one place only: the <a class="term" href="words.html#provider">provider</a>, the <a class="term" href="words.html#driver">driver</a> that asked for the line, or whoever is waiting for it. A second reader is refused. With no reader the messages wait, and when there are too many, the oldest go. An <a class="term" href="words.html#event">event</a> tells when bytes were lost.</p>
 
-<h2>It is not stopped</h2>
+<h2 id="it-is-not-stopped">It is not stopped</h2>
 <p>A <a class="term" href="words.html#suspend">suspended</a> UART goes on carrying messages. Otherwise a board could not be told to go on.</p>
 
 <h2 id="reference">Reference</h2>

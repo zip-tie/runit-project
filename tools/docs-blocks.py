@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compares the simulations of the docs with the firmware: the models of docs/architecture/block-models.js and the C of the blocks
 run the same programs, pass by pass, and have to give the same outputs. The JSON examples of the pages go through the parser of the
-firmware too: the trees they make (`<div class="json">`), the text that comes back (`json-in`, `json-out`), what is refused (`json-bad`).
+firmware too: the trees they make (`<div class="json">`), the text that comes back (`data-json` in and out), what is refused (`data-json="bad"`).
 
     python tools/docs-blocks.py
 
@@ -134,8 +134,8 @@ def lines_of(tree):
 
 def json_tests():
     pages = "".join(page.read_text(encoding="utf-8") for page in sorted((ROOT / "docs" / "architecture").rglob("*.html")))
-    plain = [[html.unescape(text) for text in found] for found in re.findall(r'<code class="json-in">(.*?)</code>.*?<code class="json-out">(.*?)</code>', pages)]
-    refused = [html.unescape(text) for text in re.findall(r'<code class="json-bad">(.*?)</code>', pages)]
+    plain = [[html.unescape(text) for text in found] for found in re.findall(r'<code data-json="in">(.*?)</code>.*?<code data-json="out">(.*?)</code>', pages)]
+    refused = [html.unescape(text) for text in re.findall(r'<code data-json="bad">(.*?)</code>', pages)]
     trees = [(html.unescape(text), lines_of(tree)) for text, tree in
              re.findall(r'<div class="json">\s*<pre><code>(.*?)</code></pre>\s*(<ul class="tree">.*?)\s*</div>', pages, re.S)]
     if not (plain and refused and trees) or len(trees) != pages.count('<div class="json">'):

@@ -42,11 +42,11 @@
 </svg>
 </figure>
 
-<h2>What is in an event</h2>
+<h2 id="what-is-in-an-event">What is in an event</h2>
 <div class="bytes"><span><code>what</code>module and event</span><span><code>source</code>which device or board</span><span><code>channel</code>which input of it</span><span><code>time</code>when</span><span><code>flags</code>important for the user?</span><span><code>data</code>a few bytes</span></div>
 <p>It holds no pointers. So it can be copied, wait in a <a class="term" href="words.html#queue">queue</a> or be sent to another board as it is.</p>
 
-<h2>Who hears it, and when</h2>
+<h2 id="who-hears-it-and-when">Who hears it, and when</h2>
 <ul>
 <li><strong>First: the stream.</strong> The app is told before anybody reacts. If a listener then stops the board, the reason is already on its way.</li>
 <li><strong>At once.</strong> A quick listener runs in the <a class="term" href="words.html#task">task</a> that published the event.</li>
@@ -54,7 +54,7 @@
 </ul>
 <p>Events of one <a class="term" href="words.html#module">module</a> always stay in order. If a listener fails, its error is reported and the others still run.</p>
 
-<h2>Events to the app and to other boards</h2>
+<h2 id="events-to-the-app-and-to-other-boards">Events to the app and to other boards</h2>
 <p>A separate part, the event stream, has a <a href="data-matrix.html">port</a> and sends events out. It sends those marked as important for the user, and any others the app has asked to follow. Events that come from another board are only passed on. They are not published here, because the numbers in them mean the other board's devices.</p>
 
 <h2 id="reference">Reference</h2>

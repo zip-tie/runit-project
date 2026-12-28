@@ -8,7 +8,6 @@
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../tree.js"></script>
-<script src="../code.js"></script>
 </head>
 <body>
 <main>
@@ -38,14 +37,14 @@
 </svg>
 </figure>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <ul>
 <li><strong>All share one connection.</strong> The <a class="term" href="words.html#module">module</a> <a href="mqtt.html">MQTT</a> keeps it up. A provider only says which topics are its own.</li>
 <li><strong>Every board has its own topics.</strong> The address of the board is in their names, so many boards can use one broker.</li>
 <li><strong>Its own messages do not come back.</strong> If it listens and sends on one topic, the broker returns what the board has sent. The provider leaves that out.</li>
 </ul>
 
-<h2>Your own channels</h2>
+<h2 id="your-own-channels">Your own channels</h2>
 <p>A <a class="term" href="words.html#project">project</a> can add providers with topics of its own. A <a class="term" href="words.html#program">program</a> uses them with the blocks "MQTT send" and "MQTT receive", for example to join a smart home. The topics can be changed while the board runs.</p>
 </main>
 </body>

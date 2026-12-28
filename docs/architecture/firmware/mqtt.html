@@ -36,7 +36,7 @@
 </svg>
 </figure>
 
-<h2>How it connects</h2>
+<h2 id="how-it-connects">How it connects</h2>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 146" role="group" aria-label="The states of the MQTT link">
   <path class="flow" d="M220 65H340" marker-end="url(#tip)"/>
@@ -53,7 +53,7 @@
 </figure>
 <p>It is off at start, until the app or a stored setting says connect. Then it is kept up until somebody says disconnect. You can follow it on the <a href="index.html#run-diagram">diagram</a>, under "A setting".</p>
 
-<h2>Channels</h2>
+<h2 id="channels">Channels</h2>
 <ul>
 <li><strong>A channel is a pair of topics:</strong> one to listen on and one to send on. Either can be left out.</li>
 <li><strong>Everyone gets their own.</strong> A message goes to every channel whose topic matches.</li>
@@ -61,7 +61,7 @@
 <li><strong>A bad topic is refused when it is set.</strong> Sent to the broker, it would make it close the connection for everyone.</li>
 </ul>
 
-<h2>Good to know</h2>
+<h2 id="good-to-know">Good to know</h2>
 <ul>
 <li>Messages wait in a <a class="term" href="words.html#queue">queue</a>, urgent ones first. Nothing is queued before the first connection, so old messages do not flood out.</li>
 <li>A message lost while sending is not repeated.</li>

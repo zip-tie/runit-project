@@ -14,7 +14,7 @@
 <main>
 <h1>Ready-made tools</h1>
 <p>Whoever writes a <a class="term" href="words.html#module">module</a> or a <a class="term" href="words.html#driver">driver</a> does not start from nothing. Timers, queues, saving to <a class="term" href="words.html#flash">flash</a> and reporting errors are ready. Only what is special about the module is left to write.</p>
-<h2>One small module, for example</h2>
+<h2 id="one-small-module-for-example">One small module, for example</h2>
 <p>A module waters plants. The app asks it to run a pump for a number of seconds. This is everything that happens, and who wrote it.</p>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 240" role="group" aria-label="What a module that runs a pump takes from core">
@@ -99,7 +99,7 @@
 </tbody>
 </table>
 </div>
-<h2>A module adds itself</h2>
+<h2 id="a-module-adds-itself">A module adds itself</h2>
 <p>There is no list to add a new module, driver or counter to. Each one puts an entry into its own source, and the build gathers them into one table. Take the folder away and it is gone from the firmware, with nothing else to change. If two modules take the same number, the build or the start fails and says so.</p>
 <h2 id="reference">Reference</h2>
 

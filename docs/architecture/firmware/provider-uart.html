@@ -8,7 +8,6 @@
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../tree.js"></script>
-<script src="../code.js"></script>
 </head>
 <body>
 <main>
@@ -29,7 +28,7 @@
 </svg>
 </figure>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <ul>
 <li><strong>The line is a device.</strong> The pins, the speed and the sending belong to the <a href="chip-devices.html#uart">UART device</a>. The provider only stands between it and the data matrix.</li>
 <li><strong>It appears by itself.</strong> Make a UART <a class="term" href="words.html#device">device</a> with the setting "framed", and its provider is there. Remove the device, and the provider goes too.</li>

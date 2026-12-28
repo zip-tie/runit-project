@@ -33,10 +33,10 @@
 </svg>
 </figure>
 
-<h2>What names a pin</h2>
+<h2 id="what-names-a-pin">What names a pin</h2>
 <p>Two things: the <a class="term" href="words.html#device">device</a> and the number of the pin on it. So "pin 3 of the expander" and "pin 3 of the chip" are different pins, used by the same commands.</p>
 
-<h2>What a pin can be</h2>
+<h2 id="what-a-pin-can-be">What a pin can be</h2>
 <div class="table">
 <table>
 <thead><tr><th>Mode</th><th>What it does</th><th>For example</th></tr></thead>
@@ -52,14 +52,14 @@
 </div>
 <p>No device can do all of it. Each one lists what it can, and asking for more is an error.</p>
 
-<h2>What can be done with it</h2>
+<h2 id="what-can-be-done-with-it">What can be done with it</h2>
 <ul>
 <li><strong>One pin.</strong> Switch, turn over, read, set the PWM and its frequency, set or measure a voltage, put it back as it was.</li>
 <li><strong>Many at once.</strong> Read all levels or voltages of a device in one command. So one <a href="watches.html">watch</a> can follow a whole device.</li>
 <li><strong>Ask.</strong> Which pins there are and which are taken.</li>
 </ul>
 
-<h2>Who may switch a pin</h2>
+<h2 id="who-may-switch-a-pin">Who may switch a pin</h2>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 210" role="group" aria-label="How a pin gets an owner">
   <path class="flow" d="M210 29H250" marker-end="url(#tip)"/>
@@ -77,7 +77,7 @@
 </figure>
 <p>Without this, a <a class="term" href="words.html#program">program</a> could switch a pin in the middle of a servo's pulse. Pins the chip needs for itself, such as those of its memory, are locked from the start and belong to nobody.</p>
 
-<h2>When a pin changes</h2>
+<h2 id="when-a-pin-changes">When a pin changes</h2>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 130" role="group" aria-label="From a change on a pin to a reaction">
   <path class="flow" d="M170 65H210" marker-end="url(#tip)"/>
@@ -95,10 +95,10 @@
 <li><strong>It has to be switched on.</strong> Without it a change is not told, only read.</li>
 </ul>
 
-<h2>Exact times</h2>
+<h2 id="exact-times">Exact times</h2>
 <p>Some sensors talk only by the length of pulses. A program is not exact enough for that, so the pin does it: one pulse of an exact length, or a list of the times when the level changed. Only the pins of the chip itself can do it, and only <a class="term" href="words.html#driver">drivers</a> can ask for it.</p>
 
-<h2>What happens on stop</h2>
+<h2 id="what-happens-on-stop">What happens on stop</h2>
 <p>On the ESP32, PWM goes off and outputs nobody owns go to a safe level. An output with an owner is left to its owner, which makes its part safe itself. An expander switches off all its outputs. After that everything comes back as it was.</p>
 
 <h2 id="reference">Reference</h2>

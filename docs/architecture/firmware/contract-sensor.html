@@ -33,10 +33,10 @@
 </svg>
 </figure>
 
-<h2>Channels</h2>
+<h2 id="channels">Channels</h2>
 <p>A sensor has one channel for each thing it measures. The names and units, such as °C or %, are in the description of the <a class="term" href="words.html#driver">driver</a>, and the app shows them. The board sends only numbers: whole ones, in thousandths of the unit.</p>
 
-<h2>Reading does not measure</h2>
+<h2 id="reading-does-not-measure">Reading does not measure</h2>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 80" role="group" aria-label="A sensor measures in its own time">
   <path class="flow" d="M180 39H230" marker-end="url(#tip)"/>
@@ -50,7 +50,7 @@
 </figure>
 <p>Some sensors need almost a second. The driver measures with a timer, and a read takes the last value and never waits.</p>
 
-<h2>When there is no value</h2>
+<h2 id="when-there-is-no-value">When there is no value</h2>
 <p>An old value never stands in for a missing one. The read is then an error that says why: not measured yet, no answer, damaged data or out of range. So a <a class="term" href="words.html#program">program</a> does not go on heating because a cable has come off.</p>
 
 <h2 id="reference">Reference</h2>

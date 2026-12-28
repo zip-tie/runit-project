@@ -34,7 +34,7 @@
 </svg>
 </figure>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <ul>
 <li><strong>A critical error stops the board.</strong> This does not wait in the <a class="term" href="words.html#queue">queue</a>. Only a device set to have its errors ignored does not cause it.</li>
 <li><strong>Importance.</strong> Each device has one. The more important it is, the milder the errors that cause a reaction. At first only a critical one does.</li>
@@ -42,7 +42,7 @@
 <li><strong>Only its own devices.</strong> An error of a device on another board counts here as an error of the remote device. What happened deeper on that board is its own business.</li>
 </ul>
 
-<h2>No endless loops</h2>
+<h2 id="no-endless-loops">No endless loops</h2>
 <p>A reaction can fail too, for example when the reset gives the same error. Such errors are reported but cause no further reaction.</p>
 
 <h2 id="reference">Reference</h2>

@@ -8,7 +8,6 @@
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../tree.js"></script>
-<script src="../code.js"></script>
 </head>
 <body>
 <main>
@@ -29,17 +28,17 @@
 </svg>
 </figure>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <ul>
 <li><strong>Both at once.</strong> A message goes out over USB and over UART0. So the app works on either socket of the board and nothing has to be chosen.</li>
 <li><strong>One does not hold up the other.</strong> A slow or unplugged side is skipped.</li>
 <li><strong>Text and messages on one line.</strong> When the chip starts or crashes, it prints text on the same line. Each message has a mark and a <a href="core.html#crc">checksum</a>, so the board and the app leave out what is not one. A plain terminal still shows the text.</li>
 </ul>
 
-<h2>What goes over it</h2>
+<h2 id="what-goes-over-it">What goes over it</h2>
 <p>One <a class="term" href="words.html#session">session</a> with everything: commands, <a class="term" href="words.html#event">events</a>, errors, live values and logs. Over Bluetooth and MQTT the logs and live values have their own channels, but a cable has only one line.</p>
 
-<h2>Good to know</h2>
+<h2 id="good-to-know">Good to know</h2>
 <ul>
 <li>The pins of UART0 belong to the console. No <a class="term" href="words.html#device">device</a> can take them.</li>
 <li>What the line does not take in time is lost, and the board works on.</li>

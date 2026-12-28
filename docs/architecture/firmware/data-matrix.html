@@ -16,7 +16,7 @@
 <p>The data matrix joins the parts of the firmware that send and take data. It works like a patch panel: every part plugs in with a
 <em>port</em>, and a <em>link</em> joins two ports. What one sends, the other gets, unchanged.</p>
 
-<h2>Ports and links</h2>
+<h2 id="ports-and-links">Ports and links</h2>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 330" role="group" aria-label="Three ways ports are linked">
   <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
@@ -42,7 +42,7 @@
 <li>A port can have many links out. It can also send to one port by name, as an answer does.</li>
 </ul>
 
-<h2>One port for everyone</h2>
+<h2 id="one-port-for-everyone">One port for everyone</h2>
 <p>All ports are the same type, <a href="#data_matrix_port_t"><code>data_matrix_port_t</code></a>, with the same calls. What
 differs is who has the port, its name and what its <code>in</code> does with a packet.</p>
 <div class="table">
@@ -58,7 +58,7 @@ differs is who has the port, its name and what its <code>in</code> does with a p
 </div>
 <p>A port that only sends, as the log's does, has no <code>in</code>.</p>
 
-<h2>Why it is there</h2>
+<h2 id="why-it-is-there">Why it is there</h2>
 <div class="table">
 <table>
 <thead><tr><th>How it is</th><th>What it gives</th></tr></thead>

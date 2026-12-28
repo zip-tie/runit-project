@@ -8,7 +8,6 @@
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../tree.js"></script>
-<script src="../code.js"></script>
 </head>
 <body>
 <main>
@@ -55,7 +54,7 @@
 </table>
 </div>
 
-<h2>What it gives</h2>
+<h2 id="what-it-gives">What it gives</h2>
 <ul>
 <li><strong>Parts can be exchanged.</strong> Another motor driver, another display: the <a class="term" href="words.html#program">program</a> stays the same.</li>
 <li><strong>A new chip works at once.</strong> Its driver fills in the commands of a contract. All blocks, screens and other drivers that use the contract work with it.</li>
@@ -63,7 +62,7 @@
 <li><strong>It can be tested without hardware.</strong> A <a href="virtual-devices.html#test-device">test device</a> answers to most contracts like a real one.</li>
 </ul>
 
-<h2>Contract or its own command</h2>
+<h2 id="contract-or-its-own-command">Contract or its own command</h2>
 <div class="table">
 <table>
 <thead><tr><th></th><th>From a contract</th><th>Its own</th></tr></thead>
@@ -76,7 +75,7 @@
 </div>
 <p>A device can have several contracts. The motor driver is an H-bridge and also a power monitor, because it measures the current of its motors. It can also leave out a command its chip cannot do. Then that command is refused, and the app does not show it.</p>
 
-<h2>What a contract promises</h2>
+<h2 id="what-a-contract-promises">What a contract promises</h2>
 <ul>
 <li>The same command means the same everywhere, in the same units.</li>
 <li>A value the chip cannot do is refused. It is never quietly changed.</li>

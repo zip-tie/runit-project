@@ -92,7 +92,7 @@ SYS_DATA_PROVIDER_TYPE_DEFINE(SYS_DATA_PROVIDER_TYPE_MY, my_cfg_t, my_t,
 <li>Add it to <code>PRIV_REQUIRES</code> of <code>components/app/runit</code>.</li>
 </ol>
 
-<h2>Rules</h2>
+<h2 id="rules">Rules</h2>
 <ul>
 <li><code>in</code> copies what it keeps and waits for room only for a limited time. Several <a class="term" href="words.html#task">tasks</a> may call it at once.</li>
 <li>Receiving runs beside <code>in</code>. The driver guards what both use.</li>

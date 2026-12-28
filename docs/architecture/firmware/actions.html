@@ -35,7 +35,7 @@
 </svg>
 </figure>
 
-<h2>What is stored</h2>
+<h2 id="what-is-stored">What is stored</h2>
 <div class="bytes"><span><code>id</code>kind and number</span><span><code>firmware</code>version</span><span><code>length</code>of the command</span><span><code>command</code>key, side, values</span><span><code>length</code>of the next</span><span><code>command</code>key, side, values</span></div>
 <p>Actions are kept in <a class="term" href="words.html#nvs">NVS</a>. The kind in the ID keeps groups apart:</p>
 <div class="table">
@@ -52,7 +52,7 @@
 </div>
 <p>Every board also has a few ready ones: resume, suspend or reset all devices, and restart.</p>
 
-<h2>Why settings are commands</h2>
+<h2 id="why-settings-are-commands">Why settings are commands</h2>
 <ul>
 <li><strong>What works live also works after a restart.</strong> The stored setting is the very command that was tried, and it goes through the same checks.</li>
 <li><strong>No module needs code to save its settings.</strong> Whatever can be set by a command can be stored.</li>
@@ -60,7 +60,7 @@
 <li><strong>The app can read it back,</strong> also from a board it did not set up.</li>
 </ul>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <ul>
 <li><strong>Written whole or not at all.</strong> The pieces are collected in memory and stored in one write. If the connection breaks before, the old action stays.</li>
 <li><strong>One writer at a time.</strong> A new one replaces an unfinished draft, so an app that has gone does not block the next.</li>

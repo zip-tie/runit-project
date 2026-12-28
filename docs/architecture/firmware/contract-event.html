@@ -27,7 +27,7 @@
 </svg>
 </figure>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <ul>
 <li><strong>It asks for an event.</strong> For example "falling edge on pin 3". Everything else does not reach it.</li>
 <li><strong>It gets it as a command.</strong> So an event waits while another command runs, and the <a class="term" href="words.html#driver">driver</a> needs no <a class="term" href="words.html#lock">lock</a> of its own.</li>
@@ -35,7 +35,7 @@
 <li><strong>Never the wrong device.</strong> If the device has been removed meanwhile and another one has its ID, the event is dropped.</li>
 </ul>
 
-<h2>Who uses it</h2>
+<h2 id="who-uses-it">Who uses it</h2>
 <ul>
 <li>The <a href="external-chips.html#io">I/O expander</a> hears that its wire was pulled and looks which pin changed.</li>
 <li>The <a href="external-chips.html#motor-driver">motor driver</a> hears about a fault.</li>

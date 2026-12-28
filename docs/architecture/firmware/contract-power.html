@@ -35,17 +35,17 @@
 </svg>
 </figure>
 
-<h2>Power monitor</h2>
+<h2 id="power-monitor">Power monitor</h2>
 <p>Measures the voltage, current and power of each channel. Give it a limit, and an <a class="term" href="words.html#event">event</a> tells when the current goes over it: a warning or a critical one. Not every chip can do all of it: a motor driver tells only the current, and some have no limits.</p>
 
-<h2>Regulator</h2>
+<h2 id="regulator">Regulator</h2>
 <p>One output. It can be switched on and off, and its voltage and highest current can be set. Events tell when the output is ready and when the chip had to protect itself: too much voltage or current, a short circuit, heat.</p>
 <p>If the <a class="term" href="words.html#project">project</a> has a <a href="power.html">power manager</a>, every change goes through it first.</p>
 
-<h2>USB-C power</h2>
+<h2 id="usb-c-power">USB-C power</h2>
 <p>A USB-C charger offers several voltages. This contract shows the offers and asks for one. An event tells when another charger is plugged in.</p>
 
-<h2>Supply switch</h2>
+<h2 id="supply-switch">Supply switch</h2>
 <p>Chooses between two inputs or none. It always lets go of the first before it takes the second. When it is <a class="term" href="words.html#suspend">suspended</a> both are off, and after that the chosen one comes back.</p>
 
 <h2 id="reference">Reference</h2>

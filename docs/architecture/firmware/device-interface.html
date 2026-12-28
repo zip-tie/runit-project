@@ -37,7 +37,7 @@
 </svg>
 </figure>
 
-<h2>What a driver gives</h2>
+<h2 id="what-a-driver-gives">What a driver gives</h2>
 <div class="table">
 <table>
 <thead><tr><th>Part</th><th>When it is called</th><th>What it does</th></tr></thead>
@@ -51,7 +51,7 @@
 </div>
 <p>That is all. There is no "remove", because the registry gives back everything the driver took.</p>
 
-<h2>What it does not have to do</h2>
+<h2 id="what-it-does-not-have-to-do">What it does not have to do</h2>
 <ul>
 <li><strong>Lock.</strong> Only one command of a device runs at a time.</li>
 <li><strong>Check who, when and how much.</strong> A command of the wrong length, for a <a class="term" href="words.html#suspend">suspended</a> device or during a stop does not reach the driver.</li>
@@ -59,10 +59,10 @@
 <li><strong>Know about the app or other boards.</strong> For a driver a command is a command.</li>
 </ul>
 
-<h2>Its own commands or those of a kind</h2>
+<h2 id="its-own-commands-or-those-of-a-kind">Its own commands or those of a kind</h2>
 <p>If the part has pins, is a sensor or drives a motor, the driver takes the <a href="contracts.html">contract</a> of that kind and fills in its commands. Everything that works with this kind then works with the new part. What only this part can do gets a command of its own.</p>
 
-<h2>A device that works by itself</h2>
+<h2 id="a-device-that-works-by-itself">A device that works by itself</h2>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 180" role="group" aria-label="What sets a driver going">
   <path class="flow" d="M230 29H300V84H340" marker-end="url(#tip)"/>
@@ -136,7 +136,7 @@ static const sys_device_op_t k_ops[] = {OP_ENTRY(OWN_LAMP, OP_BRIGHTNESS)};
 SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code></pre>
 </details>
 
-<h2>Rules</h2>
+<h2 id="rules">Rules</h2>
 <ul>
 <li>Only drivers of the chip itself use the functions of <a class="term" href="words.html#esp-idf">ESP-IDF</a>. The others go through devices.</li>
 <li>A driver never asks which driver another device has. It asks whether that device can do what it needs.</li>

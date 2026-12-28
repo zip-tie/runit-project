@@ -38,18 +38,18 @@ an app or another board is asking.</p>
 </figure>
 <p>You can follow this command step by step on the <a href="index.html#run-diagram">diagram</a>, under "Another board".</p>
 
-<h2>All boards are equal</h2>
+<h2 id="all-boards-are-equal">All boards are equal</h2>
 <p>There is no master. Every board runs the same firmware and can use the devices of the others, also both ways at once. Each has a
 number in the project, its board ID, which the app gives it. A replaced board gets the same ID and takes over the place of the old one.</p>
 
-<h2>How they are linked</h2>
+<h2 id="how-they-are-linked">How they are linked</h2>
 <ol>
 <li><strong>A way.</strong> Two boards are linked by a wire between their <a class="term" href="words.html#i2c">UARTs</a> or by Bluetooth. To the rest of the firmware both are <a href="providers.html">providers</a>.</li>
 <li><strong>A <a href="sessions.html">session</a>.</strong> The boards say hello and it opens. It is the same on every board, so nothing more has to be set.</li>
 </ol>
 <p>The link is stored as an <a href="actions.html">action</a>, so after a start the boards find each other without the app.</p>
 
-<h2>A device of another board</h2>
+<h2 id="a-device-of-another-board">A device of another board</h2>
 <p>To use a servo of board 2, board 1 gets a <em>remote device</em>. It is only a name with two values: which board, and the ID of
 the device there. From then on it is used like a device of its own.</p>
 <p>So a <a class="term" href="words.html#program">program</a> does not change when a device moves to another board. Only the time differs:</p>
@@ -66,7 +66,7 @@ the device there. From then on it is used like a device of its own.</p>
 <p>After a write over Bluetooth, a read can still give the old value for a moment. A program that needs the new one waits until
 it changes.</p>
 
-<h2>What goes between boards</h2>
+<h2 id="what-goes-between-boards">What goes between boards</h2>
 <div class="table">
 <table>
 <thead><tr><th>What</th><th>When</th></tr></thead>
@@ -81,14 +81,14 @@ it changes.</p>
 </table>
 </div>
 
-<h2>One board far</h2>
+<h2 id="one-board-far">One board far</h2>
 <p>A command from a board ends on the board it was sent to. Board 1 can use a device of board 2, but not reach board 3 through it. To
 use a device of board 3 it needs a link of its own with it.</p>
 <p>This rule keeps it simple: boards linked in a ring cannot send a command round forever, and two boards never wait for each other.</p>
 <p>The app is an exception. Connected to one board, it can also work with the boards linked to it: the board passes its commands on
 and brings the answers back.</p>
 
-<h2>When the link breaks</h2>
+<h2 id="when-the-link-breaks">When the link breaks</h2>
 <ul>
 <li><strong>Calls fail with a clear error:</strong> the board of this device is not reached. The rest of the program can go on.</li>
 <li><strong>It comes back by itself.</strong> The boards keep saying hello. When the session opens again, the next call works and the <a class="term" href="words.html#event">events</a> come again.</li>

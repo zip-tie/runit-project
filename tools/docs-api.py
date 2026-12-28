@@ -36,6 +36,9 @@ the length of the next two fields; `bytes of 2 after 1` leaves out the first fie
 `<!-- file runit-esp/tools/package/template/device/device_lm75.c -->` ... `<!-- /file -->` is a file of the project as it is, or a part of it:
 `<!-- file PATH | first | last -->` goes from the line that has `first` up to the next one that has `last`, `| end` to the end.
 
+Every page has the same frame, made here from its heading: the title, the styles, the scripts it needs. A new page is a file with a
+`<main>`; what goes into it is in docs/architecture/README.md, and what is not as told there stops this tool.
+
 The index of the search (search-index.js) is made here too, from the texts of all pages.
 
     python tools/docs-api.py            writes the pages and the index
@@ -423,7 +426,7 @@ class Uses:
         self.pages = pages
         self.texts = texts
         self.core = {row[1]: row[2] for row in
-                     re.finditer(r'<tr id="(\w+)"><td><strong>(.*?)</strong>', texts.get(CORE_PAGE, ""))}
+                     re.finditer(r'<tr id="(\w+)"><td>(.*?)</td>', texts.get(CORE_PAGE, ""))}
         self.folders, self.headers = {}, {}
         for path in sorted(COMPONENTS.rglob("*.h")):
             if "host_test" not in path.parts:
@@ -627,9 +630,9 @@ class Blocks:
                 does = Writer.escaped(block["description"])
                 if len(variants := [v["alias"] for v in block.get("variants", [])]) > 1:
                     does += f"<br>Can be: {Writer.escaped(', '.join(variants))}."
-                rows.append((f'<a href="{self.pages[block["id"]].name}"><strong>{Writer.escaped(block["alias"])}</strong></a>', does))
+                rows.append((f'<a href="{self.pages[block["id"]].name}">{Writer.escaped(block["alias"])}</a>', does))
             out += [f'<h2 id="{category["const"]}">{Writer.escaped(category["title"])}</h2>', f"<p>{Writer.escaped(category['description'])}</p>",
-                    *[line.replace("<table>", '<table class="words">') for line in table("", ("Block", "What it does"), rows)[1:]]]
+                    *table("", ("Block", "What it does"), rows)[1:]]
         return "\n".join(out) + "\n"
 
     @staticmethod
@@ -929,6 +932,61 @@ class Sections(HTMLParser):
             self.sections[-1][0 if self.title is not None else 2] += data + ("" if self.title is not None else " ")
 
 
+DESCRIPTION = re.compile(r'<meta name="description" content="([^"]*)">')
+# Which script a page needs, and by what in it.
+SCRIPTS = (("code.js", "<pre"), ("follow.js", "data-follow="), ("block-models.js", 'class="sim"'), ("block-sim.js", 'class="sim"'),
+           ("block-scenes.js", 'class="sim"'))
+
+
+def framed(page, text):
+    """The page with its frame made anew: only what is between <main> and </main> is written by hand, and its description."""
+    main = re.search(r"<main>.*</main>", text, re.S)
+    if main is None:
+        raise DocsError(f"{page.relative_to(ROOT).as_posix()} has no <main>")
+    heading = one_line(re.sub(r"<.*?>", "", (re.search(r"<h1>(.*?)</h1>", main[0]) or ["", ""])[1]))
+    lead = one_line(re.sub(r"<.*?>", "", (re.search(r"<p[^>]*>(.*?)</p>", main[0], re.S) or ["", ""])[1]))
+    described = DESCRIPTION.search(text)
+    up = "../" * len(page.relative_to(PAGES).parts[:-1])
+    scripts = ["tree.js", *(name for name, sign in SCRIPTS if sign in main[0])]
+    return "\n".join([
+        "<!DOCTYPE html>", '<html lang="en">', "<head>", '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"<title>{heading}{'' if page == PAGES / 'index.html' else ' · runIT architecture'}</title>",
+        f'<meta name="description" content="{described[1] if described else html.escape(html.unescape(lead))}">',
+        f'<link rel="icon" href="{up}../assets/favicon.svg" type="image/svg+xml">', f'<link rel="stylesheet" href="{up}docs.css">',
+        *(f'<script src="{up}{name}"></script>' for name in scripts), "</head>", "<body>", main[0], "</body>", "</html>", ""])
+
+
+def layout_problems(pages):
+    """Where a page is not laid out as all are (docs/architecture/README.md), or a link leads nowhere."""
+    classes = set(re.findall(r"\.([a-zA-Z][\w-]*)", (PAGES / "docs.css").read_text(encoding="utf-8")))
+    bare = {page: re.sub(r"<pre.*?</pre>", "", text, flags=re.S) for page, text in pages.items()}
+    ids = {}
+    for page, text in pages.items():
+        sections = Sections(text)
+        ids[page] = sections.ids | {row[1] for row in sections.sections}
+    for page, text in bare.items():
+        name = page.relative_to(PAGES).as_posix()
+        if not re.search(r"<main>\s*<h1>[^\n]*</h1>\s*<p\b", text) or text.count("<h1") != 1:
+            yield f"{name}: it starts with one <h1> and a <p> that says what it is about"
+        if "<h2>" in text:
+            yield f"{name}: an <h2> has no id"
+        if 'id="reference"' in text and re.findall(r'<h2 id="([^"]+)"', text)[-1] != "reference":
+            yield f"{name}: the Reference comes last"
+        if re.search(r'<style|\sstyle="', text):
+            yield f"{name}: styles are in docs.css only"
+        unknown = {c for found in re.findall(r'class="([^"]+)"', text) for c in found.split()} - classes
+        if unknown:
+            yield f"{name}: docs.css has no class {', '.join(sorted(unknown))}"
+        for link in re.findall(r'<a\b[^>]*?href="([^"]+)"', text):
+            if link.startswith(("https://", "http://")):
+                continue
+            path, _, at = link.partition("#")
+            to = (page.parent / path).resolve() if path else page
+            if to not in pages or (at and at not in ids[to]):
+                yield f"{name}: the link {link} leads nowhere"
+
+
 def index_of(pages):
     rows = []
     for page, text in pages.items():
@@ -984,12 +1042,15 @@ def main(arguments):
         made = DRIVERS.sub(lambda b: b[1] + drivers.all() + b[3], made)
         made = BLOCK.sub(lambda b: b[1] + writer.block(page, b["header"], b["symbols"].split()) + b[5], made)
         made = FILE.sub(lambda b: b[1] + file_text(b["path"], b["first"], b["last"]) + b[6], made)
-        made = FRAME.sub(wire.frame, made)
+        made = framed(page, FRAME.sub(wire.frame, made))
         if made != text:
             stale.append(page.relative_to(ROOT).as_posix())
             pages[page] = made
             if not arguments:
                 page.write_text(made, encoding="utf-8", newline="\n")
+    problems = list(layout_problems(pages))
+    if problems:
+        raise DocsError("\n  ".join(["pages that are not laid out as the others:", *problems]))
     index = index_of(pages)
     if not INDEX.is_file() or INDEX.read_text(encoding="utf-8") != index:
         stale.append(INDEX.relative_to(ROOT).as_posix())

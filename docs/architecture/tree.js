@@ -365,9 +365,10 @@
     if (next) main.append(el('p', { class: 'next' }, 'Next: ', linkTo(next)))
   }
 
-  const mapList = (nodes) => el('ul', {}, ...nodes.map((node) => {
+  /** Two levels of a layer: with all of them the columns run into each other. */
+  const mapList = (nodes, levels = 2) => el('ul', {}, ...nodes.map((node) => {
     const item = el('li', {}, linkTo(node))
-    if (node.children) item.append(mapList(node.children))
+    if (node.children && levels > 1) item.append(mapList(node.children, levels - 1))
     return item
   }))
 

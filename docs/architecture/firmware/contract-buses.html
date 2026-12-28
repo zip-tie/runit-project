@@ -29,7 +29,7 @@
 </svg>
 </figure>
 
-<h2>Which is which</h2>
+<h2 id="which-is-which">Which is which</h2>
 <div class="table">
 <table>
 <thead><tr><th></th><th>I2C</th><th>SPI</th></tr></thead>
@@ -41,24 +41,24 @@
 </table>
 </div>
 
-<h2>From a chip to its bus</h2>
+<h2 id="from-a-chip-to-its-bus">From a chip to its bus</h2>
 <ol>
 <li><strong>Attach.</strong> When a <a class="term" href="words.html#device">device</a> is made, its driver takes an address or a select wire. If somebody has it already, it is refused and told who.</li>
 <li><strong>Transfer.</strong> Only the owner can talk to the chip.</li>
 <li><strong>Let go.</strong> When the device is removed, the address is free again. The bus itself cannot be removed while a chip is on it.</li>
 </ol>
 
-<h2>I2C: help when something is wrong</h2>
+<h2 id="i2c-help-when-something-is-wrong">I2C: help when something is wrong</h2>
 <ul>
 <li><strong>Scan.</strong> Shows which addresses answer. The first thing to try with a new board.</li>
 <li><strong>Recover.</strong> Frees a bus on which a chip hangs and holds the wire.</li>
 <li><strong>Raw access.</strong> Read or write a register of a chip that has no driver yet.</li>
 </ul>
 
-<h2>SPI: nobody waits</h2>
+<h2 id="spi-nobody-waits">SPI: nobody waits</h2>
 <p>A picture for a display is large. A transfer can be put in a <a class="term" href="words.html#queue">queue</a> and goes out by itself, and the driver is told when it is done. The transfers of one chip stay in order. SPI has no commands for the app, only for drivers.</p>
 
-<h2>A bus is not stopped</h2>
+<h2 id="a-bus-is-not-stopped">A bus is not stopped</h2>
 <p>When everything is <a class="term" href="words.html#suspend">suspended</a>, the buses go on. The chips on them need the bus to be told to switch off.</p>
 
 <h2 id="reference">Reference</h2>

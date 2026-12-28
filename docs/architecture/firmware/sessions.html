@@ -90,7 +90,7 @@ session knows who sent them and what kind they are.</p>
 </table>
 </div>
 <p>A control frame is a message between the two sessions themselves: hello, ping, pong and "no session". It goes no further.</p>
-<h2>Its ports</h2>
+<h2 id="its-ports">Its ports</h2>
 <p>Toward the <a class="term" href="words.html#provider">provider</a> everything goes through one port. On the other side there is one for each kind of data:</p>
 <div class="table">
 <table>
@@ -104,7 +104,7 @@ session knows who sent them and what kind they are.</p>
 </div>
 <p>So the ports decide what the other end can do. With no port for commands, it cannot control the board.</p>
 
-<h2>How it opens and ends</h2>
+<h2 id="how-it-opens-and-ends">How it opens and ends</h2>
 <p>Follow it on the diagram, under "Opening and ending". The rules behind it:</p>
 <ul>
 <li><strong>Nothing passes before the hellos.</strong> Each side says who it is and repeats the other's start number. Two peers with the same ID are refused.</li>
@@ -113,7 +113,7 @@ session knows who sent them and what kind they are.</p>
 <li><strong>The ports stay</strong> when it ends, so the next hello opens it again.</li>
 </ul>
 
-<h2>Board and client</h2>
+<h2 id="board-and-client">Board and client</h2>
 <div class="table">
 <table>
 <thead><tr><th></th><th>Client</th><th>Board</th></tr></thead>

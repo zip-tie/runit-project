@@ -29,7 +29,7 @@
 </svg>
 </figure>
 
-<h2>What it can do</h2>
+<h2 id="what-it-can-do">What it can do</h2>
 <div class="table">
 <table>
 <thead><tr><th>Command</th><th>What the motor does</th></tr></thead>
@@ -42,13 +42,13 @@
 </table>
 </div>
 
-<h2>Whole or half</h2>
+<h2 id="whole-or-half">Whole or half</h2>
 <p>A channel is a whole bridge for a motor that turns both ways, or half of one for a load that is only on or off, such as a valve or a pump. A half bridge refuses a negative strength.</p>
 
-<h2>Faults</h2>
+<h2 id="faults">Faults</h2>
 <p>The chip notices too much current, heat or too low a supply. It tells by an <a href="events.html">event</a> which channel and why. If the fault switched the channel off, it does not drive until the fault is cleared. Brake and coast always work.</p>
 
-<h2>What is not in it</h2>
+<h2 id="what-is-not-in-it">What is not in it</h2>
 <p>Ramps, a dead zone or "speed in percent" are not here. The <a href="virtual-devices.html#dc-motor">DC motor</a> adds them on top. A current limit differs from chip to chip, so it is a command of the <a class="term" href="words.html#driver">driver</a>.</p>
 
 <h2 id="reference">Reference</h2>

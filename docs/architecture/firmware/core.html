@@ -8,7 +8,6 @@
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../tree.js"></script>
-<script src="../code.js"></script>
 </head>
 <body>
 <main>
@@ -32,34 +31,34 @@
 </svg>
 </figure>
 
-<h2>The parts</h2>
+<h2 id="the-parts">The parts</h2>
 <div class="table">
-<table class="words">
+<table>
 <tbody>
-<tr id="cmd"><td><strong>Command format</strong></td><td>How a command and an answer look in memory, and how a module takes one apart.</td></tr>
-<tr id="router"><td><strong>Router</strong></td><td>Finds the module a command is for. See <a href="router.html">Router</a>.</td></tr>
-<tr id="router_queue"><td><strong>Command queue</strong></td><td>Where commands wait for their turn, with a separate one for urgent commands. Also sends this board's own commands to another board.</td></tr>
-<tr id="data_matrix"><td><strong>Data matrix</strong></td><td>Passes messages between ports. See <a href="data-matrix.html">Data matrix</a>.</td></tr>
-<tr id="errors"><td><strong>Errors</strong></td><td>Error chains and where they are reported. See <a href="errors.html">Errors</a>.</td></tr>
-<tr id="nvs_store"><td><strong>NVS store</strong></td><td>Keeps named values in flash, so they survive a power cut.</td></tr>
-<tr id="timer"><td><strong>Timers</strong></td><td>Run something later or again and again.</td></tr>
-<tr id="time"><td><strong>Clock</strong></td><td>What time it is, and how long something took.</td></tr>
-<tr id="mem"><td><strong>Memory</strong></td><td>Hands out memory: the fast one inside the chip or the large one beside it.</td></tr>
-<tr id="board_id"><td><strong>Board identity</strong></td><td>The board's ID in the project, its name, and a number made new at each start.</td></tr>
-<tr id="link_frame"><td><strong>Framing</strong></td><td>Cuts a long message into pieces for a line and joins them on the other side. Finds damaged ones.</td></tr>
-<tr id="link_txq"><td><strong>Send queue</strong></td><td>Messages waiting for a line: urgent ones first, and those that can be lost do not take the last room.</td></tr>
-<tr id="crc"><td><strong>Checksum</strong></td><td>A number made from data. If it differs on the other side, the data is damaged.</td></tr>
-<tr id="stats_counter"><td><strong>Counters</strong></td><td>Count what was lost where nobody could be told, such as in a full queue.</td></tr>
-<tr id="package"><td><strong>Package loader</strong></td><td>Loads drivers that are not part of the firmware. See <a href="packages.html">Packages</a>.</td></tr>
-<tr id="random"><td><strong>Random numbers</strong></td><td>From the chip's generator.</td></tr>
-<tr id="board_log"><td><strong>Driver log</strong></td><td>Lets a driver write a line to the <a href="log.html">log</a>.</td></tr>
-<tr id="uart_fifo"><td><strong>UART repair</strong></td><td>Puts right a UART that hands its bytes over late.</td></tr>
-<tr id="utils"><td><strong>Building blocks</strong></td><td>Small helpers, and the way modules add themselves to the firmware when it is built.</td></tr>
+<tr id="cmd"><td>Command format</td><td>How a command and an answer look in memory, and how a module takes one apart.</td></tr>
+<tr id="router"><td>Router</td><td>Finds the module a command is for. See <a href="router.html">Router</a>.</td></tr>
+<tr id="router_queue"><td>Command queue</td><td>Where commands wait for their turn, with a separate one for urgent commands. Also sends this board's own commands to another board.</td></tr>
+<tr id="data_matrix"><td>Data matrix</td><td>Passes messages between ports. See <a href="data-matrix.html">Data matrix</a>.</td></tr>
+<tr id="errors"><td>Errors</td><td>Error chains and where they are reported. See <a href="errors.html">Errors</a>.</td></tr>
+<tr id="nvs_store"><td>NVS store</td><td>Keeps named values in flash, so they survive a power cut.</td></tr>
+<tr id="timer"><td>Timers</td><td>Run something later or again and again.</td></tr>
+<tr id="time"><td>Clock</td><td>What time it is, and how long something took.</td></tr>
+<tr id="mem"><td>Memory</td><td>Hands out memory: the fast one inside the chip or the large one beside it.</td></tr>
+<tr id="board_id"><td>Board identity</td><td>The board's ID in the project, its name, and a number made new at each start.</td></tr>
+<tr id="link_frame"><td>Framing</td><td>Cuts a long message into pieces for a line and joins them on the other side. Finds damaged ones.</td></tr>
+<tr id="link_txq"><td>Send queue</td><td>Messages waiting for a line: urgent ones first, and those that can be lost do not take the last room.</td></tr>
+<tr id="crc"><td>Checksum</td><td>A number made from data. If it differs on the other side, the data is damaged.</td></tr>
+<tr id="stats_counter"><td>Counters</td><td>Count what was lost where nobody could be told, such as in a full queue.</td></tr>
+<tr id="package"><td>Package loader</td><td>Loads drivers that are not part of the firmware. See <a href="packages.html">Packages</a>.</td></tr>
+<tr id="random"><td>Random numbers</td><td>From the chip's generator.</td></tr>
+<tr id="board_log"><td>Driver log</td><td>Lets a driver write a line to the <a href="log.html">log</a>.</td></tr>
+<tr id="uart_fifo"><td>UART repair</td><td>Puts right a UART that hands its bytes over late.</td></tr>
+<tr id="utils"><td>Building blocks</td><td>Small helpers, and the way modules add themselves to the firmware when it is built.</td></tr>
 </tbody>
 </table>
 </div>
 
-<h2>Why it is separate</h2>
+<h2 id="why-it-is-separate">Why it is separate</h2>
 <ul>
 <li><strong>One place to repair.</strong> A mistake in a queue is put right once, for Bluetooth, UART and MQTT together.</li>
 <li><strong>Easy to test.</strong> What depends on the chip is hidden behind these parts. In a test on a computer they are replaced, and time can be moved by hand. See <a href="testing.html">Testing</a>.</li>

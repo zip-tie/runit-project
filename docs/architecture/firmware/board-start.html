@@ -15,7 +15,7 @@
 <h1>Board and start</h1>
 <p>The same firmware runs on every board. What a particular board has, its <a class="term" href="words.html#bus">buses</a>, chips and connectors, is in its <em>profile</em>. The profile is stored on the board, so an app that sees it for the first time knows at once what it is.</p>
 
-<h2>What happens at start</h2>
+<h2 id="what-happens-at-start">What happens at start</h2>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 330" role="group" aria-label="The order of the start">
   <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
@@ -36,7 +36,7 @@
 </figure>
 <p>Steps 4 to 6 run stored <a href="actions.html">actions</a>. The <a class="term" href="words.html#program">program</a> is part of the <a class="term" href="words.html#project">project</a>.</p>
 
-<h2>When a board keeps crashing</h2>
+<h2 id="when-a-board-keeps-crashing">When a board keeps crashing</h2>
 <p>A wrong setting could crash the board at every start, and nobody could connect to correct it. So the board counts crashes that follow each other.</p>
 <div class="table">
 <table>
@@ -49,7 +49,7 @@
 </div>
 <p>Nothing stored is erased, and the app shows what was left out. A start that lasts a while clears the count.</p>
 
-<h2>The profile has two parts</h2>
+<h2 id="the-profile-has-two-parts">The profile has two parts</h2>
 <ul>
 <li><strong>The commands</strong> that create the <a class="term" href="words.html#device">devices</a>. The board only runs them.</li>
 <li><strong>A description in JSON</strong> that only the app reads. The board keeps it and gives it back.</li>

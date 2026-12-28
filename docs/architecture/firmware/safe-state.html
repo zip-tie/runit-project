@@ -35,7 +35,7 @@
 </svg>
 </figure>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <p>Follow it on the <a href="index.html#run-diagram">diagram</a>, under "A stop".</p>
 <ol>
 <li><strong>The switch goes on immediately,</strong> in the <a class="term" href="words.html#task">task</a> that found the reason. From then on nothing new can start: no write that starts something, no new device, no program.</li>
@@ -43,10 +43,10 @@
 <li><strong>Leaving is a command.</strong> It resumes every device. If one of them fails, the board stays safe. The program has to be started again on purpose.</li>
 </ol>
 
-<h2>The dead-man</h2>
+<h2 id="the-dead-man">The dead-man</h2>
 <p>A <a href="sessions.html">session</a> can guard safety. If the app or the other board is silent for too long, or the connection breaks, the board stops, as when a remote control goes out of range. It also tells the other linked boards to stop. The time limit is called the <em>dead-man</em>. An app that says goodbye before it leaves does not cause this.</p>
 
-<h2>What else this module does</h2>
+<h2 id="what-else-this-module-does">What else this module does</h2>
 <ul>
 <li><strong>Restart, ping, list of tasks.</strong> Commands for the board as a whole.</li>
 <li><strong>Time.</strong> Linked boards share one clock, so their <a class="term" href="words.html#event">events</a> can be put in order. The board whose clock the app set last gives it to the others.</li>

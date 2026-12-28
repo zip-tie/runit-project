@@ -16,7 +16,7 @@
 <p>Everything the app does on a board is a command, and every command goes through the router. It finds the part of the firmware
 the command is for and calls it.</p>
 
-<h2>Every module has a number</h2>
+<h2 id="every-module-has-a-number">Every module has a number</h2>
 <p>A <em>module</em> is a part of the firmware with one job: Wi-Fi, the <a class="term" href="words.html#device">devices</a>, the <a class="term" href="words.html#program">program</a>. Each has a number of its own, and in it
 every command has a code. Two numbers are enough to say what to do: the module and the command. The numbers
 themselves are in the <a href="#modules">list below</a>, which is made from the code.</p>
@@ -52,12 +52,12 @@ themselves are in the <a href="#modules">list below</a>, which is made from the 
 <h2 id="frame">What a command looks like</h2>
 <p>A command, its answer and an <a class="term" href="words.html#event">event</a> are all <em>frames</em>. They begin with the same four fields:</p>
 <div class="table">
-<table class="words">
+<table>
 <tbody>
-<tr><td><strong>Type</strong></td><td>A command, an answer or an event. An answer also says OK or error.</td></tr>
-<tr><td><strong>Sender</strong></td><td>The app, this board or another one.</td></tr>
-<tr><td><strong>Key</strong></td><td>The number of the module it is for, or of the one that answers.</td></tr>
-<tr><td><strong>Number</strong></td><td>Given by the sender and repeated in the answer, so it is clear what the answer is to.</td></tr>
+<tr><td>Type</td><td>A command, an answer or an event. An answer also says OK or error.</td></tr>
+<tr><td>Sender</td><td>The app, this board or another one.</td></tr>
+<tr><td>Key</td><td>The number of the module it is for, or of the one that answers.</td></tr>
+<tr><td>Number</td><td>Given by the sender and repeated in the answer, so it is clear what the answer is to.</td></tr>
 </tbody>
 </table>
 </div>
@@ -72,7 +72,7 @@ code of the command has two parts:</p>
 takes this command, whichever chip it is. A command only one type of device has, such as "set target" of the servo, says so in
 place of the kind.</p>
 
-<h2>Commands set up the board</h2>
+<h2 id="commands-set-up-the-board">Commands set up the board</h2>
 <p>The router is not only for control. There is no configuration file: the whole board is set up with commands.</p>
 <div class="table">
 <table>
@@ -92,7 +92,7 @@ place of the kind.</p>
 <p>A setting changes the board at once but is not stored. To keep it after a restart, the app stores the same
 commands on the board as an <a href="actions.html">action</a>.</p>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <ol>
 <li>A command waits in a <a class="term" href="words.html#queue">queue</a>. Urgent ones, such as stop, have a queue and a <a class="term" href="words.html#task">task</a> of their own and overtake the others.</li>
 <li>The router looks up the module by its number and hands it the rest. It does not know what the modules do.</li>

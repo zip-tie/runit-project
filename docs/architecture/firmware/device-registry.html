@@ -41,7 +41,7 @@
 
 <p>The guard is the <a href="power.html">power manager</a>, if the board uses it: it looks at commands to regulators. All others go straight to the lock.</p>
 
-<h2>What it does</h2>
+<h2 id="what-it-does">What it does</h2>
 <ul>
 <li><strong>One way in.</strong> A <a class="term" href="words.html#program">program</a>, a command from the app and another driver all go through the same steps. So the checks cannot be passed by.</li>
 <li><strong>One call at a time.</strong> Each device has a <a class="term" href="words.html#lock">lock</a>. Two <a class="term" href="words.html#task">tasks</a> cannot use one device at the same moment, but two devices work side by side.</li>
@@ -49,7 +49,7 @@
 <li><strong>It cleans up.</strong> What a device takes, such as pins or timers, is written down. When the device goes, the registry gives it all back. A driver cannot forget it.</li>
 </ul>
 
-<h2>The life of a device</h2>
+<h2 id="the-life-of-a-device">The life of a device</h2>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 150" role="group" aria-label="The states of a device">
   <path class="flow" d="M200 75H300" marker-end="url(#tip)"/>

@@ -65,13 +65,13 @@
 </svg>
 </figure>
 <div class="table">
-<table class="words">
+<table>
 <tbody>
-<tr><td><strong>Inputs</strong></td><td>Accessors. One that is not wired takes a fixed value from the block itself.</td></tr>
-<tr><td><strong>Outputs</strong></td><td>Objects the block writes. Threshold has none, its result is ENO.</td></tr>
-<tr><td><strong>EN</strong></td><td>"Enable": accessors that say whether the block acts. With none it always does. With several, one or all have to be true, as chosen.</td></tr>
-<tr><td><strong>ENO</strong></td><td>"Enable out": an object that is true when the block has acted. Wired to EN of the next block, it makes one follow the other. For some blocks, such as Threshold, it is the result.</td></tr>
-<tr><td><strong>Own data</strong></td><td>Its settings, and what it has to remember until the next time.</td></tr>
+<tr><td>Inputs</td><td>Accessors. One that is not wired takes a fixed value from the block itself.</td></tr>
+<tr><td>Outputs</td><td>Objects the block writes. Threshold has none, its result is ENO.</td></tr>
+<tr><td>EN</td><td>"Enable": accessors that say whether the block acts. With none it always does. With several, one or all have to be true, as chosen.</td></tr>
+<tr><td>ENO</td><td>"Enable out": an object that is true when the block has acted. Wired to EN of the next block, it makes one follow the other. For some blocks, such as Threshold, it is the result.</td></tr>
+<tr><td>Own data</td><td>Its settings, and what it has to remember until the next time.</td></tr>
 </tbody>
 </table>
 </div>
@@ -223,7 +223,7 @@
 <!-- /commands -->
 </details>
 <details class="ref">
-<summary>In C: blocks</summary>
+<summary>Blocks in C</summary>
 <!-- api vm/vm_core/block/vm_block.h: vm_block_data_t vm_block_type_t vm_block_is_enabled vm_block_set_eno -->
 <section class="api" id="vm_block_data_t">
 <h4>vm_block_data_t</h4>

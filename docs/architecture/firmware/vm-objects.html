@@ -25,12 +25,12 @@
 </svg>
 </figure>
 <div class="table">
-<table class="words">
+<table>
 <tbody>
-<tr><td><strong>Head</strong></td><td>The type, the size of the values, the length of the name and <a href="#flags">what is allowed</a>.</td></tr>
-<tr><td><strong>Mark</strong></td><td>The <a class="term" href="words.html#pass">pass</a> in which the value last changed. Whoever shows or sends values looks here and takes only what is new. Writing the same value again is not a change.</td></tr>
-<tr><td><strong>Values</strong></td><td>One, or a row of the same type. There is always at least one, and their number never changes.</td></tr>
-<tr><td><strong>Name</strong></td><td>May be missing. It is short, and capital letters matter: <code>Temp</code> is not <code>temp</code>.</td></tr>
+<tr><td>Head</td><td>The type, the size of the values, the length of the name and <a href="#flags">what is allowed</a>.</td></tr>
+<tr><td>Mark</td><td>The <a class="term" href="words.html#pass">pass</a> in which the value last changed. Whoever shows or sends values looks here and takes only what is new. Writing the same value again is not a change.</td></tr>
+<tr><td>Values</td><td>One, or a row of the same type. There is always at least one, and their number never changes.</td></tr>
+<tr><td>Name</td><td>May be missing. It is short, and capital letters matter: <code>Temp</code> is not <code>temp</code>.</td></tr>
 </tbody>
 </table>
 </div>
@@ -51,12 +51,12 @@
 <p>A block may read a value as another type than it is stored in. The last column says what becomes of it. Copying a whole object with <a href="block-set.html">Set</a> converts nothing: type and count have to match. Only a text may go into a shorter or a longer one.</p>
 <h2 id="flags">What is allowed</h2>
 <div class="table">
-<table class="words">
+<table>
 <tbody>
-<tr><td><strong>Writable</strong></td><td>The program may change it. Without this it is a constant.</td></tr>
-<tr><td><strong>Retained</strong></td><td>Its value is kept over a restart. It needs a name, by which it is found again, and cannot be a reference.</td></tr>
-<tr><td><strong>Protected</strong></td><td>It belongs to a block, and only that one writes it. A change from the app or a copy into it is refused.</td></tr>
-<tr><td><strong>Built while running</strong></td><td>Set by the board: the object is <a href="#built">not part of the loaded program</a>.</td></tr>
+<tr><td>Writable</td><td>The program may change it. Without this it is a constant.</td></tr>
+<tr><td>Retained</td><td>Its value is kept over a restart. It needs a name, by which it is found again, and cannot be a reference.</td></tr>
+<tr><td>Protected</td><td>It belongs to a block, and only that one writes it. A change from the app or a copy into it is refused.</td></tr>
+<tr><td>Built while running</td><td>Set by the board: the object is <a href="#built">not part of the loaded program</a>.</td></tr>
 </tbody>
 </table>
 </div>
@@ -127,7 +127,7 @@
 <p>The board sends values that changed to the app in the same form.</p>
 <h2 id="reference">Reference</h2>
 <details class="ref">
-<summary>In C: objects</summary>
+<summary>Objects in C</summary>
 <!-- api vm/vm_core/obj/vm_obj.h: vm_obj_t vm_obj_head_t vm_obj_t_e vm_obj_touch vm_obj_changed_since -->
 <section class="api" id="vm_obj_t">
 <h4>vm_obj_t</h4>

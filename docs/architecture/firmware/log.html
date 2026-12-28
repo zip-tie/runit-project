@@ -36,7 +36,7 @@
 </svg>
 </figure>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <ul>
 <li><strong>Writing a line is cheap.</strong> The <a class="term" href="words.html#task">task</a> that writes it only puts it in a <a class="term" href="words.html#queue">queue</a>. Another one cleans and sends it. So a log line does not slow down the code it is in.</li>
 <li><strong>Errors cannot be turned off by the log level.</strong> They do not go through the text log at all.</li>
@@ -44,7 +44,7 @@
 <li><strong>Errors of other boards</strong> come in here and are passed on to the app.</li>
 </ul>
 
-<h2>Good to know</h2>
+<h2 id="good-to-know">Good to know</h2>
 <ul>
 <li>Nothing waits for the log. When the queue or the line is full, a line is lost, not the work.</li>
 <li>Lines still in the queue are lost when the board restarts. The copy on the serial console, if it is switched on, is written at once.</li>

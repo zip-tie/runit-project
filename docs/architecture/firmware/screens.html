@@ -37,16 +37,16 @@
 </svg>
 </figure>
 
-<h2>Two modules</h2>
+<h2 id="two-modules">Two modules</h2>
 <ul>
 <li><strong>Screens</strong> know what is on them: which text, which bar, where and in what colour. They are a tree: a screen, in it containers, in them widgets.</li>
 <li><strong>Drawing</strong> puts them on the display. It has its own <a class="term" href="words.html#task">task</a>, memory and buffers. The engine behind it is <a class="term" href="words.html#lvgl">LVGL</a>, reached through one interface, so it can be exchanged or replaced in tests.</li>
 </ul>
 
-<h2>Why there is a queue</h2>
+<h2 id="why-there-is-a-queue">Why there is a queue</h2>
 <p>Drawing one picture takes longer than most commands. If a command waited for it, every other <a class="term" href="words.html#module">module</a> would wait too. So changes are collected and made between two pictures, in the order they came.</p>
 
-<h2>States of drawing</h2>
+<h2 id="states-of-drawing">States of drawing</h2>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 150" role="group" aria-label="The states of drawing">
   <path class="flow" d="M200 52H340" marker-end="url(#tip)"/>
@@ -66,7 +66,7 @@
 </figure>
 <p>When the display is <a class="term" href="words.html#suspend">suspended</a>, drawing pauses and goes on after it is resumed.</p>
 
-<h2>Good to know</h2>
+<h2 id="good-to-know">Good to know</h2>
 <ul>
 <li>One display at a time.</li>
 <li>All screens share one block of memory. How many fit depends on what is on them. A new widget is refused when there is no room, and what is there stays.</li>

@@ -31,7 +31,7 @@
 </svg>
 </figure>
 
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <ul>
 <li><strong>Any read command can be watched.</strong> The watch runs it exactly as if the app had sent it, so a new command can be watched at once.</li>
 <li><strong>Always or on change.</strong> A watch sends every value, or only one that differs from the last. An unchanged value can still be repeated after a longest silence, so the app knows that the watch is alive.</li>
@@ -39,7 +39,7 @@
 <li><strong>It ends with its owner.</strong> When the <a class="term" href="words.html#session">session</a> of the app ends, its watches go.</li>
 </ul>
 
-<h2>Values of other boards</h2>
+<h2 id="values-of-other-boards">Values of other boards</h2>
 <p>The same is used between <a href="boards.html">boards</a> linked by Bluetooth. A <a class="term" href="words.html#program">program</a> that reads a sensor of another board cannot wait for the radio each time. So the first read makes a watch there, and from then on the program gets the last value that came.</p>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 80" role="group" aria-label="A cached value of another board">

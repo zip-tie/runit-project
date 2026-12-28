@@ -1,4 +1,4 @@
-/* The architecture docs. The colours are the website's (../index.html). */
+/* The architecture docs. The colours are the website's (../index.html): orange is what is chosen, pressed or in focus, blue is a link. */
 :root {
   color-scheme: dark;
   --bg: #151618;
@@ -9,6 +9,7 @@
   --text: #ececee;
   --muted: #a3a4ab;
   --accent: #f39237;
+  --link: #4ea1f3;
   --mono: Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
   /* The layers of the firmware, the same in every diagram. */
   --app: #f2b8c6;
@@ -31,7 +32,7 @@ body {
   color: var(--text);
   font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-a { color: var(--accent); text-underline-offset: 3px; }
+a { color: var(--link); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 code { font: .94em var(--mono); font-variant-ligatures: none; }
 :where(p, li, td:not(:first-child)) code { padding: 1px 5px; border-radius: 4px; background: var(--surface); }
@@ -98,13 +99,16 @@ h3 { margin: 30px 0 8px; font-size: 18px; }
 .next { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--border); }
 
 main > p { max-width: 74ch; }
-.words :is(td, th) { width: auto; }
-.words :is(td, th):first-child { width: 150px; }
+.uses { color: var(--muted); font-size: 15px; }
 .empty { color: var(--muted); }
 .table { overflow-x: auto; }
 table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 15px; }
-th, td { width: 33.3%; padding: 11px 22px 11px 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+/* One layout for all: the first column is what the row is about; with no head above it, it is a name. */
+th, td { padding: 11px 22px 11px 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 th { color: var(--muted); font-weight: 500; }
+:is(th, td):first-child { width: 26%; }
+:is(th, td):nth-child(2):nth-last-child(2) { width: 37%; }
+table:not(:has(thead)) td:first-child { font-weight: 600; }
 
 /* The C reference (tools/docs-api.py) */
 .api { margin: 0; padding: 26px 0 30px; border-top: 1px solid var(--border); }
@@ -133,10 +137,12 @@ th { color: var(--muted); font-weight: 500; }
 .m-talks { --layer: var(--talks); }
 .m-lines { --layer: var(--lines); }
 .outside { --layer: var(--muted); }
-.diagram { margin: 20px 0; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; font-family: inherit; }
+/* The room around the drawing is for the frame of a box at its edge. */
+.diagram { margin: 17px -3px; padding: 3px; overflow-x: auto; }
+.diagram svg { display: block; overflow: visible; width: 100%; min-width: 720px; height: auto; font-family: inherit; }
 .diagram .board { fill: var(--bg-2); stroke: var(--border); }
 .diagram .where { fill: var(--muted); font-size: 13px; text-anchor: end; }
+.diagram .where[transform] { text-anchor: middle; }
 .diagram .flow { fill: none; stroke: var(--line); stroke-width: 1.5; }
 .diagram marker { fill: var(--muted); }
 .diagram :is(a, g) rect { fill: var(--layer); stroke: var(--layer); }
@@ -206,7 +212,7 @@ main > .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; max-width: none;
 .ref > ol { padding-left: 20px; }
 /* A word explained in words.html */
 .term { color: inherit; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
-.term:hover { color: var(--accent); }
+.term:hover { color: var(--link); }
 
 /* The modules (tools/docs-api.py) */
 details:not(.ref) { border-bottom: 1px solid var(--border); }
