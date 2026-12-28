@@ -45,6 +45,7 @@ parts between markers, and says what is not right.
 | A diagram | `<figure class="diagram ports">`, boxes 58 high, their class the layer (`l-*`) or the purpose of a system module (`m-*`) |
 | Steps on a diagram | `<ol data-follow="id of the figure">` (`follow.js`), not told again on the page |
 | JSON beside its objects | `<div class="json">` with a `<ul class="tree">`; `python tools/docs-blocks.py` runs it through the firmware |
+| A board from above | `<!-- board pcb -->` in the `<svg>` of a `<figure class="pcb">`; `node tools/docs-board.mjs` draws it from the app's part |
 | Colours, sizes | in `docs.css` only, no `style` in a page; the app gives the variables its own colours |
 
 The markers are described in `tools/docs-api.py`, the simulations of the blocks in `block-sim.js`.

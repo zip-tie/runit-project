@@ -3,17 +3,132 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>app · runIT architecture</title>
-<meta name="description" content="runit-esp: app.">
+<title>Startup (app) · runIT architecture</title>
+<meta name="description" content="The top layer of the firmware: starts its parts in order and joins them.">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../../assets/theme.js"></script>
 <script src="../tree.js"></script>
+<script src="../code.js"></script>
 </head>
 <body>
 <main>
-<h1>app</h1>
-<p class="empty">Not written yet.</p>
+<h1>Startup (app)</h1>
+<p>This is the top layer of the firmware, the folder <code>app</code>. It has nothing to do with runit-app, the app on your computer. It starts the parts of the firmware in the right order and joins them. No other part depends on it. Only <code>main</code>, where the program begins, calls it.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 230" role="group" aria-label="Where a reported error goes">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M230 115H320" marker-end="url(#tip)"/>
+  <path class="flow" d="M550 115H595V29H640" marker-end="url(#tip)"/>
+  <path class="flow" d="M550 115H640" marker-end="url(#tip)"/>
+  <path class="flow" d="M550 115H595V201H640" marker-end="url(#tip)"/>
+  <a href="errors.html" class="l-core"><rect x="0" y="86" width="230" height="58" rx="8"/><text class="name" x="115" y="112">A reported error</text><text class="sub" x="115" y="131">from any part</text></a>
+  <g class="l-app"><rect x="320" y="86" width="230" height="58" rx="8"/><text class="name" x="435" y="112">app</text><text class="sub" x="435" y="131">hands it to all three</text></g>
+  <a href="fault-policy.html" class="m-safe"><rect x="640" y="0" width="260" height="58" rx="8"/><text class="name" x="770" y="26">1. Reactions to errors</text><text class="sub" x="770" y="45">should the board do something?</text></a>
+  <a href="log.html" class="m-says"><rect x="640" y="86" width="260" height="58" rx="8"/><text class="name" x="770" y="112">2. Log</text><text class="sub" x="770" y="131">the history and the app</text></a>
+  <a href="boards.html" class="m-talks"><rect x="640" y="172" width="260" height="58" rx="8"/><text class="name" x="770" y="198">3. Other boards</text><text class="sub" x="770" y="217">if they use the device</text></a>
+</svg>
+</figure>
+<p>Errors show why this layer is needed. The part that reports one does not know who wants it, and the three on the right do not know each other. Only this layer names them all. Other boards do not get an error that a command caused: it goes back in the <a class="term" href="words.html#answer">answer</a> to whoever sent the command.</p>
+
+<h2 id="what-it-joins">What it joins</h2>
+<ul>
+<li><strong>The ways to reach the board.</strong> It creates the <a href="providers.html">providers</a> every board has: the <a href="provider-console.html">console</a>, <a href="provider-bluetooth.html">Bluetooth</a> and <a href="provider-mqtt.html">MQTT</a>. It prepares a <a class="term" href="words.html#session">session</a> for the app on each of the three and links it with the <a class="term" href="words.html#module">modules</a> in the <a href="data-matrix.html">data matrix</a>. Links between boards are not made here: they are stored on the board as an <a href="actions.html">action</a>.</li>
+<li><strong>The pins of the chip.</strong> They are the one <a class="term" href="words.html#device">device</a> this layer creates itself. All others come from the <a class="term" href="words.html#profile">profile</a> and the <a class="term" href="words.html#project">project</a>.</li>
+<li><strong>The app that is gone.</strong> A computer can hold a Bluetooth connection long after the app was closed, and nobody else could find the board. So when the app says goodbye or goes silent, this layer ends the Bluetooth connection.</li>
+</ul>
+
+<h2 id="why-this-order">Why this order</h2>
+<p>The steps of a start are in <a href="board-start.html">Board and start</a>. Many modules start themselves before them. Only what reads stored data or joins modules has a place in the order:</p>
+<div class="table">
+<table>
+<thead><tr><th>What comes first</th><th>Before</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><a class="term" href="words.html#package">Packages</a></td><td>any command or device</td><td>A device may need a <a class="term" href="words.html#driver">driver</a> from a package.</td></tr>
+<tr><td>Console</td><td>the pins</td><td>It takes its own pins, so no device can get them.</td></tr>
+<tr><td>Console and Bluetooth</td><td>Wi-Fi and MQTT</td><td>They need no network. If one way fails, the others still start.</td></tr>
+<tr><td>The pins</td><td>the first error report</td><td>A critical error puts the board into the <a class="term" href="words.html#safe-state">safe state</a>, where no device can be created. So errors of the storage, the packages and the ways to reach the board are kept and reported after this step.</td></tr>
+<tr><td>The pins</td><td>the profile</td><td>The profile says which pins its devices use.</td></tr>
+<tr><td>Everything else</td><td>the verdict on a new firmware</td><td>An <a href="updates.html">update</a> is taken back at once if neither the console nor Bluetooth works. Otherwise its trial begins.</td></tr>
+</tbody>
+</table>
+</div>
+<p>If neither the console nor Bluetooth works, the profile and the project are not started. The board could move a motor, and nobody could stop it.</p>
+
+<h2 id="tasks">Who goes first</h2>
+<p>The chip has two cores, and every <a class="term" href="words.html#task">task</a> of runIT has a fixed one. On each core the more important task goes first. In the table the most important are at the top.</p>
+<div class="table">
+<table>
+<thead><tr><th>Core with the radio</th><th>Core with the program</th></tr></thead>
+<tbody>
+<tr><td>Bluetooth and Wi-Fi of <a class="term" href="words.html#esp-idf">ESP-IDF</a></td><td>urgent commands, such as a stop</td></tr>
+<tr><td>receiving from the console and UART</td><td>safety timers, reactions to errors</td></tr>
+<tr><td>timers, then <a class="term" href="words.html#event">events</a></td><td>the <a class="term" href="words.html#program">program</a></td></tr>
+<tr><td>commands in the <a class="term" href="words.html#router">router</a></td><td>drawing the screen</td></tr>
+<tr><td>sending, MQTT, devices of other boards</td><td></td></tr>
+<tr><td>saving values of the program</td><td></td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>Safety is away from the radio</strong>, so a busy Bluetooth does not delay a stop.</li>
+<li><strong>Receiving is above the work.</strong> It only takes the bytes and hands them on, so bytes keep coming in while a command runs.</li>
+<li><strong>The program is above the screen.</strong> A picture can wait, a <a class="term" href="words.html#pass">pass</a> of the program should not.</li>
+</ul>
+
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>Functions in C</summary>
+<!-- api app/runit/runit.h: runit_start -->
+<section class="api" id="runit_start">
+<h4>runit_start</h4>
+<pre><code>void runit_start(void)</code></pre>
+<p>Starts the firmware (runit.md): the modules in their order, the board's own devices, providers and streams, the error sink, then the board's profile. Returns when everything is started; the tasks run on.</p>
+</section>
+<!-- /api -->
+<!-- api app/runit/connectivity/runit_connectivity.h: runit_data_matrix_setup runit_way_e -->
+<section class="api" id="runit_data_matrix_setup">
+<h4>runit_data_matrix_setup</h4>
+<pre><code>bool runit_data_matrix_setup(<a href="errors.html#err_h">err_h</a> errors)</code></pre>
+<p>The board's data (the tables of <code>data_matrix_setup</code>.c): the console and BLE first, the two ways a board is always reached by, then the rest. Each has its providers, its session with sub-ports and links, and LOGS and WATCH to its raw outputs. After the modules whose ports it links: <code>sys_log_init</code> (the other modules register theirs before <code>app_main</code>).</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>errors</code></td><td>Each part's first error or NULL, the caller's to report and free</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>Whether an app can reach the board: the console or BLE is up with its session</p>
+</section>
+<section class="api" id="runit_way_e">
+<h4>runit_way_e</h4>
+<pre><code>enum runit_way_e {
+  RUNIT_WAY_CONSOLE,
+  RUNIT_WAY_BLE,
+  RUNIT_WAY_BOARDS,
+  RUNIT_WAY_WIFI,
+  RUNIT_WAY_MQTT,
+  RUNIT_WAY_COUNT,
+};</code></pre>
+<p>The parts of the connectivity: each starts whatever happened to the others.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>RUNIT_WAY_CONSOLE</code></td><td></td></tr>
+<tr><td><code>RUNIT_WAY_BLE</code></td><td></td></tr>
+<tr><td><code>RUNIT_WAY_BOARDS</code></td><td></td></tr>
+<tr><td><code>RUNIT_WAY_WIFI</code></td><td></td></tr>
+<tr><td><code>RUNIT_WAY_MQTT</code></td><td></td></tr>
+<tr><td><code>RUNIT_WAY_COUNT</code></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
 </main>
 </body>
 </html>

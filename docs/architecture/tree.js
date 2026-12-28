@@ -16,9 +16,10 @@
         href: 'hardware/index.html',
         note: 'the ESP32 and what is wired to it',
         children: [
-          { title: 'Chips', href: 'hardware/index.html#chips' },
-          { title: 'Boards', href: 'hardware/index.html#boards' },
-          { title: 'Connected parts', href: 'hardware/index.html#parts' },
+          { title: 'runIT R1', href: 'hardware/board-r1.html' },
+          { title: 'ESP32-S3 DevKit', href: 'hardware/devkit-s3.html' },
+          { title: 'ESP32 DevKit', href: 'hardware/devkit-esp32.html' },
+          { title: 'ESP-WROVER-KIT v4.1', href: 'hardware/wrover-kit.html' },
         ],
       },
       {
@@ -26,8 +27,8 @@
         href: 'firmware/index.html',
         note: 'runit-esp, runs on the board',
         children: [
-          { title: 'Words', href: 'firmware/words.html' },
-          { title: 'app', href: 'firmware/app.html' },
+          { title: 'Terms', href: 'firmware/words.html' },
+          { title: 'Startup (app)', href: 'firmware/app.html' },
           {
             title: 'vm',
             href: 'firmware/vm.html',

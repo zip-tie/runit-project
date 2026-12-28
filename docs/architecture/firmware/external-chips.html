@@ -327,7 +327,7 @@ an expander without one needs a resistor to 3.3 V.</p></details>
 <tr><td>I2C bus</td><td>a device: I2C bus</td><td>The I2C bus the chip is on</td></tr>
 <tr><td>I2C address</td><td>0x10 (resistor on ADDR) to 0x17 (resistor on ADDR); default 0x10 (resistor on ADDR)</td><td>The resistor on the ADDR pin selects the address at power-up</td></tr>
 <tr><td>ALERT</td><td>a pin; may be left out</td><td>Open-drain, active-low; the device reads its falling edge</td></tr>
-<tr><td>ADC reference voltage</td><td>from 0.001 V; default 20 V</td><td>The input voltage that reads full scale: the chip's AVDD on a bare chip (2.35 to 5.5 V), 20 V on the runIT board (its front end scales the inputs to 20 V)</td></tr>
+<tr><td>ADC reference voltage</td><td>from 0.001 V; default 21.5 V</td><td>The input voltage that reads full scale: the chip's AVDD on a bare chip (2.35 to 5.5 V), 21.5 V on the runIT board (its supply of 3.52 V behind a divider by 6.1)</td></tr>
 </tbody>
 </table>
 </div>

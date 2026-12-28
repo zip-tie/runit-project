@@ -367,6 +367,56 @@ a.box:hover { border-color: var(--accent); }
   .stack strong { display: block; }
 }
 
+/* A board from above (tools/docs-board.mjs): the materials of the app's canvas, and the names round it */
+:root {
+  --part-pcb-black: #17191d; --part-copper: #c9a24a; --part-lamp: #fff7dc;
+  --part-pcb-green: #2f7d46; --part-black: #33373c; --part-dark: #1b1d20; --part-chip: #2a2c30; --part-white: #f1f1ec; --part-cream: #d9cfb8; --part-tan: #b9895a; --part-ferrite: #4b4e53; --part-sleeve: #23314d; --part-can: #b3aea2; --part-gold: #d9b552; --part-silver: #c3c8ce; --part-red: #d63b35; --part-green: #3fbf6a; --part-blue: #2f7fc4; --part-yellow: #f2c230; --part-mark: #a9aeb5; --part-etch: #7d7a70; --part-print: #f6f7f4; --part-shine: #ffffff; --part-shade: #000000;
+}
+.pcb { margin: 20px 0; overflow-x: auto; }
+.pcb svg { display: block; width: 100%; min-width: 760px; max-width: 900px; height: auto; }
+.pcb .name { fill: var(--text); font-size: 15px; font-weight: 600; }
+.pcb .sub { fill: var(--muted); font-size: 13px; }
+.pcb .lead { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.pcb .end { text-anchor: end; }
+.pcb .middle { text-anchor: middle; }
+.pcb .number circle { fill: #f39237; stroke: #1c1d20; }
+.pcb .number text { fill: #1c1d20; font-size: 13px; font-weight: 700; text-anchor: middle; }
+.part-pcb-black { fill: var(--part-pcb-black); stroke: var(--line); stroke-width: .2; }
+.part-lamp { fill: var(--part-lamp); }
+.part-pcb-green { fill: var(--part-pcb-green); }
+.part-black { fill: var(--part-black); }
+.part-dark { fill: var(--part-dark); }
+.part-chip { fill: var(--part-chip); }
+.part-white { fill: var(--part-white); }
+.part-cream { fill: var(--part-cream); }
+.part-tan { fill: var(--part-tan); }
+.part-ferrite { fill: var(--part-ferrite); }
+.part-sleeve { fill: var(--part-sleeve); }
+.part-can { fill: var(--part-can); }
+.part-gold { fill: var(--part-gold); }
+.part-silver { fill: var(--part-silver); }
+.part-red { fill: var(--part-red); }
+.part-green { fill: var(--part-green); }
+.part-blue { fill: var(--part-blue); }
+.part-yellow { fill: var(--part-yellow); }
+.part-mark { fill: var(--part-mark); }
+.part-etch { fill: var(--part-etch); }
+.part-print { fill: var(--part-print); }
+.part-hole { fill: var(--bg); }
+.part-shine { fill: var(--part-shine); fill-opacity: 0.22; }
+.part-shade { fill: var(--part-shade); fill-opacity: 0.26; }
+.part-shadow { fill: var(--part-shade); fill-opacity: 0.1; }
+.part-stub, .part-copper, .part-trace, .part-via, .part-slot, .part-seam, .part-edge, .part-scratch { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.part-stub { stroke: var(--part-gold); stroke-width: 0.9; }
+.part-copper { stroke: var(--part-copper); stroke-width: 0.55; }
+.part-trace { stroke: var(--part-shine); stroke-opacity: 0.13; stroke-width: 0.28; }
+.part-via { stroke: var(--part-shine); stroke-opacity: 0.22; stroke-width: 0.6; }
+.part-slot { stroke: var(--part-shade); stroke-opacity: 0.5; stroke-width: 0.55; }
+.part-seam { stroke: var(--part-shade); stroke-opacity: 0.28; stroke-width: 0.25; }
+.part-edge { stroke: var(--part-shade); stroke-opacity: 0.3; stroke-width: 0.3; }
+.part-scratch { stroke: var(--part-shade); stroke-opacity: 0.22; stroke-width: 0.25; }
+.pcb text[class^='part-'] { font-size: 10px; font-weight: 600; text-rendering: geometricPrecision; }
+
 /* The simulation of a block (block-sim.js). The colours of the categories are those of the app's Code view. */
 :root {
   --category-flow: #c586c0; --category-data: #4fc1ff; --category-logic: #dcdcaa;

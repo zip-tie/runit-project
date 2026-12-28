@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hardware · runIT architecture</title>
-<meta name="description" content="The chips and boards runIT runs on, and the parts connected to them.">
+<meta name="description" content="runIT needs a board with an ESP32 and the parts you connect to it: motors, servos, sensors, lights. The firmware is the same for every board of a chip. What a board has is in its profile.">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../../assets/theme.js"></script>
@@ -13,10 +13,36 @@
 <body>
 <main>
 <h1>Hardware</h1>
-<p class="empty">Not written yet.</p>
+<p>runIT needs a board with an ESP32 and the parts you connect to it: motors, servos, sensors, lights. The firmware is the same for every board of a chip. What a board has is in its <a class="term" href="../firmware/words.html#profile">profile</a>.</p>
+
 <h2 id="chips">Chips</h2>
+<div class="table">
+<table>
+<tbody>
+<tr><td>ESP32-S3</td><td>The default chip of the project. New things are made for it first.</td></tr>
+<tr><td>ESP32</td><td>The older chip. It has a firmware of its own, built from the same code.</td></tr>
+<tr><td>ESP32-S31 <span class="planned">planned</span></td><td>Not supported yet. runIT is to be tried on it soon.</td></tr>
+<tr><td>Chips with one core <span class="planned">planned</span></td><td>Not supported yet, and harder. Today the radio has one core, and the program and the safety <a class="term" href="../firmware/words.html#task">tasks</a> have the other (<a href="../firmware/app.html#tasks">who goes first</a>). On one core they all share the time, and it is difficult to keep everything fast enough.</td></tr>
+</tbody>
+</table>
+</div>
+
 <h2 id="boards">Boards</h2>
+<p>The app has a profile for each of these:</p>
+<div class="table">
+<table>
+<thead><tr><th>Board</th><th>Chip</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><a href="board-r1.html">runIT R1</a></td><td>ESP32-S3</td><td>the project's own prototype, discontinued</td></tr>
+<tr><td><a href="devkit-s3.html">ESP32-S3 DevKit</a></td><td>ESP32-S3</td><td>an ordinary development board, the easiest start</td></tr>
+<tr><td><a href="devkit-esp32.html">ESP32 DevKit</a></td><td>ESP32</td><td>an ordinary development board; it needs a module with PSRAM</td></tr>
+<tr><td><a href="wrover-kit.html">ESP-WROVER-KIT v4.1</a></td><td>ESP32</td><td>a development board with a display, tested with runIT</td></tr>
+</tbody>
+</table>
+</div>
+
 <h2 id="parts">Connected parts</h2>
+<p>Everything you connect is a <a class="term" href="../firmware/words.html#device">device</a>. Which parts work, and how to wire them, is in <a href="../firmware/devices.html">Devices</a>.</p>
 </main>
 </body>
 </html>
