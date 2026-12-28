@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluetooth send · runIT architecture</title>
+<meta name="description" content="Sends a value over Bluetooth to an app on a phone or a computer.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Bluetooth send</h1>
+<p>Sends a value over Bluetooth to an app on a phone or a computer.</p>
+<figure class="sim" data-block="ble_send">
+<figcaption><span data-for="run">One message for each press. With nobody listening the message is lost.</span> <span data-for="change">Move the slider: messages go by themselves, but not more often than At most every. With nobody listening the newest value waits.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Readings shown on a phone, with no Wi-Fi around.</li>
+<li>How the connection works: <a href="bluetooth.html">Bluetooth</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block ble_send -->
+<script type="application/json" id="block-names">{"alias": "Bluetooth send", "category": "system", "enable": "Run when", "eno": "Sent", "pins": {"value": "Value", "channel": "Channel"}, "options": {}, "variants": {"run": {"alias": "Send when run", "pins": {}}, "change": {"alias": "Send when the value changes", "pins": {"gap": "At most every"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Its kind says when it sends: each time its enable turns on, or each time the value changes while the enable is on.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Value</td><td>input</td><td>The folder, array, text, number or boolean to send. Folders (including nested folders) and arrays are serialized as compact JSON; text variables are sent as raw UTF-8; single numbers and booleans are formatted as ASCII text.</td></tr>
+<tr><td>Sent</td><td>output</td><td>A one-pass pulse on the pass the message was queued for Bluetooth. Stays off while nobody listens on the channel. One message is one notification: one longer than the connection takes (its MTU less 3 bytes, often 180 to 500) is an error of the block.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Channel</td><td>a choice of the project</td><td>The Bluetooth channel to send on, created in Project -&gt; Bluetooth.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Send when run</td><td>Sends the value once each time the block's enable turns on.</td><td></td><td>Sends the value once each time its enable turns on. A pulse from Run once, Every or On event sends one message; a block with no enable sources sends once when the program starts.</td></tr>
+<tr><td>Send when the value changes</td><td>Sends the value when the block's enable turns on, then each time the value changes. Nothing is sent while it stays the same.</td><td>At most every</td><td>While active, sends the value at once and then each time it changes. A block with no enable sources is always active. A change made while nobody listens goes, with the newest value, once somebody does.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

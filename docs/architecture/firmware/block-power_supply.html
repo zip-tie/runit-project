@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power mux · runIT architecture</title>
+<meta name="description" content="Chooses which of two sources feeds the load, or says which one does.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Power mux</h1>
+<p>Chooses which of two sources feeds the load, or says which one does.</p>
+<figure class="sim" data-block="power_supply">
+<figcaption><span data-for="select">Change the source. The two are never on together: one goes off, and after a pause the other goes on. The pause is drawn longer than it is.</span> <span data-for="get_source">The number of the source that is on: 0 for none, 1 for A, 2 for B.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A battery that takes over when the mains is gone.</li>
+<li>Everything off when the block is disabled.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block power_supply -->
+<script type="application/json" id="block-names">{"alias": "Power mux", "category": "device", "enable": "Run when", "eno": "When done", "pins": {"idle": "When disabled"}, "options": {"idle": ["Hold", "Switch off"]}, "variants": {"select": {"alias": "Select source", "pins": {"source": "Source"}}, "get_source": {"alias": "Read source", "pins": {"source": "Source"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: the source is switched when it changes, a reading on every pass.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>When disabled</td><td>Hold, Switch off</td><td>What the block does once when it stops being enabled.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Select source</td><td>Feeds the load from nothing, source A or source B. At most one source is on: a change switches the old one off first and the new one on after the device's delay.</td><td>Source</td><td></td></tr>
+<tr><td>Read source</td><td>Reads which source is on: off, source A or source B.</td><td>Source (output)</td><td>Reads on every pass while enabled.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

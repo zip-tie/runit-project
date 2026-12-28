@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threshold · runIT architecture</title>
+<meta name="description" content="Switches at one value and back at another. The gap between them keeps a noisy signal from switching all the time.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Threshold</h1>
+<p>Switches at one value and back at another. The gap between them keeps a noisy signal from switching all the time.</p>
+<figure class="sim" data-block="threshold">
+<figcaption>The fan starts at 28 °C and stops below 25 °C. Leave the temperature between the two: the fan stays as it was, however noisy the sensor is.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A fan or cooling: Turns on at is the higher value.</li>
+<li>A heater or a low battery: Turns on at is the lower value, and the block works the other way round.</li>
+<li>Set the gap larger than the noise of the signal.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block threshold -->
+<script type="application/json" id="block-names">{"alias": "Threshold", "category": "logic", "enable": "Run when", "eno": "On", "pins": {"signal": "Signal", "on_at": "Turns on at", "off_at": "Turns off at"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Watches the signal on every pass while enabled. Not enabled it is off, and starts anew.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Signal</td><td>input</td><td>The value watched: a temperature, a voltage, a current.</td></tr>
+<tr><td>Turns on at</td><td>input or a setting</td><td>The signal value that turns it on. Above Turns off at, it turns on when the signal rises to it (a fan); below, when the signal falls to it (a heater, a low battery).</td></tr>
+<tr><td>Turns off at</td><td>input or a setting</td><td>The signal value past which it turns off again. The gap to Turns on at should be wider than the noise of the signal.</td></tr>
+<tr><td>On</td><td>output</td><td>The level: on from Turns on at, until the signal is past Turns off at. Put it on another block's enable to gate that block.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Turns on at</td><td>a number</td><td>The signal value that turns it on. Above Turns off at, it turns on when the signal rises to it (a fan); below, when the signal falls to it (a heater, a low battery).</td></tr>
+<tr><td>Turns off at</td><td>a number</td><td>The signal value past which it turns off again. The gap to Turns on at should be wider than the noise of the signal.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

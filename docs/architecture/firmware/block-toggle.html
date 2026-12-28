@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toggle · runIT architecture</title>
+<meta name="description" content="Makes a switch out of a push button: one press turns it on, the next one off.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Toggle</h1>
+<p>Makes a switch out of a push button: one press turns it on, the next one off.</p>
+<figure class="sim" data-block="toggle">
+<figcaption>Press the button, let it go and press it again. Reset turns the lamp off whatever it was.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>One button for a lamp, a fan or a pump.</li>
+<li>With two buttons, one for on and one for off, use <a href="block-latch.html">Latch</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block toggle -->
+<script type="application/json" id="block-names">{"alias": "Toggle", "category": "logic", "enable": "Signal", "eno": "On", "pins": {"reset": "Reset"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Reads the signal on every pass. A signal that is on from the start of the program is no press until it goes off and on again.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Signal</td><td>input</td><td>The button: each time it turns on, the output turns the other way.</td></tr>
+<tr><td>Reset</td><td>input</td><td>Turns the output off and keeps it off while it is on.</td></tr>
+<tr><td>On</td><td>output</td><td>The held level: off when the program starts, then turned the other way by each press. Put it on another block's enable to gate that block.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

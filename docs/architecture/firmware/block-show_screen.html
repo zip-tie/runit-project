@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show · runIT architecture</title>
+<meta name="description" content="Changes what the display shows: another screen, or a part of one that comes and goes.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Show</h1>
+<p>Changes what the display shows: another screen, or a part of one that comes and goes.</p>
+<figure class="sim" data-block="show_screen">
+<figcaption><span data-for="screen">One press shows the screen Settings.</span> <span data-for="element_on">The warning is there as long as the signal is on.</span> <span data-for="element_off">The warning goes away while the signal is on.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A menu that a button opens.</li>
+<li>A warning that is seen only while something is wrong.</li>
+<li>How screens are made: <a href="screens.html">screens</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block show_screen -->
+<script type="application/json" id="block-names">{"alias": "Show", "category": "system", "enable": "Run when", "eno": "Shown", "pins": {}, "options": {}, "variants": {"screen": {"alias": "Show a screen", "pins": {"screen": "Screen"}}, "element_on": {"alias": "Show an element while active", "pins": {"element": "Element"}}, "element_off": {"alias": "Hide an element while active", "pins": {"element": "Element"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>A screen is shown once each time the enable turns on. An element follows the enable.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Shown</td><td>output</td><td>A one-pass pulse on the pass the display was asked for the change. A screen or an element the board has not is reported afterwards, not by this block.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Show a screen</td><td>Shows one of the project's screens on the board's display once each time its enable turns on.</td><td>Screen</td><td>Shows the screen once each time its enable turns on. A pulse from Run once, Every or On event fires it once per pulse; a block with no enable sources fires once, when the program starts.</td></tr>
+<tr><td>Show an element while active</td><td>An element of a screen (with everything inside it) is shown while the block's enable is on and hidden while it is off.</td><td>Element</td><td>The element is visible while the enable is on. A block with no enable sources keeps it visible.</td></tr>
+<tr><td>Hide an element while active</td><td>An element of a screen (with everything inside it) is hidden while the block's enable is on and shown while it is off.</td><td>Element</td><td>The element is hidden while the enable is on. A block with no enable sources keeps it hidden.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

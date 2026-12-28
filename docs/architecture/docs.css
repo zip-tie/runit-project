@@ -328,3 +328,112 @@ a.box:hover { border-color: var(--accent); }
   .stack a { display: block; }
   .stack strong { display: block; }
 }
+
+/* The simulation of a block (block-sim.js). The colours of the categories are those of the app's Code view. */
+:root {
+  --category-flow: #c586c0; --category-data: #4fc1ff; --category-logic: #dcdcaa;
+  --category-time: #4ec9b0; --category-io: #ce9178; --category-system: #f48771;
+}
+.sim {
+  --lamp: #50d782;
+  margin: 22px 0 28px; padding: 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-2);
+}
+.sim > * + * { margin-top: 16px; }
+.sim :is(button, input, output, span, em) { font-size: 14px; }
+.sim-tools { display: flex; flex-wrap: wrap; gap: 10px 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.sim button {
+  padding: 5px 11px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);
+  font-family: inherit; cursor: pointer; user-select: none; touch-action: manipulation;
+}
+.sim button:hover { border-color: var(--line); }
+.sim button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+.sim-press { min-width: 74px; box-shadow: 0 2px 0 var(--border); }
+.sim .sim-press[aria-pressed="true"] { box-shadow: none; transform: translateY(2px); }
+.sim-switch { display: inline-flex; align-items: center; gap: 8px; }
+.sim-switch i { width: 26px; height: 14px; border-radius: 7px; background: var(--line); transition: background .15s; }
+.sim-switch i::before { content: ""; display: block; width: 10px; height: 10px; margin: 2px; border-radius: 50%; background: var(--bg); transition: margin .15s; }
+.sim-switch[aria-checked="true"] i { background: var(--lamp); }
+.sim-switch[aria-checked="true"] i::before { margin-left: 14px; }
+.sim-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.sim-pick span { margin-right: 6px; color: var(--muted); }
+.sim-pick span:empty { display: none; }
+.sim-slide { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sim-slide span:not(:empty) { color: var(--muted); }
+.sim-slide input { flex: 1; width: 110px; min-width: 60px; margin: 0; accent-color: var(--accent); }
+.sim output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sim-slide output { min-width: 56px; text-align: right; }
+.sim-tools output { text-align: left; }
+
+/* The block in the middle, a row for each pair of pins: what is wired to the left of it, what comes out to the right. */
+.sim-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; }
+.sim-board { flex: 1 1 520px; display: grid; grid-template-columns: minmax(150px, 1fr) minmax(170px, 210px) minmax(80px, .55fr); grid-auto-rows: minmax(38px, auto); min-width: 0; }
+.cat-flow { --cat: var(--category-flow); } .cat-data { --cat: var(--category-data); } .cat-logic { --cat: var(--category-logic); }
+.cat-time { --cat: var(--category-time); } .cat-device { --cat: var(--category-io); } .cat-system { --cat: var(--category-system); }
+.sim-block { display: flex; align-items: flex-end; border: 1px solid color-mix(in srgb, var(--cat) 55%, var(--border)); border-radius: 7px; background: var(--surface); }
+.sim-title { display: flex; flex-direction: column; justify-content: center; padding: 6px 12px; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--cat) 22%, transparent); line-height: 1.25; }
+.sim-title em { color: var(--muted); font-size: 13px; font-weight: 400; }
+.sim-pins { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 11px; }
+.sim-pins span { line-height: 1.2; }
+.sim-pins span:last-child { text-align: right; }
+.sim-in, .sim-out { display: flex; align-items: center; min-width: 0; }
+.sim-in { justify-content: flex-end; }
+.sim-in > :first-child { flex: 0 1 auto; min-width: 0; }
+.sim-in > .sim-slide { flex: 1 1 auto; }
+.sim-text { color: var(--muted); font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.sim-wire { flex: 1 0 16px; max-width: 40px; margin-left: 8px; border-top: 2px solid var(--line); }
+.sim-wire.is-out { flex: none; width: 20px; margin: 0 8px 0 0; }
+.sim-wire.is-on { border-color: var(--lamp); }
+.sim-now { font-weight: 600; }
+.sim-out .sim-now { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.sim-light { display: block; width: 14px; height: 14px; border: 2px solid var(--line); border-radius: 50%; }
+.sim-light.is-on { border-color: var(--lamp); background: var(--lamp); box-shadow: 0 0 8px var(--lamp); }
+.sim-formula { flex: 1; padding: 6px 12px; border-top: 1px solid var(--border); font-size: 13px; overflow-wrap: anywhere; }
+.sim-board:has(.sim-formula) { padding-bottom: 32px; }
+.sim-board:has(.sim-formula) .sim-block { margin-bottom: -32px; }
+
+.sim-pictures { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; max-width: 100%; }
+.sim-picture svg { display: block; width: 100%; font: 600 13px system-ui, "Segoe UI", sans-serif; }
+.sim-picture svg text { fill: var(--muted); text-anchor: middle; }
+.sim-picture svg:has(.led) { width: 300px; }
+.sim-picture svg:not(:has(.led)) { min-width: 96px; }
+.sim-picture .part { fill: var(--surface); stroke: var(--line); stroke-width: 2; }
+.sim-picture .light { fill: var(--lit); opacity: var(--on); }
+.sim-picture .glow { fill: var(--lit); opacity: calc(var(--on) * .22); }
+.sim-picture .blade, .sim-picture .horn { fill: var(--muted); }
+.sim-picture .horn { stroke: var(--text); stroke-width: 1.5; fill: var(--surface); }
+.sim-picture .hub { fill: var(--text); }
+.sim-picture .mark { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.sim-picture .curve { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.sim-picture .dot { fill: var(--text); }
+.sim-picture .led { fill: var(--bg); stroke: var(--border); }
+.sim-picture pre { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: 14px/1.5 var(--mono); white-space: pre; }
+.sim-display { min-width: 150px; min-height: 72px; padding: 12px 16px; border: 5px solid #3a3c43; border-radius: 6px; background: #0b1a24; color: #9fe3ff; }
+.sim-display b { display: block; font-size: 12px; font-weight: 400; opacity: .7; }
+.sim-log, .sim-note { min-width: 190px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.sim-log { min-height: 128px; }
+.sim-log b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 13px; font-weight: 500; }
+.sim-cells > span, .sim-bits > span { color: var(--muted); font-size: 13px; }
+.sim-cells div { display: flex; gap: 4px; margin-top: 4px; }
+.sim i { font-style: normal; }
+.sim-cells i, .sim-bits i { display: grid; place-items: center; min-width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); font: 14px var(--mono); }
+.sim-bits { display: grid; grid-template-columns: auto repeat(8, 28px); gap: 5px; align-items: center; }
+.sim-bits > span { margin-right: 6px; }
+.sim-cells .is-on, .sim-bits .is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 30%, var(--surface)); }
+
+/* The last ten seconds */
+.sim-chart { display: grid; grid-template-columns: max-content minmax(0, 1fr) 46px; gap: 4px 12px; align-items: center; }
+.sim-chart > span { color: var(--muted); font-size: 13px; text-align: right; }
+.sim-chart svg { display: block; width: 100%; border-bottom: 1px solid var(--border); }
+.sim-chart svg[viewBox$=" 34"] { height: 34px; }
+.sim-chart svg[viewBox$=" 70"] { height: 70px; }
+.sim-chart path { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sim-flag { stroke: var(--lamp); }
+.sim-number { stroke: var(--accent); }
+.sim .sim-mark { stroke: var(--line); stroke-width: 1; stroke-dasharray: 5 4; }
+.sim-chart output { font-size: 13px; }
+.sim figcaption { max-width: 74ch; color: var(--muted); font-size: 14.5px; }
+@media (max-width: 620px) {
+  .sim { padding: 14px; }
+  .sim-board { grid-template-columns: minmax(96px, 1fr) minmax(120px, 1.1fr) minmax(56px, .6fr); }
+  .sim-slide { flex-wrap: wrap; }
+}

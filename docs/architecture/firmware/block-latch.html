@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latch · runIT architecture</title>
+<meta name="description" content="Remembers that something happened. A short signal turns it on and it stays on until Reset.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Latch</h1>
+<p>Remembers that something happened. A short signal turns it on and it stays on until Reset.</p>
+<figure class="sim" data-block="latch">
+<figcaption>Touch Alarm: the siren goes on after the alarm is over, until somebody confirms it. Hold both buttons to see what Priority does.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>An alarm that has to be confirmed.</li>
+<li>A Start and a Stop button of a machine; for safety, with Reset wins.</li>
+<li>A pulse that has to last, for example before a <a href="block-timer.html">Timer</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block latch -->
+<script type="application/json" id="block-names">{"alias": "Latch", "category": "logic", "enable": "Set", "eno": "Held", "pins": {"reset": "Reset", "mode": "Priority"}, "options": {"mode": ["Set wins (SR)", "Reset wins (RS)"]}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Samples the enable and Reset on every pass; the enable sets the held state, Reset clears it even when the enable is off.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Set</td><td>input</td><td>Sets the held state when it is true. Connect a Set signal to the enable; the latch keeps its output active until Reset.</td></tr>
+<tr><td>Reset</td><td>input</td><td>Clears the held state, even when the enable is off. Optional: an unwired Reset reads as false.</td></tr>
+<tr><td>Held</td><td>output</td><td>The held level: true after the enable sets it, until Reset clears it.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Priority</td><td>Set wins (SR), Reset wins (RS)</td><td>Which signal wins when the enable and Reset are both true.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

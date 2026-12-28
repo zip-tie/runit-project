@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clock · runIT architecture</title>
+<meta name="description" content="Tells the time: the hour, the minute, the day of the week, and how long the board has been on.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Clock</h1>
+<p>Tells the time: the hour, the minute, the day of the week, and how long the board has been on.</p>
+<figure class="sim" data-block="clock">
+<figcaption>The time of your computer, in the time zone chosen. The board does not know the time until the app has set it; until then Time set is off.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Lamps on at 18:00: Hour into <a href="block-if.html">If</a>.</li>
+<li>Heating only on working days: Weekday from 1 to 5.</li>
+<li>A clock on a display.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block clock -->
+<script type="application/json" id="block-names">{"alias": "Clock", "category": "time", "enable": "Run when", "eno": "Time set", "pins": {"time": "Time", "uptime": "Uptime", "hour": "Hour", "minute": "Minute", "weekday": "Weekday", "offset_min": "Time zone", "unit": "Uptime unit"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Reads the board's clocks on every pass while enabled. Not enabled, the outputs keep their last values.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Time set</td><td>output</td><td>On while the board knows the date and time (the app sets it when it connects).</td></tr>
+<tr><td>Time</td><td>output</td><td>The date and time in seconds since 1970-01-01 00:00 UTC, with the time zone added; 0 while the board's clock was never set. Show it in a label as a time of day (HH:MM:SS).</td></tr>
+<tr><td>Uptime</td><td>output</td><td>The time since the board started, in whole units of the chosen unit. Pauses of the program count too.</td></tr>
+<tr><td>Hour</td><td>output</td><td>The hour of Time, 0 to 23; 0 while the board's clock was never set.</td></tr>
+<tr><td>Minute</td><td>output</td><td>The minute of Time, 0 to 59; 0 while the board's clock was never set.</td></tr>
+<tr><td>Weekday</td><td>output</td><td>The day of the week of Time, 1 for Monday to 7 for Sunday; 0 while the board's clock was never set.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Time zone</td><td>-720 to 840 min</td><td>Minutes added to UTC for Time and its parts: 60 for UTC+1 (winter in Poland), 120 for UTC+2 (summer). No summer time rules: change it yourself.</td></tr>
+<tr><td>Uptime unit</td><td>Milliseconds, Seconds, Minutes, Hours</td><td>The unit of Uptime.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

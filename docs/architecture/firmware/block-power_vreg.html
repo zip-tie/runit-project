@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regulator · runIT architecture</title>
+<meta name="description" content="Sets an adjustable power supply: its voltage, its current limit, on or off.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Regulator</h1>
+<p>Sets an adjustable power supply: its voltage, its current limit, on or off.</p>
+<figure class="sim" data-block="power_vreg">
+<figcaption><span data-for="set_enable">The output goes to the voltage set before, here 9 V.</span> <span data-for="set_voltage">The output follows the voltage. When disabled says what happens when the block is turned off.</span> <span data-for="set_current">Make the load heavier (fewer ohms). When it wants more than the limit allows, the voltage goes down.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A supply for the bench, set from the app.</li>
+<li>A rail switched on only when it is needed.</li>
+<li>After switching on, wait for the event that the output is ready.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block power_vreg -->
+<script type="application/json" id="block-names">{"alias": "Regulator", "category": "device", "enable": "Run when", "eno": "When done", "pins": {"idle": "When disabled"}, "options": {"idle": ["Hold", "Switch off"]}, "variants": {"set_enable": {"alias": "Output", "pins": {"enable": "Output"}}, "set_voltage": {"alias": "Voltage", "pins": {"voltage_mV": "Voltage"}}, "set_current": {"alias": "Current limit", "pins": {"current_mA": "Current limit"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: a setting is sent on the first pass and whenever it changes.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>When disabled</td><td>Hold, Switch off</td><td>What the block does once when it stops being enabled.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Output</td><td>Switches the regulator output on or off. It returns at once: wait for the regulator's ready event before using the rail. The power manager may refuse it against the power budget.</td><td>Output</td><td></td></tr>
+<tr><td>Voltage</td><td>Sets the wanted output voltage, in volts; the output follows when it is on. The regulator keeps it while the output is off. A higher voltage returns at once: wait for the ready event. The power manager may refuse it against the power budget.</td><td>Voltage</td><td></td></tr>
+<tr><td>Current limit</td><td>Sets the wanted output current limit. The regulator keeps it while the output is off.</td><td>Current limit</td><td></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

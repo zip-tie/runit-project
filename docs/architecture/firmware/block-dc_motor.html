@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DC motor · runIT architecture</title>
+<meta name="description" content="Drives a DC motor smoothly. The ramps belong to the motor, so the block only says how fast it should run.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>DC motor</h1>
+<p>Drives a DC motor smoothly. The ramps belong to the motor, so the block only says how fast it should run.</p>
+<figure class="sim" data-block="dc_motor">
+<figcaption><span data-for="speed">Change the speed from 100 to −100: the motor slows down, stops for a moment and starts the other way.</span> <span data-for="stop">Start the motor, then stop it: it slows down along its ramp.</span> <span data-for="brake">Start the motor, then stop it: it stands almost at once.</span> <span data-for="coast">Start the motor, then stop it: it rolls to a stop by itself.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Stop slows down along the ramp; Brake and Coast act at once.</li>
+<li>Read stall says whether something blocked the motor.</li>
+<li>What the motor itself can do is on the page of the <a href="virtual-devices.html#dc-motor">device</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block dc_motor -->
+<script type="application/json" id="block-names">{"alias": "DC motor", "category": "device", "enable": "Run when", "eno": "When done", "pins": {"idle": "When disabled"}, "options": {"idle": ["Keep running", "Stop", "Brake", "Coast"]}, "variants": {"speed": {"alias": "Speed", "pins": {"speed_x10": "Speed"}}, "stop": {"alias": "Stop", "pins": {}}, "brake": {"alias": "Brake", "pins": {}}, "coast": {"alias": "Coast", "pins": {}}, "get_output": {"alias": "Read speed", "pins": {"output_x10": "Output"}}, "get_current": {"alias": "Read current", "pins": {"value": "Current"}}, "get_stalled": {"alias": "Read stall", "pins": {"value": "Stalled"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: a speed is sent when it changes, stop, brake and coast once on each rising enable, a reading on every pass.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>When disabled</td><td>Keep running, Stop, Brake, Coast</td><td>What the block does once when it stops being enabled.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Speed</td><td>Runs the motor at a speed in percent: negative is reverse. The motor gets there along its ramps, through stop when the direction changes. Sent only when it changes; a value past -100..100 is held to it (full speed) and reported once as a warning.</td><td>Speed</td><td></td></tr>
+<tr><td>Stop</td><td>Slows the motor down to stop along its ramp, then brakes or coasts as set, once on each rising enable.</td><td></td><td>Stops once each time the block is enabled.</td></tr>
+<tr><td>Brake</td><td>Stops the motor at once, no ramp, shorting it, once on each rising enable.</td><td></td><td>Brakes once each time the block is enabled.</td></tr>
+<tr><td>Coast</td><td>Stops driving the motor at once, no ramp: it rolls free. Once on each rising enable.</td><td></td><td>Coasts once each time the block is enabled.</td></tr>
+<tr><td>Read speed</td><td>Reads the speed the motor runs at now, in percent (where its ramp is).</td><td>Output (output)</td><td>Reads on every pass while enabled.</td></tr>
+<tr><td>Read current</td><td>Reads the motor's current, in milliamps.</td><td>Current (output)</td><td>Reads on every pass while enabled.</td></tr>
+<tr><td>Read stall</td><td>Reads whether a stall stopped the motor since its speed was last set: 1 = stalled. The stall is also an event an On event block can react to.</td><td>Stalled (output)</td><td>Reads on every pass while enabled.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

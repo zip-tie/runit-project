@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRV8962 motor driver · runIT architecture</title>
+<meta name="description" content="What this motor driver has beyond driving a motor: a limit of the current, and its faults.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>DRV8962 motor driver</h1>
+<p>What this motor driver has beyond driving a motor: a limit of the current, and its faults.</p>
+<figure class="sim" data-block="drv8962">
+<figcaption><span data-for="set_current_limit">Block the motor: its current goes up to the limit and no further.</span> <span data-for="clear_fault">A short circuit is a fault: the motor brakes. Clear it, then drive again.</span> <span data-for="get_fault">A short circuit is a fault: the output is 1 until the fault is cleared.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A motor that may be blocked and should not burn.</li>
+<li>Clear fault: starting again after a short circuit. The motor stands braked until it is driven again.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block drv8962 -->
+<script type="application/json" id="block-names">{"alias": "DRV8962 motor driver", "category": "device", "enable": "Run when", "eno": "When done", "pins": {}, "options": {}, "variants": {"set_current_limit": {"alias": "Set current limit", "pins": {"limit_mA": "Current limit"}}, "clear_fault": {"alias": "Clear fault", "pins": {"channel": "Channel"}}, "get_fault": {"alias": "Read fault", "pins": {"channel": "Channel", "fault": "Fault", "reason": "Reason"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: a limit is sent when it changes, clearing a fault once on each rising enable, a reading on every pass.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Set current limit</td><td>Sets the chopping current limit of the chip, every channel (one reference voltage). 0 means no limit.</td><td>Current limit</td><td></td></tr>
+<tr><td>Clear fault</td><td>Clears the fault latches of a channel with a sleep-pin reset pulse once on each rising enable. The channel brakes.</td><td>Channel</td><td>Clears the fault once each time the block is enabled.</td></tr>
+<tr><td>Read fault</td><td>Reads whether a channel has a fault and why: overcurrent, thermal or undervoltage, or external. The same faults are also events an On event block can react to.</td><td>Channel, Fault (output), Reason (output)</td><td>Reads on every pass while enabled.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

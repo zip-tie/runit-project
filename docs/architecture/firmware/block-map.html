@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map · runIT architecture</title>
+<meta name="description" content="Moves a value from one scale to another: a knob from 0 to 4095 becomes an angle from 0 to 180.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Map</h1>
+<p>Moves a value from one scale to another: a knob from 0 to 4095 becomes an angle from 0 to 180.</p>
+<figure class="sim" data-block="map">
+<figcaption>Turn the knob. The curve says how the angle follows it: evenly, or slowly at one end and fast at the other.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A knob or a joystick that moves a servo.</li>
+<li>Exponential for a lamp: the eye sees low brightness much better than high.</li>
+<li>The ends of the output the other way round (180 to 0) turn the direction.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block map -->
+<script type="application/json" id="block-names">{"alias": "Map", "category": "data", "enable": "Run when", "eno": "Done", "pins": {"x": "X", "y": "Y", "in_min": "In min", "in_max": "In max", "out_min": "Out min", "out_max": "Out max", "clamp": "Stay in range", "curve": "Curve"}, "options": {"curve": ["Linear", "Logarithmic", "Exponential", "Square", "Square root", "S-curve"]}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Computes on every pass while enabled, so Y always follows X. Not enabled, Y keeps its last value.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>X</td><td>input</td><td>The value to map.</td></tr>
+<tr><td>Done</td><td>output</td><td>On every pass Y was written.</td></tr>
+<tr><td>Y</td><td>output</td><td>X mapped onto Out min..Out max.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>In min</td><td>a number</td><td>The value of X that gives Out min.</td></tr>
+<tr><td>In max</td><td>a number</td><td>The value of X that gives Out max. Not the same as In min; below it, the map runs the other way.</td></tr>
+<tr><td>Out min</td><td>a number</td><td>Y when X is In min.</td></tr>
+<tr><td>Out max</td><td>a number</td><td>Y when X is In max. Below Out min, Y falls as X rises.</td></tr>
+<tr><td>Stay in range</td><td>on or off</td><td>On: X is held to In min..In max first, so Y never leaves Out min..Out max. Off: a linear map goes on past the ends; any other curve is always held.</td></tr>
+<tr><td>Curve</td><td>Linear, Logarithmic, Exponential, Square, Square root, S-curve</td><td>How Y follows X between the ends. Each curve has its inverse, so a value mapped one way and back is the same.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

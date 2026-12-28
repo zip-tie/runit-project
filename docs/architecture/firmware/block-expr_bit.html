@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bit expression · runIT architecture</title>
+<meta name="description" content="Works on the single bits of a whole number.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Bit expression</h1>
+<p>Works on the single bits of a whole number.</p>
+<figure class="sim" data-block="expr_bit">
+<figcaption>The number and the result as bits. <code>a &amp; 15</code> keeps the four on the right, <code>a &gt;&gt; 4</code> moves the four on the left there.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Several on/off values packed in one number.</li>
+<li>The state of a chip, where each bit means something else.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block expr_bit -->
+<script type="application/json" id="block-names">{"alias": "Bit expression", "category": "data", "enable": "Run when", "eno": "When done", "pins": {"result": "Result"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Computes on every pass while enabled, so the result always follows the inputs. Its enable-out is on every pass the result was written.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Input</td><td>input</td><td>Read by the formula by position, as whole numbers; only the inputs it names are read, and every input it names must be wired.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+<tr><td>Result</td><td>output</td><td>The value of the formula, an unsigned 32-bit number.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

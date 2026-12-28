@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>If · runIT architecture</title>
+<meta name="description" content="Asks a question and runs one of two branches: what is wired to Yes, or what is wired to No.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>If</h1>
+<p>Asks a question and runs one of two branches: what is wired to Yes, or what is wired to No.</p>
+<figure class="sim" data-block="if">
+<figcaption>A room above 28 °C turns the cooling on. The second condition also asks whether the window is closed.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Cooling and heating: <code>temp &gt; 28</code>.</li>
+<li>Two conditions in one block: <code>temp &gt; 28 and window == 0</code>.</li>
+<li>A signal that trembles around the limit makes both branches flicker. Use <a href="block-threshold.html">Threshold</a> there.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block if -->
+<script type="application/json" id="block-names">{"alias": "If", "category": "flow", "enable": "Run when", "eno": "When done", "pins": {"yes": "Yes", "no": "No"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Decides on every pass while enabled.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Input</td><td>input</td><td>Read by the condition by position; only the inputs it names are read, and every input it names must be wired.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+<tr><td>Yes</td><td>output</td><td>Flow output: active while the condition is non-zero.</td></tr>
+<tr><td>No</td><td>output</td><td>Flow output: active while the condition is zero.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

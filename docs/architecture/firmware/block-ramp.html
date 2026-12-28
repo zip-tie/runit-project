@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramp · runIT architecture</title>
+<meta name="description" content="Follows its target at a limited speed instead of jumping to it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Ramp</h1>
+<p>Follows its target at a limited speed instead of jumping to it.</p>
+<figure class="sim" data-block="ramp">
+<figcaption>Move the target from 0 to 100 at once. The motor gets there at Up per second, and comes down at Down per second.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A motor that starts softly and does not pull a large current.</li>
+<li>A lamp that fades in.</li>
+<li>When the block is disabled the value stays where it is. To bring it down, set the target to 0.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block ramp -->
+<script type="application/json" id="block-names">{"alias": "Ramp", "category": "data", "enable": "Run when", "eno": "Done", "pins": {"value": "Value", "reached": "At target", "target": "Target", "up": "Up / s", "down": "Down / s"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Moves the value on every pass while enabled. Not enabled, the value stays where it is; to bring it down, give a target of 0 instead.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Target</td><td>input or a setting</td><td>Where the value goes. It may change at any time: the value turns towards the new one.</td></tr>
+<tr><td>Up / s</td><td>input or a setting</td><td>The most the value rises in a second. 0: it does not rise.</td></tr>
+<tr><td>Down / s</td><td>input or a setting</td><td>The most the value falls in a second, below 0 too. 0: it does not fall.</td></tr>
+<tr><td>Done</td><td>output</td><td>On every pass the value was written, also once it is at the target. At target says when it has arrived.</td></tr>
+<tr><td>Value</td><td>output</td><td>The value on its way to the target. It goes on from what is there: a retained value, or one written to the variable.</td></tr>
+<tr><td>At target</td><td>output</td><td>On while the value is the target.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Target</td><td>a number</td><td>Where the value goes. It may change at any time: the value turns towards the new one.</td></tr>
+<tr><td>Up / s</td><td>from 0</td><td>The most the value rises in a second. 0: it does not rise.</td></tr>
+<tr><td>Down / s</td><td>from 0</td><td>The most the value falls in a second, below 0 too. 0: it does not fall.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switch · runIT architecture</title>
+<meta name="description" content="Has a list of cases and runs the one whose value it gets: a selector with more than two positions.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Switch</h1>
+<p>Has a list of cases and runs the one whose value it gets: a selector with more than two positions.</p>
+<figure class="sim" data-block="switch">
+<figcaption>The number chooses a speed of a fan. For 3 there is no case, so nothing runs.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A mode of the device: 0 off, 1 slow, 2 fast.</li>
+<li>A menu on a display, one case for each screen.</li>
+<li>A command that came as a text: the cases are then texts, such as <code>open</code> and <code>close</code>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block switch -->
+<script type="application/json" id="block-names">{"alias": "Switch", "category": "flow", "enable": "Run when", "eno": "When done", "pins": {"selector": "Selector"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Selector</td><td>input</td><td>What the cases are compared with: a number (rounded), or a text.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+<tr><td>Case</td><td>output</td><td>One output per case. Only the one whose value the selector has fires.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

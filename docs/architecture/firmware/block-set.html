@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set · runIT architecture</title>
+<meta name="description" content="Writes a value to a variable: a fixed one, or a copy of another variable.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Set</h1>
+<p>Writes a value to a variable: a fixed one, or a copy of another variable.</p>
+<figure class="sim" data-block="set">
+<figcaption>Night writes the value to the brightness. While it is held the brightness cannot be changed by hand: the block writes on every pass.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A preset: night, day, everything off.</li>
+<li>A copy of a whole folder or array of the same shape.</li>
+<li>To write once and let others change the variable afterwards, put <a href="block-edge.html">Run once</a> before it.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block set -->
+<script type="application/json" id="block-names">{"alias": "Set", "category": "data", "enable": "Run when", "eno": "When done", "pins": {"source": "Source", "destination": "Destination", "value": "Value", "text": "Text"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Writes on every pass while enabled: the destination follows the source (or holds the constant). To write once, enable it with a pulse (Run once, a tick, an event).</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Source</td><td>input</td><td>The object to copy. Leave it unwired to write a constant instead: a number, or a text into a text variable.</td></tr>
+<tr><td>Destination</td><td>input</td><td>The object to write. Its type and element count must match the source exactly; there is no conversion.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Text</td><td>a text</td><td>The text written into a text variable while the source is unwired. The rest of the variable is cleared.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

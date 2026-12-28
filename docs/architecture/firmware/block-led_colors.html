@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED colours · runIT architecture</title>
+<meta name="description" content="Gives each LED of a strip its own colour, taken from arrays.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>LED colours</h1>
+<p>Gives each LED of a strip its own colour, taken from arrays.</p>
+<figure class="sim" data-block="led_colors">
+<figcaption>The program fills three arrays, one for each colour. The strip gets them only when something in them has changed: see the chart.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Patterns of your own, computed by the program.</li>
+<li>A picture on a panel made of a strip.</li>
+<li>For an ordinary effect <a href="block-led_strip.html">LED strip</a> is simpler.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block led_colors -->
+<script type="application/json" id="block-names">{"alias": "LED colours", "category": "device", "enable": "Run when", "eno": "When done", "pins": {"red": "Red", "green": "Green", "blue": "Blue", "white": "White", "idle": "When disabled", "first": "First LED", "count": "Count"}, "options": {"idle": ["Hold", "Off"]}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: the colours are sent when one of the arrays changes, and once each time the block is enabled.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Red</td><td>input</td><td>An array of numbers, 0 to 255, one for each LED. Past the end of an array, or with none, there is no light of its colour.</td></tr>
+<tr><td>Green</td><td>input</td><td>The same for green.</td></tr>
+<tr><td>Blue</td><td>input</td><td>The same for blue.</td></tr>
+<tr><td>White</td><td>input</td><td>The same for the white LED.</td></tr>
+<tr><td>First LED</td><td>input or a setting</td><td>The LED that gets element 0, from 0. The LEDs that the block does not set stay as they are.</td></tr>
+<tr><td>Count</td><td>input or a setting</td><td>How many LEDs to set, from the first one. All: as many as the longest array has.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>When disabled</td><td>Hold, Off</td><td>What the block does once when it stops being enabled. The strip's other blocks that are enabled then show theirs again.</td></tr>
+<tr><td>First LED</td><td>0 to 299</td><td>The LED that gets element 0, from 0. The LEDs that the block does not set stay as they are.</td></tr>
+<tr><td>Count</td><td>0 to 300</td><td>How many LEDs to set, from the first one. All: as many as the longest array has.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

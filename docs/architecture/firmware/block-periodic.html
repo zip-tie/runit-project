@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every · runIT architecture</title>
+<meta name="description" content="Gives a pulse every so often: the clock of everything that repeats.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Every</h1>
+<p>Gives a pulse every so often: the clock of everything that repeats.</p>
+<figure class="sim" data-block="periodic">
+<figcaption>Each tick is one pass long. Here it turns the lamp the other way. Disabled and enabled again, it ticks at once.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A sensor read once a second instead of on every pass.</li>
+<li>A message sent each minute.</li>
+<li>A blinking lamp: Every, then <a href="block-toggle.html">Toggle</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block periodic -->
+<script type="application/json" id="block-names">{"alias": "Every", "category": "time", "enable": "Run when", "eno": "Tick", "pins": {"period": "Period", "time_base": "Time unit"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled. The first tick is on the pass the block becomes enabled, then every period; disabling stops it and enabling again restarts the phase.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Period</td><td>input or a setting</td><td>Time between pulses, in the chosen time unit. A wired period wins over the one in the body; a period of 0 from the wire pauses the ticking.</td></tr>
+<tr><td>Tick</td><td>output</td><td>A one-pass pulse every period. Put it on another block's enable to run that block every period.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Period</td><td>from 1</td><td>Time between pulses, in the chosen time unit. A wired period wins over the one in the body; a period of 0 from the wire pauses the ticking.</td></tr>
+<tr><td>Time unit</td><td>Milliseconds, Seconds, Minutes, Hours</td><td>The unit of the period.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

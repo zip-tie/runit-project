@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servo · runIT architecture</title>
+<meta name="description" content="Moves a servo to an angle.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Servo</h1>
+<p>Moves a servo to an angle.</p>
+<figure class="sim" data-block="servo">
+<figcaption><span data-for="position">The servo needs a moment to get to a new position. Turn Enabled off to see what When disabled does.</span> <span data-for="home">Home is the default position set in the device, here 90°.</span> <span data-for="release">Released, the servo holds nothing and can be turned by hand.</span> <span data-for="trim">A new trim moves nothing by itself. It is added to the next move.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A flap, a lock, an arm, the steering of a car.</li>
+<li>For a slow movement put a <a href="block-ramp.html">Ramp</a> before Position.</li>
+<li>Trim corrects an arm that was fitted a little crooked.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block servo -->
+<script type="application/json" id="block-names">{"alias": "Servo", "category": "device", "enable": "Run when", "eno": "When done", "pins": {"idle": "When disabled"}, "options": {"idle": ["Hold", "Go home", "Release"]}, "variants": {"position": {"alias": "Position", "pins": {"value_x10": "Position"}}, "home": {"alias": "Home", "pins": {}}, "release": {"alias": "Release", "pins": {}}, "trim": {"alias": "Trim", "pins": {"trim": "Trim"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: a position is sent when it changes, home and release once on each rising enable.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>When disabled</td><td>Hold, Go home, Release</td><td>What the block does once when it stops being enabled.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Position</td><td>Moves the servo to a position. The position is sent only when it changes.</td><td>Position</td><td></td></tr>
+<tr><td>Home</td><td>Moves the servo to its default position (plus the trim) once on each rising enable.</td><td></td><td>Moves home once each time the block is enabled.</td></tr>
+<tr><td>Release</td><td>Stops the pulse so the servo goes limp, once on each rising enable. The next position or home drives it again.</td><td></td><td>Releases the servo once each time the block is enabled.</td></tr>
+<tr><td>Trim</td><td>Sets a correction added to every move; it applies from the next move.</td><td>Trim</td><td></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

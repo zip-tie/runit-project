@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random · runIT architecture</title>
+<meta name="description" content="Gives a number by chance, between Min and Max.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Random</h1>
+<p>Gives a number by chance, between Min and Max.</p>
+<figure class="sim" data-block="random">
+<figcaption>A die: Min 1, Max 6, whole numbers, one for each throw. With On every pass it does not stop while you hold the button.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A game, a light that flickers like a candle.</li>
+<li>A value to test the rest of the program with, before the sensor is there.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block random -->
+<script type="application/json" id="block-names">{"alias": "Random", "category": "data", "enable": "Run when", "eno": "Done", "pins": {"y": "Y", "min": "Min", "max": "Max", "whole": "Values", "once": "New value"}, "options": {"whole": ["With decimals", "Whole numbers"], "once": ["On every pass", "Once each run"]}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>New value says when: on every pass while enabled, or once each time its enable turns on (with no enable sources: once, when the program starts). Else Y keeps its last value.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Done</td><td>output</td><td>On for each pass Y was written.</td></tr>
+<tr><td>Y</td><td>output</td><td>The random value.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Min</td><td>a number</td><td>The lowest value Y takes.</td></tr>
+<tr><td>Max</td><td>a number</td><td>The highest value Y takes. With decimals Y comes as close to it as it likes but never quite reaches it; whole numbers include it. Not below Min.</td></tr>
+<tr><td>Values</td><td>With decimals, Whole numbers</td><td>With decimals (37.82) or whole numbers only (1, 2, 3). Min 1, Max 6 with whole numbers is a die.</td></tr>
+<tr><td>New value</td><td>On every pass, Once each run</td><td>When Y gets a new value.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor · runIT architecture</title>
+<meta name="description" content="Drives a motor wired to a motor driver: forward, back, faster, slower.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Motor</h1>
+<p>Drives a motor wired to a motor driver: forward, back, faster, slower.</p>
+<figure class="sim" data-block="hbridge">
+<figcaption><span data-for="set_drive">Turn Enabled off to see what When disabled does.</span> <span data-for="brake">Start the motor, then stop it: it stands almost at once.</span> <span data-for="coast">Start the motor, then stop it: it rolls to a stop by itself.</span> <span data-for="get_current">The more the motor has to pull, the more current it takes.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A wheel, a pump, a fan: Drive takes percent, and a minus turns the motor back.</li>
+<li>For a motor that should start softly, take the device <a href="virtual-devices.html#dc-motor">DC motor</a>, which has ramps of its own.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block hbridge -->
+<script type="application/json" id="block-names">{"alias": "Motor", "category": "device", "enable": "Run when", "eno": "When done", "pins": {"idle": "When disabled"}, "options": {"idle": ["Hold", "Brake", "Coast"]}, "variants": {"set_drive": {"alias": "Drive", "pins": {"channel": "Channel", "drive": "Drive"}}, "brake": {"alias": "Brake", "pins": {"channel": "Channel"}}, "coast": {"alias": "Coast", "pins": {"channel": "Channel"}}, "get_current": {"alias": "Read current", "pins": {"channel": "Channel", "value": "Current"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: a drive is sent when it changes, brake and coast once on each rising enable, a reading on every pass.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>When disabled</td><td>Hold, Brake, Coast</td><td>What the block does once when it stops being enabled, for the channel it drove last.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Drive</td><td>Drives a motor channel at a speed in percent: negative is reverse, a half bridge takes 0 to 100. A wired drive wins over the one in the body; a value past -100..100 is held to it (full speed) and reported once as a warning.</td><td>Channel, Drive</td><td></td></tr>
+<tr><td>Brake</td><td>Shorts the motor terminals once on each rising enable.</td><td>Channel</td><td>Brakes once each time the block is enabled.</td></tr>
+<tr><td>Coast</td><td>Releases the motor once on each rising enable: the outputs are off.</td><td>Channel</td><td>Releases the motor once each time the block is enabled.</td></tr>
+<tr><td>Read current</td><td>Reads the current of a channel, in milliamps.</td><td>Channel, Current (output)</td><td>Reads on every pass while enabled.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

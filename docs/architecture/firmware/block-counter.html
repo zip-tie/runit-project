@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter · runIT architecture</title>
+<meta name="description" content="Counts pulses up and down between two limits, and says when the count has reached a number.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Counter</h1>
+<p>Counts pulses up and down between two limits, and says when the count has reached a number.</p>
+<figure class="sim" data-block="counter">
+<figcaption>A car park with 8 places. The line in the chart is the preset: from there on Reached is on.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Pieces on a belt, turns of a wheel, people in a room.</li>
+<li>Wrap round: after the last number it starts again, for a menu or the steps of a sequence.</li>
+<li>Keep the count in a retained variable and it is still there after a restart.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block counter -->
+<script type="application/json" id="block-names">{"alias": "Counter", "category": "logic", "enable": "Run when", "eno": "When done", "pins": {"up": "Up", "down": "Down", "reset": "Reset", "load": "Load", "cv": "Count", "qu": "Reached", "qd": "At min", "pv": "Preset", "min": "Min", "max": "Max", "wrap": "Wrap round"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Counts while enabled. Up and Down are watched on every pass, so enabling the block is never counted as an edge.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Up</td><td>input</td><td>Adds 1 on its rising edge.</td></tr>
+<tr><td>Down</td><td>input</td><td>Takes 1 on its rising edge. Up and Down on the same pass cancel.</td></tr>
+<tr><td>Reset</td><td>input</td><td>While true the count is Min. Wins over Load.</td></tr>
+<tr><td>Load</td><td>input</td><td>While true the count is the preset.</td></tr>
+<tr><td>Preset</td><td>input or a setting</td><td>The count Reached compares with, and the one Load puts. A wired preset wins over the one in the body.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+<tr><td>Count</td><td>output</td><td>The count. Kept in this variable: make it retained to keep the count over a restart.</td></tr>
+<tr><td>Reached</td><td>output</td><td>On while the count is at or above the preset.</td></tr>
+<tr><td>At min</td><td>output</td><td>On while the count is at Min.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Preset</td><td>a number</td><td>The count Reached compares with, and the one Load puts. A wired preset wins over the one in the body.</td></tr>
+<tr><td>Min</td><td>a number</td><td>The lowest count, and where Reset puts it.</td></tr>
+<tr><td>Max</td><td>a number</td><td>The highest count. It may not be below Min.</td></tr>
+<tr><td>Wrap round</td><td>on or off</td><td>On: past Max the count goes on from Min, below Min from Max. Off: it stays at the end.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor · runIT architecture</title>
+<meta name="description" content="Reads a measured value: a temperature, a humidity, a distance.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Sensor</h1>
+<p>Reads a measured value: a temperature, a humidity, a distance.</p>
+<figure class="sim" data-block="sensor">
+<figcaption>Move the temperature of the room. With Every on the enable, the value is read once a second, and stands still between two readings.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>One block for each value: the temperature and the humidity of one sensor are two blocks.</li>
+<li>The value goes on to <a href="block-threshold.html">Threshold</a>, <a href="block-text.html">Text</a> or a message.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block sensor -->
+<script type="application/json" id="block-names">{"alias": "Sensor", "category": "device", "enable": "Run when", "eno": "When done", "pins": {}, "options": {}, "variants": {"value": {"alias": "Read", "pins": {"channel": "Channel", "value": "Value"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Reads on every pass while enabled; gate it with a periodic block to read less often.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Read</td><td>The last reading of a channel, in its unit.</td><td>Channel, Value (output)</td><td></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

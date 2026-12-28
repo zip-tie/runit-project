@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run once · runIT architecture</title>
+<meta name="description" content="Turns a signal that lasts into a single run. However long a button is held, what follows runs once.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Run once</h1>
+<p>Turns a signal that lasts into a single run. However long a button is held, what follows runs once.</p>
+<figure class="sim" data-block="edge">
+<figcaption>Hold the button. The signal stays on for hundreds of passes, the pulse is there for one.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A button that adds 1, sends a message or starts an action.</li>
+<li>Goes low: something done when the button is let go, or when a door closes.</li>
+<li>Put it before <a href="block-increment.html">Increment</a> and <a href="block-set.html">Set</a>, which work on every pass.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block edge -->
+<script type="application/json" id="block-names">{"alias": "Run once", "category": "logic", "enable": "Signal", "eno": "Pulse", "pins": {"edge_type": "When the signal"}, "options": {"edge_type": ["Goes high", "Goes low", "Changes"]}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Samples the enable on every pass, including the passes when it is off. The first sample only sets the starting level, so a signal that is high from the start runs nothing until it changes.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Signal</td><td>input</td><td>The signal that is read. Connect it to the enable so the block can see it change.</td></tr>
+<tr><td>Pulse</td><td>output</td><td>A one-pass pulse when the signal changes the chosen way: put what should run once on it.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>When the signal</td><td>Goes high, Goes low, Changes</td><td>Which change of the signal makes the block run what follows.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

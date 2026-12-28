@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run action · runIT architecture</title>
+<meta name="description" content="Starts an action: a list of commands stored on the board under a name.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Run action</h1>
+<p>Starts an action: a list of commands stored on the board under a name.</p>
+<figure class="sim" data-block="action">
+<figcaption>One press, one run. The block only puts the action in a queue; it runs a moment later, outside the program.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A scene: several devices set with one block.</li>
+<li>An action of the system, such as a restart.</li>
+<li>What an action is: <a href="actions.html">actions</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block action -->
+<script type="application/json" id="block-names">{"alias": "Run action", "category": "system", "enable": "Run when", "eno": "Queued", "pins": {"action_id": "Action"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs once each time its enable turns on. A pulse from Run once, Every or On event fires it once per pulse; a block with no enable sources fires once, when the program starts.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Action</td><td>input or a setting</td><td>The action to run. A wired action wins over the one in the body. It cannot be empty.</td></tr>
+<tr><td>Queued</td><td>output</td><td>A one-pass pulse on the pass the request was queued. The action's own result is reported afterwards, not by this block.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Action</td><td>a choice of the project</td><td>The action to run. A wired action wins over the one in the body. It cannot be empty.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

@@ -21,7 +21,8 @@ its own commands and events, what it leaves out of its contracts. One driver for
 them are named. `<!-- guide bme280 -->` ... `<!-- /guide -->` is the guide of a device (guide.html beside its descriptor, the one the
 app shows): its wiring, the first steps and what to check. The drawing of the part and what the guide has to try are the app's
 alone. A device with a guide has to have it on its page. `<!-- blocks -->` ... `<!-- /blocks -->` is the list of all blocks of a program
-(block_*.json), by their categories. `<!-- drivers -->` ... `<!-- /drivers -->` is the list of all; every driver has to be described on a page.
+(block_*.json), by their categories. `<!-- block timer -->` ... `<!-- /block -->` is what the descriptor of one says: its pins,
+settings and operations, and their names for the simulation on its page (block-sim.js). Every block has a page. `<!-- drivers -->` ... `<!-- /drivers -->` is the list of all; every driver has to be described on a page.
 
 A frame drawn in a page, `<div class="bytes">`, gets its bytes here. Each field says what is in it, and the code says how that
 looks in bytes: the size and place of a struct's field, a module's number, a command's code.
@@ -63,6 +64,7 @@ GUIDE = re.compile(r"(<!-- guide (?P<of>\w+) -->\n)(.*?)(<!-- /guide -->)", re.S
 # What of a guide only the app can show: its title, the drawing of the part, something to try, its own style and script.
 APP_ONLY = re.compile(r'<h1>.*?</h1>|<figure data-part></figure>|<figure class="tool">.*?</figure>|<style>.*?</style>|<script>.*?</script>', re.S)
 BLOCKS = re.compile(r"(<!-- blocks -->\n)(.*?)(<!-- /blocks -->)", re.S)
+ONE_BLOCK = re.compile(r"(<!-- block (?P<of>\w+) -->\n)(.*?)(<!-- /block -->)", re.S)
 BLOCK_SCHEMA = ROOT / "runit-esp" / "schemas" / "vm-block.schema.json"
 DRIVERS = re.compile(r"(<!-- drivers -->\n)(.*?)(<!-- /drivers -->)", re.S)
 PACKAGES = ROOT / "runit-esp" / "packages"
@@ -591,27 +593,107 @@ class Drivers:
             ['<div class="commands">', *table("", ("Device", "Its name in the app", "Contracts", "Its driver is in"), rows)[1:], "</div>"]) + "\n"
 
 
-def all_blocks():
-    """The blocks a program can be made of, a table for each category in the order of the palette."""
-    found = [json.loads(path.read_text(encoding="utf-8")) for path in [*COMPONENTS.glob("vm/**/block_*.json"), *PACKAGES.glob("*/block_*.json")]]
-    categories = json.loads(BLOCK_SCHEMA.read_text(encoding="utf-8"))["$defs"]["category"]["oneOf"]
-    lost = {block["category"] for block in found} - {category["const"] for category in categories}
-    if lost:
-        raise DocsError(f"blocks: no category {', '.join(sorted(lost))} in {BLOCK_SCHEMA.name}")
-    out = []
-    for category in categories:
-        mine = sorted((b for b in found if b["category"] == category["const"]), key=lambda b: (b.get("order", 1000), b["alias"]))
-        if not mine:
-            continue
-        rows = []
-        for block in mine:
-            does = Writer.escaped(block["description"])
-            if len(variants := [v.get("alias") or v.get("label") for v in block.get("variants", [])]) > 1:
-                does += f"<br>Can be: {Writer.escaped(', '.join(filter(None, variants)))}."
-            rows.append((f"<strong>{Writer.escaped(block['alias'])}</strong>", does))
-        out += [f'<h2 id="{category["const"]}">{Writer.escaped(category["title"])}</h2>', f"<p>{Writer.escaped(category['description'])}</p>",
-                *[line.replace("<table>", '<table class="words">') for line in table("", ("Block", "What it does"), rows)[1:]]]
-    return "\n".join(out) + "\n"
+class Blocks:
+    """The blocks a program can be made of. `pages`: the page of each, by its id."""
+
+    def __init__(self, pages, enums):
+        self.pages, self.enums = pages, enums
+        paths = [*COMPONENTS.rglob("block_*.json"), *PACKAGES.glob("*/block_*.json")]
+        self.found = {block["id"]: block for block in (json.loads(path.read_text(encoding="utf-8")) for path in paths)}
+        self.contracts = {c["id"]: c for c in (json.loads(path.read_text(encoding="utf-8")) for path in COMPONENTS.rglob("contract_*.json"))}
+        self.devices = {d["id"]: d for d in (json.loads(path.read_text(encoding="utf-8"))
+                                             for path in [*COMPONENTS.rglob("device_*.json"), *PACKAGES.glob("*/device_*.json")])}
+        if lost := pages.keys() - self.found.keys():
+            raise DocsError(f"block: no block_*.json with the id {', '.join(sorted(lost))}")
+
+    def all(self):
+        """A table for each category, in the order of the palette."""
+        if missing := sorted(self.found.keys() - self.pages.keys()):
+            raise DocsError(f"no page describes the blocks {', '.join(missing)}: <!-- block NAME -->")
+        categories = json.loads(BLOCK_SCHEMA.read_text(encoding="utf-8"))["$defs"]["category"]["oneOf"]
+        if lost := {block["category"] for block in self.found.values()} - {category["const"] for category in categories}:
+            raise DocsError(f"blocks: no category {', '.join(sorted(lost))} in {BLOCK_SCHEMA.name}")
+        out = []
+        for category in categories:
+            mine = sorted((b for b in self.found.values() if b["category"] == category["const"]), key=lambda b: (b.get("order", 1000), b["alias"]))
+            if not mine:
+                continue
+            rows = []
+            for block in mine:
+                does = Writer.escaped(block["description"])
+                if len(variants := [v["alias"] for v in block.get("variants", [])]) > 1:
+                    does += f"<br>Can be: {Writer.escaped(', '.join(variants))}."
+                rows.append((f'<a href="{self.pages[block["id"]].name}"><strong>{Writer.escaped(block["alias"])}</strong></a>', does))
+            out += [f'<h2 id="{category["const"]}">{Writer.escaped(category["title"])}</h2>', f"<p>{Writer.escaped(category['description'])}</p>",
+                    *[line.replace("<table>", '<table class="words">') for line in table("", ("Block", "What it does"), rows)[1:]]]
+        return "\n".join(out) + "\n"
+
+    @staticmethod
+    def pins(items):
+        """The pins of a side; those of a group (Case 1, Case 2, ...) are one entry."""
+        return [item.get("group", item) for item in items or []]
+
+    def takes(self, field):
+        """What a setting can be."""
+        name = lambda option: option.get("alias") or option.get("label")
+        if options := field.get("options"):
+            return ", ".join(map(name, options))
+        if members := self.enums.get(field.get("enum")):
+            return ", ".join(alias for _, _, alias in members)
+        if field.get("type") == "boolean" or field.get("control") == "switch":
+            return "on or off"
+        low, high, unit = field.get("min"), field.get("max"), field.get("unit", "")
+        text = f"{low:g} to {high:g}" if low is not None and high is not None and high < 1e9 else f"from {low:g}" if low is not None else ""
+        if not text and field.get("type") in ("enum", "number", "string"):
+            text = {"enum": "a choice", "number": "a number", "string": "a text"}[field["type"]]
+        return f"{text or 'a choice of the project'} {unit}".strip()
+
+    def fields_of(self, block, variant):
+        """What an operation of a device takes and what it answers, from the command it is made of: [(side, field), ...]."""
+        device = block.get("device") or {}
+        source = self.contracts.get(device.get("contract")) or self.devices.get(device.get("device_type")) or {}
+        command = next((c for c in source.get("commands", []) if c["id"] == variant.get("op")), None)
+        if command is None:
+            return []
+        side = variant.get("dir") or ("write" if "write" in command else "read")
+        own = variant.get("args") or {}
+        takes = [("in", {**f, **{k: v for k, v in (own.get(f["id"]) or {}).items() if k in ("alias", "description", "unit")}})
+                 for f in (command[side].get("args") or {}).get("fields", [])]
+        answers = command[side].get("returns") if side == "read" else None
+        keys = {f["id"] for _, f in takes}
+        gives = [] if not answers else [f for f in answers["fields"] if f["id"] not in keys] if answers.get("fields") else [{"id": "value", **answers}]
+        return takes + [("out", f) for f in gives]
+
+    def one(self, name):
+        block = self.found[name]
+        said = lambda item: Writer.escaped(item.get("description", ""))
+        title = lambda item: Writer.escaped(item.get("alias") or item.get("label") or item["id"])
+        enable = block.get("enable") or {"alias": "Run when", "description": "When the block runs. Not wired: always."}
+        eno = block.get("eno") or {"alias": "When done", "description": "On for each pass the block did its work."}
+        sides = [(side, self.pins(block.get(f"{side}s"))) for side in ("input", "output")]
+        pins = [(title(enable), "input", said(enable)), *((title(p), side, said(p)) for side, all_of in sides if side == "input" for p in all_of),
+                *((title(f), "input or a setting", said(f)) for f in block.get("fields", []) if f.get("input")),
+                (title(eno), "output", said(eno)), *((title(p), side, said(p)) for side, all_of in sides if side == "output" for p in all_of)]
+        covered = {p.get("overrides") for p in self.pins(block.get("inputs"))}
+        fields = [f for f in block.get("fields", []) if not f.get("hidden") and f["id"] not in covered]
+        operations, names = [], {}
+        for variant in block.get("variants", []):
+            of = [*self.fields_of(block, variant), *(("setting", f) for f in variant.get("fields", []) if not f.get("hidden"))]
+            shown = [f"{title(f)}{' (output)' if side == 'out' else ''}" for side, f in of]
+            operations.append((title(variant), said(variant), ", ".join(shown), Writer.escaped((variant.get("activation") or {}).get("text", ""))))
+            names[variant["id"]] = {"alias": variant["alias"], "pins": {f["id"]: f.get("alias") or f.get("label") or f["id"] for _, f in of}}
+        for_drawing = {
+            "alias": block["alias"], "category": block["category"], "enable": enable["alias"], "eno": eno["alias"],
+            "pins": {p["id"]: p["alias"] for _, all_of in sides for p in all_of if "id" in p} | {f["id"]: f["alias"] for f in block.get("fields", [])},
+            "options": {f["id"]: [o["alias"] for o in f["options"]] for f in block.get("fields", []) if f.get("options")},
+            **({"variants": names} if names else {}),
+        }
+        return "\n".join([
+            f'<script type="application/json" id="block-names">{json.dumps(for_drawing, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script>',
+            '<details class="ref"><summary>Pins and settings</summary>', '<div class="commands">', f"<p>{Writer.escaped(block['activation']['text'])}</p>",
+            *table("Pins", ("Pin", "Side", "What it is"), pins),
+            *table("Settings", ("Setting", "What it can be", "What it is for"), [(title(f), Writer.escaped(self.takes(f)), said(f)) for f in fields]),
+            *table("Operations", ("Operation", "What it does", "Its pins and settings", "When"), operations), "</div>", "</details>"]) + "\n"
 
 
 def hex_of(data):
@@ -868,6 +950,7 @@ def main(arguments):
     missing = drivers.without_guide({found["of"] for text in pages.values() for found in GUIDE.finditer(text)})
     if missing:
         raise DocsError(f"no page shows the guides of {', '.join(missing)}: <!-- guide NAME -->")
+    blocks_of = Blocks({found["of"]: page for page, text in pages.items() for found in ONE_BLOCK.finditer(text)}, drivers.enums)
     wire = Wire()
     stale = []
     for page, text in pages.items():
@@ -876,7 +959,8 @@ def main(arguments):
         made = COMMANDS.sub(lambda b: b[1] + modules.one(b["module"]) + b[4], made)
         made = DRIVER.sub(lambda b: b[1] + drivers.one(b["of"].split()) + b[4], made)
         made = GUIDE.sub(lambda b: b[1] + drivers.guide(b["of"]) + b[4], made)
-        made = BLOCKS.sub(lambda b: b[1] + all_blocks() + b[3], made)
+        made = BLOCKS.sub(lambda b: b[1] + blocks_of.all() + b[3], made)
+        made = ONE_BLOCK.sub(lambda b: b[1] + blocks_of.one(b["of"]) + b[4], made)
         made = DRIVERS.sub(lambda b: b[1] + drivers.all() + b[3], made)
         made = BLOCK.sub(lambda b: b[1] + writer.block(page, b["header"], b["symbols"].split()) + b[5], made)
         made = FRAME.sub(wire.frame, made)

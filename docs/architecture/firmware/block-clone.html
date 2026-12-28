@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clone · runIT architecture</title>
+<meta name="description" content="Makes a copy of a folder with everything in it, also of one whose shape is not known before.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Clone</h1>
+<p>Makes a copy of a folder with everything in it, also of one whose shape is not known before.</p>
+<figure class="sim" data-block="clone">
+<figcaption>Keep a copy, then change the message: the copy stays as it was. When the message gets a new field, the next copy is built anew.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>The last good message, kept while new ones come.</li>
+<li>A snapshot of the settings before they are changed.</li>
+<li>For a variable whose shape never changes, <a href="block-set.html">Set</a> is enough and takes no new memory.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block clone -->
+<script type="application/json" id="block-names">{"alias": "Clone", "category": "data", "enable": "Run when", "eno": "Copied", "pins": {"source": "Copy from", "cell": "Copy to"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Copies on every pass while enabled. While the shape stays the same this refills the copy in place; to take a snapshot once, enable it with a pulse (Run once, a tick, an event).</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Copy from</td><td>input</td><td>The object or tree to copy.</td></tr>
+<tr><td>Copy to</td><td>input</td><td>An element of a pointer object the clone is attached to. Memory for the clone is taken only when the shape changes; while it stays the same the values are just refilled. The number of clones that can exist at once is limited.</td></tr>
+<tr><td>Copied</td><td>output</td><td>Active on the passes a copy happened.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For · runIT architecture</title>
+<meta name="description" content="Repeats the blocks wired below it, counting from Start towards End. It is the loop for of C.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>For</h1>
+<p>Repeats the blocks wired below it, counting from Start towards End. It is the loop <code>for</code> of C.</p>
+<figure class="sim" data-block="for">
+<figcaption>The loop lights the LED whose number is Index. On the board all turns are over within one <a class="term" href="words.html#pass">pass</a>; here they are slowed down so that they can be seen.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>The same thing done to many LEDs, motors or channels.</li>
+<li>Filling an array.</li>
+<li>A loop holds up everything else until it ends. Max turns stops one that would never end.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block for -->
+<script type="application/json" id="block-names">{"alias": "For", "category": "flow", "enable": "Run when", "eno": "Loop body", "pins": {"index": "Index", "start": "Start", "end": "End", "step": "Step", "op": "Step operation", "cmp": "Condition", "max_turns": "Max turns"}, "options": {"op": ["+", "-", "*", "/"], "cmp": ["\u003c", "\u003c=", ">", ">="]}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled. The whole loop runs inside the pass: a long loop makes the pass long and delays everything else in the program.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Start</td><td>input or a setting</td><td>The iterator's first value. A wired start wins over the one in the body. It must be a finite number.</td></tr>
+<tr><td>End</td><td>input or a setting</td><td>The value the iterator is compared with. A wired end wins over the one in the body. It must be a finite number.</td></tr>
+<tr><td>Step</td><td>input or a setting</td><td>What the iterator advances by on each turn. A wired step wins over the one in the body. A step that never reaches the end stops at the turn budget.</td></tr>
+<tr><td>Loop body</td><td>output</td><td>Put a block on its enable to make it, and what depends on it, part of the loop.</td></tr>
+<tr><td>Index</td><td>output</td><td>The loop variable, published before each turn.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Start</td><td>a number</td><td>The iterator's first value. A wired start wins over the one in the body. It must be a finite number.</td></tr>
+<tr><td>End</td><td>a number</td><td>The value the iterator is compared with. A wired end wins over the one in the body. It must be a finite number.</td></tr>
+<tr><td>Step</td><td>a number</td><td>What the iterator advances by on each turn. A wired step wins over the one in the body. A step that never reaches the end stops at the turn budget.</td></tr>
+<tr><td>Step operation</td><td>+, -, *, /</td><td>How the iterator advances on each turn.</td></tr>
+<tr><td>Condition</td><td>&lt;, &lt;=, &gt;, &gt;=</td><td>The loop runs while the iterator compares this way with the end.</td></tr>
+<tr><td>Max turns</td><td>1 to 65535</td><td>A hard budget of turns per pass that stops a loop that would not end (a step of 0, a wrong direction). Hitting it is reported and the loop stops.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

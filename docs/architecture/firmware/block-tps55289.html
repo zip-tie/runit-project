@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TPS55289 protection · runIT architecture</title>
+<meta name="description" content="Says what the regulator does when its output is shorted: tries again by itself, or stays off.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>TPS55289 protection</h1>
+<p>Says what the regulator does when its output is shorted: tries again by itself, or stays off.</p>
+<figure class="sim" data-block="tps55289">
+<figcaption>Short the output for a moment, with Hiccup restart on and off. The pause before the next try is drawn longer than it is.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Hiccup restart: a device that should come back by itself.</li>
+<li>Latch off: a device somebody has to look at first.</li>
+<li>Usually this is set once, in the settings of the device. The block is for changing it while the program runs.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block tps55289 -->
+<script type="application/json" id="block-names">{"alias": "TPS55289 protection", "category": "device", "enable": "Run when", "eno": "When done", "pins": {}, "options": {}, "variants": {"set_protection": {"alias": "Set protection", "pins": {"ocp_delay": "OCP delay", "hiccup": "Hiccup mode", "fault_mask": "Fault mask", "discharge": "Active discharge"}}, "get_protection": {"alias": "Read protection", "pins": {"ocp_delay": "OCP delay", "hiccup": "Hiccup mode", "fault_mask": "Fault mask", "discharge": "Active discharge"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: the settings are sent when one changes, a reading on every pass.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Set protection</td><td>Sets the protection of the regulator. The device keeps the values and writes them again each time it is enabled. Usually this is set once when the device is installed; use the block to change it while the program runs.</td><td>OCP delay, Hiccup mode, Fault mask, Active discharge</td><td></td></tr>
+<tr><td>Read protection</td><td>Reads the protection settings of the regulator: overcurrent delay, hiccup mode, fault mask and active discharge.</td><td>OCP delay (output), Hiccup mode (output), Fault mask (output), Active discharge (output)</td><td>Reads on every pass while enabled; gate it with a periodic block to read less often.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

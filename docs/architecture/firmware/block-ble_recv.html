@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluetooth receive · runIT architecture</title>
+<meta name="description" content="Takes a message that came over Bluetooth and gives its values to the program.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Bluetooth receive</h1>
+<p>Takes a message that came over Bluetooth and gives its values to the program.</p>
+<figure class="sim" data-block="ble_recv">
+<figcaption>Set the fields and send. The motor and the lamp each read one field of the message by its name.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A robot steered from a phone.</li>
+<li>Received is a pulse; the values stay until the next message.</li>
+<li>For the same over Wi-Fi: <a href="block-mqtt_recv.html">MQTT receive</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block ble_recv -->
+<script type="application/json" id="block-names">{"alias": "Bluetooth receive", "category": "system", "enable": "Run when", "eno": "Received", "pins": {"message": "Message", "channel": "Channel"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled and pulses Received for one pass whenever a newer message arrived on the channel.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Received</td><td>output</td><td>A one-pass pulse on the pass a new message arrived. Wire a Latch below it to hold the state.</td></tr>
+<tr><td>Message</td><td>output</td><td>The last message. A pin that reads it names a field of its JSON (Message.temp, Message.motor.speed, Message.list[0]); with no field it reads the whole message: a plain number or boolean, or the object itself. A field the message does not have is an error of the block that reads it. Written to a Text variable it is the raw UTF-8 text; written to a number or boolean variable it is the number or true/on/false/off, and any other text is an error.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Channel</td><td>a choice of the project</td><td>The Bluetooth channel to receive from, created in Project -&gt; Bluetooth. One write of the other program is one message.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

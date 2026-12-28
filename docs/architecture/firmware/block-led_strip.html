@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED strip · runIT architecture</title>
+<meta name="description" content="Lights a strip of LEDs: one colour, a bar, a part of it, or an effect.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>LED strip</h1>
+<p>Lights a strip of LEDs: one colour, a bar, a part of it, or an effect.</p>
+<figure class="sim" data-block="led_strip">
+<figcaption><span data-for="color">The whole strip in the colour of the three sliders.</span> <span data-for="effect">The effect runs in the strip by itself: the program only starts it. A minus turns its direction.</span> <span data-for="level">The strip as a bar: more of it is lit as Level goes up.</span> <span data-for="fill">Only the chosen LEDs change, the others stay as they are. Move First LED to see it.</span> <span data-for="brightness">The brightness of everything the strip shows, of an effect too.</span> <span data-for="off">The strip goes dark and its effect ends.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Level: a battery, a volume, a temperature shown as a bar.</li>
+<li>Effect: Chase as a turn signal, Breathe for a device that waits.</li>
+<li>For another colour on each LED use <a href="block-led_colors.html">LED colours</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block led_strip -->
+<script type="application/json" id="block-names">{"alias": "LED strip", "category": "device", "enable": "Run when", "eno": "When done", "pins": {"idle": "When disabled"}, "options": {"idle": ["Hold", "Off"]}, "variants": {"color": {"alias": "Colour", "pins": {"red": "Red", "green": "Green", "blue": "Blue", "white": "White"}}, "effect": {"alias": "Effect", "pins": {"effect": "Effect", "speed_cpm": "Speed", "red": "Red", "green": "Green", "blue": "Blue", "white": "White"}}, "level": {"alias": "Level", "pins": {"level_x10": "Level", "red": "Red", "green": "Green", "blue": "Blue", "white": "White"}}, "fill": {"alias": "Fill", "pins": {"first": "First LED", "count": "LEDs", "red": "Red", "green": "Green", "blue": "Blue", "white": "White"}}, "brightness": {"alias": "Brightness", "pins": {"brightness": "Brightness"}}, "off": {"alias": "Off", "pins": {}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: what it shows is sent when it changes, so the block that changed last is the one seen.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>When disabled</td><td>Hold, Off</td><td>What the block does once when it stops being enabled. The strip's other blocks that are enabled then show theirs again.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Colour</td><td>The whole strip in one colour.</td><td>Red, Green, Blue, White</td><td></td></tr>
+<tr><td>Effect</td><td>Starts an effect that the strip runs by itself. A new speed or colour changes the one that runs.</td><td>Effect, Speed, Red, Green, Blue, White</td><td></td></tr>
+<tr><td>Level</td><td>The strip as a bar, lit from its start: a battery, a volume, a speed.</td><td>Level, Red, Green, Blue, White</td><td></td></tr>
+<tr><td>Fill</td><td>Some of the LEDs in one colour; the others stay as they are.</td><td>First LED, LEDs, Red, Green, Blue, White</td><td></td></tr>
+<tr><td>Brightness</td><td>How bright everything on the strip is, whatever it shows.</td><td>Brightness</td><td></td></tr>
+<tr><td>Off</td><td>Turns every LED off and ends the effect, once on each rising enable.</td><td></td><td>Turns the strip off once each time the block is enabled.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

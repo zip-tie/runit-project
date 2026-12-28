@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power monitor · runIT architecture</title>
+<meta name="description" content="Measures the voltage, the current or the power of something, or watches that the current is not too high.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Power monitor</h1>
+<p>Measures the voltage, the current or the power of something, or watches that the current is not too high.</p>
+<figure class="sim" data-block="power_monitor">
+<figcaption><span data-for="get_voltage get_current get_power">Move the load. The three readings are of the same channel.</span> <span data-for="set_alert">Raise the load over the threshold. The chip watches by itself, and one crossing is one event.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>The charge of a battery, the power a lamp takes.</li>
+<li>A motor that is blocked: its current goes up.</li>
+<li>The event of an alert starts the program through <a href="block-on_event.html">On event</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block power_monitor -->
+<script type="application/json" id="block-names">{"alias": "Power monitor", "category": "device", "enable": "Run when", "eno": "When done", "pins": {}, "options": {}, "variants": {"get_voltage": {"alias": "Read voltage", "pins": {"channel": "Channel", "value": "Voltage"}}, "get_current": {"alias": "Read current", "pins": {"channel": "Channel", "value": "Current"}}, "get_power": {"alias": "Read power", "pins": {"channel": "Channel", "value": "Power"}}, "set_alert": {"alias": "Set current alert", "pins": {"channel": "Channel", "alert": "Alert", "threshold_mA": "Threshold"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: a reading on every pass, an alert is armed when its setting changes.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Read voltage</td><td>Reads the voltage of a channel, in volts.</td><td>Channel, Voltage (output)</td><td>Reads on every pass while enabled; gate it with a periodic block to read less often.</td></tr>
+<tr><td>Read current</td><td>Reads the current of a channel, in milliamps. A reversed shunt reads negative.</td><td>Channel, Current (output)</td><td>Reads on every pass while enabled; gate it with a periodic block to read less often.</td></tr>
+<tr><td>Read power</td><td>Reads the power of a channel, in milliwatts.</td><td>Channel, Power (output)</td><td>Reads on every pass while enabled; gate it with a periodic block to read less often.</td></tr>
+<tr><td>Set current alert</td><td>Arms a hardware alert that publishes an event when the current of a channel crosses a threshold.</td><td>Channel, Alert, Threshold</td><td>Arms the alert when enabled and again whenever a setting changes.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

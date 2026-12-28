@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IO pin · runIT architecture</title>
+<meta name="description" content="Works with one pin: turns it on and off, dims it, or reads it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>IO pin</h1>
+<p>Works with one pin: turns it on and off, dims it, or reads it.</p>
+<figure class="sim" data-block="io">
+<figcaption><span data-for="set_level">The level goes to the pin when it changes. With the block disabled the pin stays as it is.</span> <span data-for="toggle">One press turns the LED the other way, however long it is held.</span> <span data-for="get_level">The pin is read on every pass, so Level follows the button.</span> <span data-for="set_pwm_duty">The duty is 0 to 4095: at 4095 the LED is on all the time.</span> <span data-for="get_voltage">Turn the knob: the voltage on the pin comes out in volts.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Set level: an LED, a relay.</li>
+<li>Read level: a button or a switch on a pin.</li>
+<li>Set PWM duty: the brightness of an LED. The pin has to be in PWM mode.</li>
+<li>Read voltage: a knob. The pin has to be in ADC mode.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block io -->
+<script type="application/json" id="block-names">{"alias": "IO pin", "category": "device", "enable": "Run when", "eno": "When done", "pins": {}, "options": {}, "variants": {"set_level": {"alias": "Set level", "pins": {"pin": "Pin", "level": "Level"}}, "toggle": {"alias": "Toggle", "pins": {"pin": "Pin"}}, "get_level": {"alias": "Read level", "pins": {"pin": "Pin", "level": "Level"}}, "set_pwm_duty": {"alias": "Set PWM duty", "pins": {"pin": "Pin", "duty": "Duty"}}, "set_pwm_freq": {"alias": "Set PWM frequency", "pins": {"pin": "Pin", "frequency_Hz": "Frequency"}}, "set_mode": {"alias": "Set mode", "pins": {"pin": "Pin", "mode": "Mode"}}, "reset": {"alias": "Reset pin", "pins": {"pin": "Pin"}}, "get_voltage": {"alias": "Read voltage", "pins": {"pin": "Pin", "voltage_mV": "Voltage"}}, "set_voltage": {"alias": "Set voltage", "pins": {"pin": "Pin", "voltage_mV": "Voltage"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: a setting is sent when it changes, an action once on each rising enable, a reading on every pass.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Set level</td><td>Drives a pin high or low. A wired level wins over the one in the body.</td><td>Pin, Level</td><td></td></tr>
+<tr><td>Toggle</td><td>Flips the level of a pin once on each rising enable.</td><td>Pin</td><td>Flips the pin once each time the block is enabled.</td></tr>
+<tr><td>Read level</td><td>Reads the level of a pin.</td><td>Pin, Level (output)</td><td>Reads on every pass while enabled.</td></tr>
+<tr><td>Set PWM duty</td><td>Sets the PWM duty of a pin (0 to 4095 on a 12-bit device). The device refuses it unless the pin is in PWM mode.</td><td>Pin, Duty</td><td></td></tr>
+<tr><td>Set PWM frequency</td><td>Sets the PWM frequency of a pin; a device with one frequency for all its pins ignores the pin.</td><td>Pin, Frequency</td><td></td></tr>
+<tr><td>Set mode</td><td>Configures what a pin does: input, output, PWM, ADC or DAC.</td><td>Pin, Mode</td><td></td></tr>
+<tr><td>Reset pin</td><td>Puts a pin back in its power-on state once on each rising enable.</td><td>Pin</td><td>Resets the pin once each time the block is enabled.</td></tr>
+<tr><td>Read voltage</td><td>Reads the voltage of an analog pin, in volts. The device refuses it unless the pin is in ADC mode.</td><td>Pin, Voltage (output)</td><td>Reads on every pass while enabled.</td></tr>
+<tr><td>Set voltage</td><td>Drives an analog output pin to a voltage, in volts. The device refuses it unless the pin is in DAC mode.</td><td>Pin, Voltage</td><td></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

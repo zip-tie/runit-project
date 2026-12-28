@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USB-PD sink · runIT architecture</title>
+<meta name="description" content="Asks a USB-C charger for a voltage.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>USB-PD sink</h1>
+<p>Asks a USB-C charger for a voltage.</p>
+<figure class="sim" data-block="power_usb_pd">
+<figcaption><span data-for="set_settings">This charger has four fixed voltages. For the one asked for it gives the highest that is not above it: for 12 V, 9 V.</span> <span data-for="get_limits">What the charger gives at most depends on the charger.</span></figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A device that needs 9 V or 20 V from an ordinary charger.</li>
+<li>Read offer: what the charger can give at most, to choose the power by it.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block power_usb_pd -->
+<script type="application/json" id="block-names">{"alias": "USB-PD sink", "category": "device", "enable": "Run when", "eno": "When done", "pins": {}, "options": {}, "variants": {"set_settings": {"alias": "Request", "pins": {"voltage_mV": "Voltage", "current_mA": "Current"}}, "get_limits": {"alias": "Read offer", "pins": {"voltage_mV": "Voltage", "current_mA": "Current"}}}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled: a request is sent on the first pass and whenever it changes, a reading on every pass.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Operations</h5>
+<div class="table">
+<table>
+<thead><tr><th>Operation</th><th>What it does</th><th>Its pins and settings</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Request</td><td>Asks the source for a voltage, in volts, and a current, in milliamps.</td><td>Voltage, Current</td><td></td></tr>
+<tr><td>Read offer</td><td>Reads the highest-voltage offer of the source: its voltage in volts and its current in milliamps.</td><td>Voltage (output), Current (output)</td><td>Reads on every pass while enabled; gate it with a periodic block to read less often.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

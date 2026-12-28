@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iterate over · runIT architecture</title>
+<meta name="description" content="Takes the items of an array one after another and runs the blocks below it for each.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Iterate over</h1>
+<p>Takes the items of an array one after another and runs the blocks below it for each.</p>
+<figure class="sim" data-block="iterate">
+<figcaption>An Expression below the block adds each Item to a sum. The turns are slowed down: on the board they are all over within one pass.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A sum, an average or the largest value of stored readings.</li>
+<li>The same rule applied to each object of a list, such as a list of rooms.</li>
+<li>Unlike <a href="block-for.html">For</a>, it needs no count: it ends with the array.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block iterate -->
+<script type="application/json" id="block-names">{"alias": "Iterate over", "category": "flow", "enable": "Run when", "eno": "Loop body", "pins": {"array": "Array", "index": "Index", "item": "Item", "position": "Position", "max_turns": "Max turns", "flat": "Every base item"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Runs every pass while enabled. The whole loop runs inside the pass: a long array makes the pass long and delays everything else in the program.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Array</td><td>input</td><td>The array walked, from its first element to its last.</td></tr>
+<tr><td>Loop body</td><td>output</td><td>Put a block on its enable to make it, and what depends on it, part of the loop.</td></tr>
+<tr><td>Index</td><td>output</td><td>The element's position, from 0, published before each turn. With Every base item, how many items came before it.</td></tr>
+<tr><td>Item</td><td>output</td><td>Points at the element of an array of objects: the blocks below read and write the element itself through it, or a value inside it (Item.x). Over an array of numbers it is the number at Index, read and written in place; with Every base item it is that item.</td></tr>
+<tr><td>Position</td><td>output</td><td>With Every base item: the item's place, from 0, in the innermost array it is in.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Max turns</td><td>1 to 65535</td><td>A hard budget of turns per pass. An array longer than it is walked only that far; hitting it is reported.</td></tr>
+<tr><td>Every base item</td><td>on or off</td><td>Walks the array and every array inside it in one loop, whatever their depth and lengths: Item is each number (or text) in turn, not an inner array.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On change · runIT architecture</title>
+<meta name="description" content="Watches a value and gives a pulse each time it becomes another one.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>On change</h1>
+<p>Watches a value and gives a pulse each time it becomes another one.</p>
+<figure class="sim" data-block="on_change">
+<figcaption>Move the slider. Each new value is one pulse; a value that stays gives none.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A display drawn again only when there is something new.</li>
+<li>A value saved or sent only when it has changed.</li>
+<li>A whole folder watched at once: a change of anything in it counts.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block on_change -->
+<script type="application/json" id="block-names">{"alias": "On change", "category": "logic", "enable": "Run when", "eno": "Changed", "pins": {"value": "Value"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Looks at the value on every pass while enabled. The first look only takes the value. A change made while it was not enabled counts at the next look.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Value</td><td>input</td><td>What is watched: a number, a true / false value, a text, an array or a folder. A change of anything inside a folder counts.</td></tr>
+<tr><td>Changed</td><td>output</td><td>A one-pass pulse when the value is not what it was at the look before: put what should run then on it. The same value written again is no change.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

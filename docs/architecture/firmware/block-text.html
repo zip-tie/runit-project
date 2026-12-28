@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text · runIT architecture</title>
+<meta name="description" content="Puts values into a sentence.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Text</h1>
+<p>Puts values into a sentence.</p>
+<figure class="sim" data-block="text">
+<figcaption>The number stands in the place of <code>{temp}</code>, with as many decimals as chosen.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>A line on a display.</li>
+<li>The text of a message.</li>
+<li>A text shown by a label of a screen needs no block: a label can have values in it by itself.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block text -->
+<script type="application/json" id="block-names">{"alias": "Text", "category": "data", "enable": "Run when", "eno": "Done", "pins": {"text": "Text"}, "options": {}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Writes the text on every pass while enabled. Not enabled, it stays as it is.</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Value</td><td>input</td><td>A value of the text, by its place in it: a number, a true / false value or a text.</td></tr>
+<tr><td>Done</td><td>output</td><td>On for each pass the text was written. Off when a value in it cannot be read: -- stands for it.</td></tr>
+<tr><td>Text</td><td>output</td><td>The text. A longer one than the text variable holds is cut.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>

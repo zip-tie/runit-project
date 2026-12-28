@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Increment · runIT architecture</title>
+<meta name="description" content="Adds to a variable, or takes away from it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../block-models.js"></script>
+<script src="../block-sim.js"></script>
+<script src="../block-scenes.js"></script>
+</head>
+<body>
+<main>
+<h1>Increment</h1>
+<p>Adds to a variable, or takes away from it.</p>
+<figure class="sim" data-block="increment">
+<figcaption>One press through Run once adds one step. Straight to the block it adds on every pass, a hundred times a second.</figcaption>
+</figure>
+<h2>Where it is used</h2>
+<ul>
+<li>Volume up and down, with one block for each direction.</li>
+<li>A number of a page or a step.</li>
+<li>To count pulses between limits, use <a href="block-counter.html">Counter</a>.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<!-- block increment -->
+<script type="application/json" id="block-names">{"alias": "Increment", "category": "data", "enable": "Run when", "eno": "When done", "pins": {"variable": "Variable", "step": "By", "dir": "Direction"}, "options": {"dir": ["+", "-"]}}</script>
+<details class="ref"><summary>Pins and settings</summary>
+<div class="commands">
+<p>Changes the variable on every pass while enabled. To change it once, enable it with a pulse (Run once, a tick, an event).</p>
+<h5>Pins</h5>
+<div class="table">
+<table>
+<thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
+<tr><td>Variable</td><td>input</td><td>The variable read and written in place, in its own type.</td></tr>
+<tr><td>By</td><td>input or a setting</td><td>What is added or taken away. An integer variable takes it rounded. A wired step wins over the one in the body.</td></tr>
+<tr><td>When done</td><td>output</td><td>On for each pass the block did its work.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>By</td><td>a number</td><td>What is added or taken away. An integer variable takes it rounded. A wired step wins over the one in the body.</td></tr>
+<tr><td>Direction</td><td>+, -</td><td>Whether the step is added or taken away.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<!-- /block -->
+</main>
+</body>
+</html>
