@@ -164,7 +164,13 @@
               { title: 'Errors', href: 'firmware/errors.html' },
             ],
           },
-          { title: 'Packages', href: 'firmware/packages.html' },
+          {
+            title: 'Packages',
+            href: 'firmware/packages.html',
+            children: [
+              { title: 'Write a package', href: 'firmware/package-write.html' },
+            ],
+          },
           { title: 'Testing', href: 'firmware/testing.html' },
         ],
       },

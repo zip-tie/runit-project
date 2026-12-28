@@ -370,38 +370,7 @@ commands on the board as an <a href="actions.html">action</a>.</p>
 <details id="module-PACKAGE">
 <summary><code>3C</code> Packages <span>5 commands, 11 errors</span></summary>
 <p>Device types that are not in the firmware: installed into the board's flash and removed, with no new firmware.</p>
-<h5>Commands</h5>
-<div class="table">
-<table>
-<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
-<tbody>
-<tr><td><code>01</code></td><td>Packages</td><td>read</td><td>The places for packages and what is in them, from a place on, as many as fit.</td></tr>
-<tr><td><code>02</code></td><td>Start installing</td><td>write</td><td>Makes a place ready for the image of a package. What it held is gone; a place in use is refused.</td></tr>
-<tr><td><code>03</code></td><td>Write a part</td><td>write</td><td>The next bytes of the image, in order, a multiple of 4.</td></tr>
-<tr><td><code>04</code></td><td>Finish installing</td><td>write</td><td>Checks the image and makes its device types ready to use.</td></tr>
-<tr><td><code>05</code></td><td>Remove</td><td>write</td><td>Removes a package. Refused while a device of one of its types is on the board.</td></tr>
-</tbody>
-</table>
-</div>
-<h5>Errors</h5>
-<div class="table">
-<table>
-<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
-<tbody>
-<tr><td><code>01</code></td><td><code>ERR_PACKAGE_BAD_IMAGE</code></td><td>medium</td><td>This is no whole package (part {part})</td></tr>
-<tr><td><code>02</code></td><td><code>ERR_PACKAGE_CHIP</code></td><td>medium</td><td>The package is for another chip ({chip})</td></tr>
-<tr><td><code>03</code></td><td><code>ERR_PACKAGE_OPTIONS</code></td><td>medium</td><td>The package is built for a firmware with other options ({options}, this one has {need})</td></tr>
-<tr><td><code>04</code></td><td><code>ERR_PACKAGE_INTERFACE</code></td><td>medium</td><td>The package needs version {version} of module {module} with {rows} functions; the firmware has version {has_version} with {has_rows}</td></tr>
-<tr><td><code>05</code></td><td><code>ERR_PACKAGE_TOO_BIG</code></td><td>medium</td><td>The package takes {size} and a place for one has {room}</td></tr>
-<tr><td><code>06</code></td><td><code>ERR_PACKAGE_BAD_SLOT</code></td><td>medium</td><td>The board has no place {slot} for a package</td></tr>
-<tr><td><code>07</code></td><td><code>ERR_PACKAGE_STATE</code></td><td>medium</td><td>Place {slot} for a package is in another state ({state})</td></tr>
-<tr><td><code>08</code></td><td><code>ERR_PACKAGE_ORDER</code></td><td>medium</td><td>A part of the package came for byte {at}, the next one is {need}</td></tr>
-<tr><td><code>09</code></td><td><code>ERR_PACKAGE_BUSY</code></td><td>low</td><td>Another package is being installed or removed</td></tr>
-<tr><td><code>0A</code></td><td><code>ERR_PACKAGE_FLASH</code></td><td>high</td><td>The flash does not show what was written at {at}</td></tr>
-<tr><td><code>0B</code></td><td><code>ERR_PACKAGE_SLOT</code></td><td>context</td><td>Package in place {slot}</td></tr>
-</tbody>
-</table>
-</div>
+<p><a href="packages.html">How it works, its commands and errors</a></p>
 </details>
 <details id="module-UPDATE">
 <summary><code>3D</code> Firmware update <span>6 commands, 6 errors</span></summary>

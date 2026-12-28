@@ -4,15 +4,329 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Packages · runIT architecture</title>
-<meta name="description" content="runit-esp: Packages.">
+<meta name="description" content="Device types that are not in the firmware: what is in a package, and how a board runs one.">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../docs.css">
 <script src="../tree.js"></script>
+<script src="../code.js"></script>
+<script src="../follow.js"></script>
 </head>
 <body>
 <main>
 <h1>Packages</h1>
-<p class="empty">Not written yet.</p>
+<p>A package adds a <a class="term" href="words.html#device">device</a> type to a board and to the app, without a new firmware. It is one file with everything in it: the <a class="term" href="words.html#driver">driver</a>, its forms and block, its picture, a simulation of the part and a guide. The board gets only the packages its project needs. Anyone can <a href="package-write.html">write one</a>.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 60" role="group" aria-label="From a folder to a device on the board">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M160 29H187" marker-end="url(#tip)"/>
+  <path class="flow" d="M347 29H374" marker-end="url(#tip)"/>
+  <path class="flow" d="M534 29H561" marker-end="url(#tip)"/>
+  <path class="flow" d="M721 29H748" marker-end="url(#tip)"/>
+  <a href="package-write.html#folder" class="outside"><rect x="0" y="0" width="160" height="58" rx="8"/><text class="name" x="80" y="26">Folder</text><text class="sub" x="80" y="45">source and descriptions</text></a>
+  <a href="package-write.html#start" class="outside"><rect x="187" y="0" width="160" height="58" rx="8"/><text class="name" x="267" y="26">Package tool</text><text class="sub" x="267" y="45">builds and checks</text></a>
+  <a href="#file" class="l-devices"><rect x="374" y="0" width="160" height="58" rx="8"/><text class="name" x="454" y="26">Package file</text><text class="sub" x="454" y="45">.runitpkg</text></a>
+  <a href="#app" class="l-app"><rect x="561" y="0" width="160" height="58" rx="8"/><text class="name" x="641" y="26">App</text><text class="sub" x="641" y="45">Library</text></a>
+  <a href="#board" class="l-core"><rect x="748" y="0" width="152" height="58" rx="8"/><text class="name" x="824" y="26">Board</text><text class="sub" x="824" y="45">a place in its flash</text></a>
+</svg>
+</figure>
+<p>A driver in a package and one in the firmware are written the same way, against the <a href="device-interface.html">Device interface</a>. So one can move from the firmware into a package or back with no change. Which drivers are packages is in the list on the page <a href="devices.html">Devices</a>.</p>
+<h2 id="file">What is in the file</h2>
+<p>The file is a ZIP and is called <code>author-name-version.runitpkg</code>.</p>
+<div class="table">
+<table>
+<thead><tr><th>Part</th><th>Who uses it</th><th>What for</th></tr></thead>
+<tbody>
+<tr><td>The driver, built for each chip</td><td>the board</td><td>It is the only part that goes on a real board.</td></tr>
+<tr><td>The description of the device</td><td>the app</td><td>Its settings, commands and events: the app makes the forms from it.</td></tr>
+<tr><td>The block</td><td>the app and the board</td><td>What a <a class="term" href="words.html#program">program</a> can do with the device. It is only data, the board runs all such blocks with one engine.</td></tr>
+<tr><td>The drawing</td><td>the app</td><td>The part on the canvas, with its pins.</td></tr>
+<tr><td>The simulation</td><td>the simulated board</td><td>The part as the driver sees it, so it can be tried before it is on the desk.</td></tr>
+<tr><td>The guide</td><td>the app</td><td>Wiring, first steps, what to do when it does not work.</td></tr>
+<tr><td>The source</td><td>people</td><td>Anyone can read it in the app, and build it again.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="app">In the app</h2>
+<ul>
+<li><strong>Library</strong> shows all device types, those of the firmware and those of packages. The packages of runIT come with the app. One from someone else goes in with <strong>Add from file</strong>, or is dropped on the view.</li>
+<li><strong>Write</strong> puts the packages the project needs on the board by itself. Nobody has to install anything by hand.</li>
+<li><strong>On the board</strong> lists what is there, how many places are used, and what has a newer version.</li>
+<li><strong>The project</strong> remembers the names and versions of its packages, not the packages. An app that lacks one says which.</li>
+</ul>
+<h2 id="board">On the board</h2>
+<p>A part of the <a class="term" href="words.html#flash">flash</a> is set aside for packages and cut into equal places, one for each package. Every place has two halves: the driver as it came, and the same driver made ready to run on this board.</p>
+<figure class="diagram ports" id="board-diagram">
+<svg viewBox="0 0 900 230" role="group" aria-label="A package in its place on the board">
+  <rect class="board" x="200" y="0" width="450" height="228" rx="10"/>
+  <text class="case" x="220" y="30">one place in the flash</text>
+  <path data-part="first" class="flow" d="M150 77H220" marker-end="url(#tip)"/>
+  <path data-part="check" class="flow" d="M315 106V169H335" marker-end="url(#tip)"/>
+  <path data-part="second" class="flow" d="M515 169H535V106" marker-end="url(#tip)"/>
+  <path data-part="registry" class="flow" d="M630 77H700" marker-end="url(#tip)"/>
+  <path data-part="device" class="flow" d="M800 106V140" marker-end="url(#tip)"/>
+  <g data-part="app" class="l-app"><rect x="0" y="48" width="150" height="58" rx="8"/><text class="name" x="75" y="74">App</text><text class="sub" x="75" y="93">sends the driver</text></g>
+  <g data-part="first" class="l-core"><rect x="220" y="48" width="190" height="58" rx="8"/><text class="name" x="315" y="74">First half</text><text class="sub" x="315" y="93">as it came</text></g>
+  <g data-part="check" class="m-safe"><rect x="335" y="140" width="180" height="58" rx="8"/><text class="name" x="425" y="166">Check</text><text class="sub" x="425" y="185">fits this board?</text></g>
+  <g data-part="second" class="l-core"><rect x="440" y="48" width="190" height="58" rx="8"/><text class="name" x="535" y="74">Second half</text><text class="sub" x="535" y="93">ready to run</text></g>
+  <a data-part="registry" href="device-registry.html" class="m-has"><rect x="700" y="48" width="200" height="58" rx="8"/><text class="name" x="800" y="74">Device registry</text><text class="sub" x="800" y="93">knows the new type</text></a>
+  <a data-part="device" href="devices.html" class="l-devices"><rect x="700" y="140" width="200" height="58" rx="8"/><text class="name" x="800" y="166">Devices</text><text class="sub" x="800" y="185">made from it</text></a>
+</svg>
+</figure>
+<ol data-follow="board-diagram" data-name="Installing" data-title="Follow a driver into its place: how it is installed, what a start does, how it is removed.">
+<li data-show="app first" data-way="M75 77H315"><strong>The driver comes in pieces.</strong> They go into the first half, in order. Only one package is written at a time. While flash is written, everything on the board stops for a moment.</li>
+<li data-show="first check" data-way="M315 77V169H425"><strong>The board checks it.</strong> Is it whole? Is it for this chip? Does this firmware have every function it asks for, <a href="#interface">in the right version</a>? If not, it is refused, and nothing else on the board has changed.</li>
+<li data-show="check second" data-way="M425 169H535V77"><strong>The addresses are put in.</strong> A driver calls functions of the firmware, and where those are is different in every firmware. The board writes the driver once more, now with the right addresses, and reads it back to be sure.</li>
+<li data-show="second registry" data-way="M535 77H800"><strong>The registry gets the new type.</strong> From now on it is like one of the firmware's own. No restart is needed.</li>
+<li data-show="registry device second" data-way="M800 77V169"><strong>Devices are made from it.</strong> The code runs right out of the flash. Only what a device remembers takes memory.</li>
+</ol>
+<ol data-follow="board-diagram" data-name="A start" data-title="Follow what the board does with its packages at every start.">
+<li data-show="first check" data-way="M315 77V169H425"><strong>Every driver is checked again,</strong> before the first device is made. One whose writing was cut off is found here.</li>
+<li data-show="check second" data-way="M425 169H535V77"><strong>Are the addresses still right?</strong> With the same firmware they are, and nothing is written. After a firmware update they are not, and the board writes the second half anew. So packages stay through an update.</li>
+<li data-show="second registry" data-way="M535 77H800"><strong>The types go to the registry.</strong> If one package is refused, the others are there all the same.</li>
+</ol>
+<ol data-follow="board-diagram" data-name="Removing" data-title="Follow how a package is taken off the board.">
+<li data-show="registry device" data-way="M800 169V77"><strong>Is it in use?</strong> While there is a device of its type, the registry refuses. For a newer version of a package in use the app takes the devices away, installs it and restarts the board.</li>
+<li data-show="first" data-way="M700 77H315"><strong>The place is free again.</strong> Only the first half is wiped. The second one stays until the next package comes, because an error on its way may still name a file of the old one.</li>
+</ol>
+<h2 id="interface">What holds a package and a firmware together</h2>
+<p>A package is built once and has to run on firmwares that did not exist then. So the firmware promises something: an <em>interface</em>, a list of the functions a package may call. The core has one and so do the devices, each with a version.</p>
+<ul>
+<li><strong>A new function goes to the end of the list.</strong> Old packages do not notice.</li>
+<li><strong>If something in it changes its meaning, the version goes up.</strong> Then a package for the old version is refused and has to be built again. Its source is in the file.</li>
+<li><strong>Everything else in the firmware may change freely.</strong> No package depends on it.</li>
+</ul>
+<h2 id="trust">Whom to trust</h2>
+<p>A package is a program on the board, and nothing is between it and the firmware. A mistake in it can restart the board, and a bad one can do anything the board can. Take packages only from people you trust. Whoever can connect to a board can also put one on it.</p>
+<h2 id="reference">Reference</h2>
+<!-- uses package -->
+<p class="uses">From core: <a href="core.html#board_log">Driver log</a>, <a href="core.html#crc">Checksum</a>, <a href="core.html#mem">Memory</a>, <a href="core.html#random">Random numbers</a>, <a href="core.html#time">Clock</a>.</p>
+<!-- /uses -->
+<details class="ref">
+<summary>Commands and errors</summary>
+<!-- commands PACKAGE -->
+<div class="commands">
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Command</th><th>Sides</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td>Packages</td><td>read</td><td>The places for packages and what is in them, from a place on, as many as fit.</td></tr>
+<tr><td><code>02</code></td><td>Start installing</td><td>write</td><td>Makes a place ready for the image of a package. What it held is gone; a place in use is refused.</td></tr>
+<tr><td><code>03</code></td><td>Write a part</td><td>write</td><td>The next bytes of the image, in order, a multiple of 4.</td></tr>
+<tr><td><code>04</code></td><td>Finish installing</td><td>write</td><td>Checks the image and makes its device types ready to use.</td></tr>
+<tr><td><code>05</code></td><td>Remove</td><td>write</td><td>Removes a package. Refused while a device of one of its types is on the board.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Errors</h5>
+<div class="table">
+<table>
+<thead><tr><th>Code</th><th>Name</th><th>Severity</th><th>Message</th></tr></thead>
+<tbody>
+<tr><td><code>01</code></td><td><code>ERR_PACKAGE_BAD_IMAGE</code></td><td>medium</td><td>This is no whole package (part {part})</td></tr>
+<tr><td><code>02</code></td><td><code>ERR_PACKAGE_CHIP</code></td><td>medium</td><td>The package is for another chip ({chip})</td></tr>
+<tr><td><code>03</code></td><td><code>ERR_PACKAGE_OPTIONS</code></td><td>medium</td><td>The package is built for a firmware with other options ({options}, this one has {need})</td></tr>
+<tr><td><code>04</code></td><td><code>ERR_PACKAGE_INTERFACE</code></td><td>medium</td><td>The package needs version {version} of module {module} with {rows} functions; the firmware has version {has_version} with {has_rows}</td></tr>
+<tr><td><code>05</code></td><td><code>ERR_PACKAGE_TOO_BIG</code></td><td>medium</td><td>The package takes {size} and a place for one has {room}</td></tr>
+<tr><td><code>06</code></td><td><code>ERR_PACKAGE_BAD_SLOT</code></td><td>medium</td><td>The board has no place {slot} for a package</td></tr>
+<tr><td><code>07</code></td><td><code>ERR_PACKAGE_STATE</code></td><td>medium</td><td>Place {slot} for a package is in another state ({state})</td></tr>
+<tr><td><code>08</code></td><td><code>ERR_PACKAGE_ORDER</code></td><td>medium</td><td>A part of the package came for byte {at}, the next one is {need}</td></tr>
+<tr><td><code>09</code></td><td><code>ERR_PACKAGE_BUSY</code></td><td>low</td><td>Another package is being installed or removed</td></tr>
+<tr><td><code>0A</code></td><td><code>ERR_PACKAGE_FLASH</code></td><td>high</td><td>The flash does not show what was written at {at}</td></tr>
+<tr><td><code>0B</code></td><td><code>ERR_PACKAGE_SLOT</code></td><td>context</td><td>Package in place {slot}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /commands -->
+</details>
+<details class="ref">
+<summary>In C: the image and the interface</summary>
+<!-- api core/package/package.h: package_header_t package_use_t package_role_e package_fix_e package_interface_t package_set_t PACKAGE_INTERFACE_DEFINE -->
+<section class="api" id="package_header_t">
+<h4>package_header_t</h4>
+<pre><code>struct package_header_t {
+  uint32_t magic;
+  uint8_t format;
+  uint8_t chip;
+  uint8_t uses;
+  uint8_t options;
+  uint32_t code_size;
+  uint32_t const_size;
+  uint32_t fixes;
+  char name[PACKAGE_NAME_SIZE];
+  uint16_t version[3];
+  uint8_t role;
+  uint8_t reserved;
+  uint32_t crc;
+};</code></pre>
+<p>The start of an image.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>magic</code></td><td><code>PACKAGE_MAGIC</code></td></tr>
+<tr><td><code>format</code></td><td><code>PACKAGE_FORMAT</code></td></tr>
+<tr><td><code>chip</code></td><td><code>package_chip_e</code></td></tr>
+<tr><td><code>uses</code></td><td>Number of <a href="#package_use_t"><code>package_use_t</code></a> after the header</td></tr>
+<tr><td><code>options</code></td><td><code>PACKAGE_OPTIONS</code> of the firmware it was built for</td></tr>
+<tr><td><code>code_size</code></td><td>Bytes of code; a multiple of 4</td></tr>
+<tr><td><code>const_size</code></td><td>Bytes of constants; a multiple of 4</td></tr>
+<tr><td><code>fixes</code></td><td>Number of fixes</td></tr>
+<tr><td><code>name</code></td><td>"author/name", its rest zeros: what LIST tells</td></tr>
+<tr><td><code>version</code></td><td>Major, minor, patch</td></tr>
+<tr><td><code>role</code></td><td><a href="#package_role_e"><code>package_role_e</code></a></td></tr>
+<tr><td><code>reserved</code></td><td>0</td></tr>
+<tr><td><code>crc</code></td><td><a href="core-tools.html#crc32_ieee"><code>crc32_ieee</code></a> of the whole image, with this field 0</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="package_use_t">
+<h4>package_use_t</h4>
+<pre><code>struct package_use_t {
+  uint8_t module;
+  uint8_t version;
+  uint16_t rows;
+  uint32_t entries;
+  uint32_t entries_size;
+};</code></pre>
+<p>A module the image works with: what it takes from its interface, and the entries it has for its linker set.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>module</code></td><td>The module's number (<code>MODULE_ID_*</code>)</td></tr>
+<tr><td><code>version</code></td><td>The interface's version it was built with: a board takes no other</td></tr>
+<tr><td><code>rows</code></td><td>It uses rows under this number only: an interface with fewer is too old for it</td></tr>
+<tr><td><code>entries</code></td><td>Where in the constants its entries for the module's set are</td></tr>
+<tr><td><code>entries_size</code></td><td>Their bytes; 0: none</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="package_role_e">
+<h4>package_role_e</h4>
+<pre><code>enum package_role_e {
+  PACKAGE_ROLE_DRIVER = 0,
+  PACKAGE_ROLE_SIMULATION = 1,
+};</code></pre>
+<p>Which part of a package an image is.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>PACKAGE_ROLE_DRIVER</code></td><td>Its device types</td></tr>
+<tr><td><code>PACKAGE_ROLE_SIMULATION</code></td><td>The models of its chips, for a simulated board only</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="package_fix_e">
+<h4>package_fix_e</h4>
+<pre><code>enum package_fix_e {
+  PACKAGE_FIX_CODE = 0,
+  PACKAGE_FIX_CONST = 1,
+  PACKAGE_FIX_ROW = 2,
+};</code></pre>
+<p>What a fix adds to its word.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>PACKAGE_FIX_CODE</code></td><td></td></tr>
+<tr><td><code>PACKAGE_FIX_CONST</code></td><td></td></tr>
+<tr><td><code>PACKAGE_FIX_ROW</code></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="package_interface_t">
+<h4>package_interface_t</h4>
+<pre><code>struct package_interface_t {
+  uint8_t module;
+  uint8_t version;
+  uint16_t count;
+  const void* const* rows;
+  const <a href="#package_set_t">package_set_t</a>* set;
+};</code></pre>
+<p>An interface: an entry of the linker set <code>package_interfaces</code>. Its alignment is for the 8-byte pointers of the host's builds, where a compiler puts a struct of this size on 32 bytes: the set is an array only when its size is one too.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>module</code></td><td>The module's number (<code>MODULE_ID_*</code>)</td></tr>
+<tr><td><code>version</code></td><td>Its &lt;NAME&gt;_VERSION</td></tr>
+<tr><td><code>count</code></td><td>Rows in <code>rows</code></td></tr>
+<tr><td><code>rows</code></td><td>The addresses of the functions and variables a package may use</td></tr>
+<tr><td><code>set</code></td><td>Its set; NULL: packages add no entries to this module</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="package_set_t">
+<h4>package_set_t</h4>
+<pre><code>struct package_set_t {
+  <a href="errors.html#err_h">err_h</a> (*add)(const void* entries, uint32_t size);
+  <a href="errors.html#err_h">err_h</a> (*remove)(const void* entries);
+};</code></pre>
+<p>The module's side of its set: how the entries of an installed package get in beside the firmware's own, and out again. <code>entries</code> are in flash and stay where they are in between. Never part of what a package is built with.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>add</code></td><td>Takes all of them or none; <code>size</code> in bytes, untrusted</td></tr>
+<tr><td><code>remove</code></td><td>Refuses while something uses one of them</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="PACKAGE_INTERFACE_DEFINE">
+<h4>PACKAGE_INTERFACE_DEFINE</h4>
+<pre><code>PACKAGE_INTERFACE_DEFINE(NAME, id, set_ptr)</code></pre>
+<p>Defines the interface NAME (its <code>NAME_VERSION</code>, <code>NAME_ROWS</code>) of module <code>id</code> with the set <code>set_ptr</code> (or NULL), in a source linked <code>WHOLE_ARCHIVE</code>.</p>
+</section>
+<!-- /api -->
+<!-- api core/package/store/package_store.h: package_store_start package_store_begin package_store_write package_store_end package_store_remove -->
+<section class="api" id="package_store_start">
+<h4>package_store_start</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> package_store_start(void)</code></pre>
+<p>Maps the flash and connects every package that is there. Boot, once, before the first device is made. A package made for other addresses, by another firmware, gets this one's first.</p>
+<h5>Returns</h5>
+<p>The first error; the other packages are connected all the same</p>
+</section>
+<section class="api" id="package_store_begin">
+<h4>package_store_begin</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> package_store_begin(uint8_t slot)</code></pre>
+<p>Starts writing an image into a slot that is not LOADED; what was there is gone.</p>
+</section>
+<section class="api" id="package_store_write">
+<h4>package_store_write</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> package_store_write(uint8_t slot, uint32_t at, const void* data, uint32_t len)</code></pre>
+<p>The next bytes of the image.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>slot</code></td><td>The slot begun</td></tr>
+<tr><td><code>at</code></td><td>Where they belong: right after the ones before</td></tr>
+<tr><td><code>data</code></td><td>The bytes</td></tr>
+<tr><td><code>len</code></td><td>How many, a multiple of 4</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="package_store_end">
+<h4>package_store_end</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> package_store_end(uint8_t slot)</code></pre>
+<p>The image is whole: checks it, gives it its addresses and connects it.</p>
+</section>
+<section class="api" id="package_store_remove">
+<h4>package_store_remove</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> package_store_remove(uint8_t slot)</code></pre>
+<p>Disconnects a package and forgets it. Its modules refuse while something uses it (<code>ERR_DEV_TYPE_IN_USE</code>).</p>
+</section>
+<!-- /api -->
+</details>
 </main>
 </body>
 </html>

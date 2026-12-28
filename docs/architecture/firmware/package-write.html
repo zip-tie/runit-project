@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write a package · runIT architecture</title>
+<meta name="description" content="The template of a package, file by file, and how to make it yours.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Write a package</h1>
+<p>Nobody starts with an empty page. One command makes a folder with a <a href="packages.html">package</a> that works: the driver of the LM75, a small thermometer on <a class="term" href="words.html#bus">I2C</a>. You change it into yours, one file at a time, and build after each step.</p>
+<h2 id="start">Start</h2>
+<pre class="plain"><code>python package.py new device anna/thermo
+python package.py build thermo
+python package.py show thermo/anna-thermo-1.0.0.runitpkg</code></pre>
+<div class="table">
+<table class="words">
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new</code></td><td>Makes the folder <code>thermo</code>. <code>anna</code> is the author, <code>thermo</code> the device. The template is already under your name, with a number of its own.</td></tr>
+<tr><td><code>build</code></td><td>Builds the driver for each chip, compares it with its descriptions and makes the file. If something is wrong, it <a href="#stops">says what</a> and makes none.</td></tr>
+<tr><td><code>show</code></td><td>Says what is in a finished file.</td></tr>
+<tr><td><code>library</code></td><td>Builds all packages in a folder and lists them, as runIT does with its own.</td></tr>
+</tbody>
+</table>
+</div>
+<p>In the app the file goes in with <strong>Library, Add from file</strong>. With the simulated board you can use the thermometer at once, with no hardware: it has a slider for the temperature.</p>
+<p>The tool is in <code>runit-esp/tools/package</code>. It needs Python with <code>jsonschema</code>, the compiler of <a class="term" href="words.html#esp-idf">ESP-IDF</a>, and the <em>kit</em>: what the firmware opens to packages, without its source. <code>package.py kit</code> makes it from a firmware that is built. The kit can be copied to another computer and is enough there.</p>
+<h2 id="folder">The folder</h2>
+<div class="table">
+<table>
+<thead><tr><th>File</th><th>What it is</th><th>Needed</th></tr></thead>
+<tbody>
+<tr><td><a href="#manifest"><code>runit-package.json</code></a></td><td>who made it, its version and license</td><td>yes</td></tr>
+<tr><td><a href="#driver"><code>device_thermo.c</code></a></td><td>the driver</td><td>yes</td></tr>
+<tr><td><a href="#descriptor"><code>device_thermo.json</code></a></td><td>what the app has to know of it</td><td>yes</td></tr>
+<tr><td><a href="#block"><code>block_thermo.json</code></a></td><td>a block for programs</td><td>no</td></tr>
+<tr><td><a href="#part"><code>part_thermo.json</code></a></td><td>the drawing for the canvas</td><td>no</td></tr>
+<tr><td><a href="#simulation"><code>sim_thermo.c</code>, <code>sim_thermo.json</code></a></td><td>the part on the simulated board</td><td>no</td></tr>
+<tr><td><a href="#guide"><code>guide.html</code></a></td><td>the page for the user</td><td>no</td></tr>
+</tbody>
+</table>
+</div>
+<p>The files below are those of the template itself, so they say <code>lm75</code> where yours say <code>thermo</code>.</p>
+<h2 id="manifest">Who made it</h2>
+<!-- file runit-esp/tools/package/template/device/runit-package.json -->
+<pre><code>{
+  "name": "example/lm75",
+  "version": "1.0.0",
+  "license": "GPL-3.0-only",
+  "summary": "A temperature sensor on I2C with an alarm.",
+  "tags": ["temperature", "thermometer"]
+}</code></pre>
+<!-- /file -->
+<p>The summary and the tags are for the Library: what it shows and what the search finds. An address of the repository may be added as <code>url</code>.</p>
+<h2 id="driver">The driver</h2>
+<p>One source file with one <code>#include</code>. What a driver is and what the board does for it is on the page <a href="device-interface.html">Device interface</a>. Here are its parts in the order in which they always stand.</p>
+<h3 id="driver-type">1. The type</h3>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c | /* The type ID | /* What the device can be -->
+<pre><code>/* The type ID comes from the package's name (`package.py new` writes it, `package.py build` checks it). */
+SYS_DEVICE_TYPE_DECLARE(LM75, 0x4445)</code></pre>
+<!-- /file -->
+<h3 id="driver-commands">2. What it can be asked and told</h3>
+<p>The thermometer is a <a href="contract-sensor.html">sensor</a>, so its temperature needs no command of its own. Only the alarm is special to it. <code>OP_TICK</code> is for itself: a timer calls it. <code>HOT</code> is an <a class="term" href="words.html#event">event</a>, which it tells without being asked.</p>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c | /* What the device can be told | /** @brief The settings -->
+<pre><code>/* What the device can be told and asked: X(P, OP_NAME, number, key of a read, value, flags). LOCAL: not from outside. */
+#define OWN_LM75_OPERATIONS(X, P)                         \
+  X(P, OP_ALARM, 0x00, cmd_none_t, int32_t,    0)         \
+  X(P, OP_TICK,  0x01, cmd_none_t, cmd_none_t, SYS_DEVICE_OP_LOCAL)
+SYS_DEVICE_OWN_DECLARE(OWN_LM75)
+
+/* What it tells by itself. NOTIFY: the app shows it. */
+#define LM75_EVENTS(X, P) X(P, HOT, 0x01, SYS_EVENT_NOTIFY, { int32_t mC; })
+SYS_DEVICE_OWN_EVENTS(LM75)</code></pre>
+<!-- /file -->
+<h3 id="driver-settings">3. The settings</h3>
+<p>What the user fills in, byte for byte as in the description. It is stored in projects.</p>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c | /** @brief The settings | /** @brief A device. -->
+<pre><code>/** @brief The settings, byte by byte as the descriptor lists them (config.fields). */
+typedef struct __attribute__((packed)) {
+  uint8_t i2c_bus;     /**&lt; The bus: a device with the I2C contract */
+  uint8_t i2c_addr;    /**&lt; 0x48 to 0x4F, by the pins A0 to A2 */
+  int16_t alarm_C;     /**&lt; Too hot from here */
+  uint16_t period_ms;  /**&lt; How often it looks */
+} lm75_cfg_t;</code></pre>
+<!-- /file -->
+<h3 id="driver-memory">4. What it remembers</h3>
+<p>All of it is here, nothing outside. A board can have two thermometers, and each gets its own.</p>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c | /** @brief A device. | #define I2C_SPEED_HZ -->
+<pre><code>/** @brief A device. */
+typedef struct {
+  uint8_t id;
+  sys_i2c_dev_t i2c;
+  sys_device_timer_t timer;
+  int32_t alarm_mC;
+  uint16_t period_ms;
+  sys_sensor_reading_t temperature;  /**&lt; The last one, in thousandths of a degree */
+  bool hot;  /**&lt; Told already: the next HOT comes after it has cooled down */
+} lm75_t;
+#define SYS_DEVICE_CTX lm75_t  // what `c` is in the functions below</code></pre>
+<!-- /file -->
+<h3 id="driver-answers">5. Its answers</h3>
+<p>A function for each command. <code>c</code> is the device, <code>args</code> what came with the command. A value out of range is an error, never quietly changed.</p>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c | /** @brief The contract's op | /** @brief The timer's step -->
+<pre><code>/** @brief The contract's op: the last reading, or the error that says why there is none. */
+OP_DECLARE_READ(CONTRACT_SENSOR, OP_VALUE) {
+  return sys_sensor_answer(&amp;c-&gt;temperature, 1, c-&gt;id, args-&gt;channel, out);
+}
+
+OP_DECLARE_READ(OWN_LM75, OP_ALARM) {
+  return CMD_REPLY(OWN_LM75, OP_ALARM, c-&gt;alarm_mC);
+}
+
+OP_DECLARE_WRITE(OWN_LM75, OP_ALARM) {
+  ERR_CHECK_RANGE(*args, COLDEST_mC, HOTTEST_mC);
+  c-&gt;alarm_mC = *args;
+  return NULL;
+}</code></pre>
+<!-- /file -->
+<h3 id="driver-timer">6. What it does by itself</h3>
+<p>It measures again and again, and tells once when it gets too hot. An answer is always the last reading, so nobody waits for the chip.</p>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c | /** @brief The timer's step | /** @brief Forgets -->
+<pre><code>/** @brief The timer's step: never while the device is suspended or busy. */
+OP_DECLARE_WRITE(OWN_LM75, OP_TICK) {
+  ERR_TRY(measure(c));
+  const int32_t mC = c-&gt;temperature.value;
+  if (!c-&gt;hot &amp;&amp; mC &gt;= c-&gt;alarm_mC) {
+    c-&gt;hot = true;
+    return SYS_EVENT_PUBLISH_DEFER(LM75_EV_HOT, c-&gt;id, 0, .mC = mC);
+  }
+  c-&gt;hot = c-&gt;hot &amp;&amp; mC &gt; c-&gt;alarm_mC - COOLED_BY_mC;
+  return NULL;
+}</code></pre>
+<!-- /file -->
+<h3 id="driver-safe">7. Stop and go on</h3>
+<p>Suspend makes the part safe. For a motor that means off, for a thermometer asleep.</p>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c | /** @brief The safe state | /** @brief Makes the device -->
+<pre><code>/** @brief The safe state, and the last one before the device is removed. */
+static err_h suspend(lm75_t* c) {
+  return set_config(c, CONFIG_SHUTDOWN);
+}
+
+static err_h resume(lm75_t* c) {
+  return set_config(c, 0);
+}</code></pre>
+<!-- /file -->
+<h3 id="driver-create">8. How it is made</h3>
+<p>First the settings are checked, because a program may send anything. Then it takes what it needs: its address on the bus, a timer. There is nothing to give back, the board does that. If the thermometer does not answer, <code>ERR_TRY</code> ends here with an error that says so.</p>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c | /** @brief Makes the device | static const sys_device_op_t -->
+<pre><code>/** @brief Makes the device. What it takes (its place on the bus, the timer) the board gives back when it goes. */
+static err_h create(uint8_t id, lm75_t* c, const lm75_cfg_t* cfg) {
+  ERR_CHECK_RANGE(cfg-&gt;i2c_addr, 0x48, 0x4F);
+  ERR_CHECK_RANGE(cfg-&gt;alarm_C, COLDEST_mC / 1000, HOTTEST_mC / 1000);
+  ERR_CHECK_RANGE(cfg-&gt;period_ms, 100, 60000);
+  c-&gt;id = id;
+  c-&gt;alarm_mC = cfg-&gt;alarm_C * 1000;
+  c-&gt;period_ms = cfg-&gt;period_ms;
+  ERR_TRY(sys_i2c_dev_attach(id, &amp;c-&gt;i2c, cfg-&gt;i2c_bus, cfg-&gt;i2c_addr, I2C_SPEED_HZ));
+  ERR_TRY(set_config(c, 0));
+  ERR_TRY(measure(c));  // so there is a value from the start
+  ERR_TRY(sys_device_timer_init(id, &amp;c-&gt;timer, OWN_LM75_OP_TICK));
+  sys_device_timer_start(&amp;c-&gt;timer, c-&gt;period_ms);
+  return NULL;
+}</code></pre>
+<!-- /file -->
+<h3 id="driver-table">9. The table</h3>
+<p>It ties all of it together. This is what the board finds in the package.</p>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c | static const sys_device_op_t | end -->
+<pre><code>static const sys_device_op_t k_ops[] = {
+    OP_ENTRY_W(CONTRACT_SYS_DEVICE, OP_RESET),
+    OP_ENTRY_R(CONTRACT_SENSOR, OP_VALUE),
+    OP_ENTRY(OWN_LM75, OP_ALARM),
+    OP_ENTRY_W(OWN_LM75, OP_TICK),
+};
+
+SYS_DEVICE_TYPE_DEFINE(LM75, lm75_cfg_t, create, suspend, resume, k_ops)</code></pre>
+<!-- /file -->
+<details class="ref">
+<summary>The whole driver</summary>
+<!-- file runit-esp/tools/package/template/device/device_lm75.c -->
+<pre><code>/**
+ * @file device_lm75.c
+ * @brief LM75: a temperature sensor on I2C. It answers the temperature, and tells when it gets too hot.
+ *
+ * It is a sensor (the contract SENSOR), so the app and the block "Sensor" show its temperature without knowing it. Only the alarm is
+ * its own.
+ *
+ * A driver is one type of device. It reaches the hardware through the contracts only (sys_i2c_*, sys_io_*, ...), and
+ * everything it remembers is in its struct: a board can have several devices of the type. Registers: TI, LM75B, 7.6.
+ */
+#include "runit_package.h"
+
+/* The type ID comes from the package's name (`package.py new` writes it, `package.py build` checks it). */
+SYS_DEVICE_TYPE_DECLARE(LM75, 0x4445)
+
+/* What the device can be told and asked: X(P, OP_NAME, number, key of a read, value, flags). LOCAL: not from outside. */
+#define OWN_LM75_OPERATIONS(X, P)                         \
+  X(P, OP_ALARM, 0x00, cmd_none_t, int32_t,    0)         \
+  X(P, OP_TICK,  0x01, cmd_none_t, cmd_none_t, SYS_DEVICE_OP_LOCAL)
+SYS_DEVICE_OWN_DECLARE(OWN_LM75)
+
+/* What it tells by itself. NOTIFY: the app shows it. */
+#define LM75_EVENTS(X, P) X(P, HOT, 0x01, SYS_EVENT_NOTIFY, { int32_t mC; })
+SYS_DEVICE_OWN_EVENTS(LM75)
+
+/** @brief The settings, byte by byte as the descriptor lists them (config.fields). */
+typedef struct __attribute__((packed)) {
+  uint8_t i2c_bus;     /**&lt; The bus: a device with the I2C contract */
+  uint8_t i2c_addr;    /**&lt; 0x48 to 0x4F, by the pins A0 to A2 */
+  int16_t alarm_C;     /**&lt; Too hot from here */
+  uint16_t period_ms;  /**&lt; How often it looks */
+} lm75_cfg_t;
+
+/** @brief A device. */
+typedef struct {
+  uint8_t id;
+  sys_i2c_dev_t i2c;
+  sys_device_timer_t timer;
+  int32_t alarm_mC;
+  uint16_t period_ms;
+  sys_sensor_reading_t temperature;  /**&lt; The last one, in thousandths of a degree */
+  bool hot;  /**&lt; Told already: the next HOT comes after it has cooled down */
+} lm75_t;
+#define SYS_DEVICE_CTX lm75_t  // what `c` is in the functions below
+
+#define I2C_SPEED_HZ    100000u
+#define REG_TEMPERATURE 0x00u
+#define REG_CONFIG      0x01u
+#define CONFIG_SHUTDOWN 0x01u
+#define COOLED_BY_mC    1000
+#define COLDEST_mC      (-55000)
+#define HOTTEST_mC      125000
+
+/** @brief Reads the temperature: 9 bits, two's complement, 0.5 degrees each, at the top of the register. */
+static err_h measure(lm75_t* c) {
+  uint16_t raw = 0;
+  c-&gt;temperature.state = SYS_SENSOR_NO_ANSWER;  // unless it does
+  ERR_TRY(sys_i2c_reg_read_u16(&amp;c-&gt;i2c, REG_TEMPERATURE, &amp;raw, SYS_I2C_BE));
+  c-&gt;temperature = (sys_sensor_reading_t){.value = ((int16_t)raw &gt;&gt; 7) * 500, .state = SYS_SENSOR_OK};
+  return NULL;
+}
+
+static err_h set_config(lm75_t* c, uint8_t config) {
+  return sys_i2c_reg_write(&amp;c-&gt;i2c, REG_CONFIG, &amp;config, sizeof(config));
+}
+
+/** @brief The contract's op: the last reading, or the error that says why there is none. */
+OP_DECLARE_READ(CONTRACT_SENSOR, OP_VALUE) {
+  return sys_sensor_answer(&amp;c-&gt;temperature, 1, c-&gt;id, args-&gt;channel, out);
+}
+
+OP_DECLARE_READ(OWN_LM75, OP_ALARM) {
+  return CMD_REPLY(OWN_LM75, OP_ALARM, c-&gt;alarm_mC);
+}
+
+OP_DECLARE_WRITE(OWN_LM75, OP_ALARM) {
+  ERR_CHECK_RANGE(*args, COLDEST_mC, HOTTEST_mC);
+  c-&gt;alarm_mC = *args;
+  return NULL;
+}
+
+/** @brief The timer's step: never while the device is suspended or busy. */
+OP_DECLARE_WRITE(OWN_LM75, OP_TICK) {
+  ERR_TRY(measure(c));
+  const int32_t mC = c-&gt;temperature.value;
+  if (!c-&gt;hot &amp;&amp; mC &gt;= c-&gt;alarm_mC) {
+    c-&gt;hot = true;
+    return SYS_EVENT_PUBLISH_DEFER(LM75_EV_HOT, c-&gt;id, 0, .mC = mC);
+  }
+  c-&gt;hot = c-&gt;hot &amp;&amp; mC &gt; c-&gt;alarm_mC - COOLED_BY_mC;
+  return NULL;
+}
+
+/** @brief Forgets what it measured. */
+OP_DECLARE_WRITE(CONTRACT_SYS_DEVICE, OP_RESET) {
+  c-&gt;hot = false;
+  c-&gt;temperature.state = SYS_SENSOR_NOT_YET;
+  return set_config(c, 0);
+}
+
+/** @brief The safe state, and the last one before the device is removed. */
+static err_h suspend(lm75_t* c) {
+  return set_config(c, CONFIG_SHUTDOWN);
+}
+
+static err_h resume(lm75_t* c) {
+  return set_config(c, 0);
+}
+
+/** @brief Makes the device. What it takes (its place on the bus, the timer) the board gives back when it goes. */
+static err_h create(uint8_t id, lm75_t* c, const lm75_cfg_t* cfg) {
+  ERR_CHECK_RANGE(cfg-&gt;i2c_addr, 0x48, 0x4F);
+  ERR_CHECK_RANGE(cfg-&gt;alarm_C, COLDEST_mC / 1000, HOTTEST_mC / 1000);
+  ERR_CHECK_RANGE(cfg-&gt;period_ms, 100, 60000);
+  c-&gt;id = id;
+  c-&gt;alarm_mC = cfg-&gt;alarm_C * 1000;
+  c-&gt;period_ms = cfg-&gt;period_ms;
+  ERR_TRY(sys_i2c_dev_attach(id, &amp;c-&gt;i2c, cfg-&gt;i2c_bus, cfg-&gt;i2c_addr, I2C_SPEED_HZ));
+  ERR_TRY(set_config(c, 0));
+  ERR_TRY(measure(c));  // so there is a value from the start
+  ERR_TRY(sys_device_timer_init(id, &amp;c-&gt;timer, OWN_LM75_OP_TICK));
+  sys_device_timer_start(&amp;c-&gt;timer, c-&gt;period_ms);
+  return NULL;
+}
+
+static const sys_device_op_t k_ops[] = {
+    OP_ENTRY_W(CONTRACT_SYS_DEVICE, OP_RESET),
+    OP_ENTRY_R(CONTRACT_SENSOR, OP_VALUE),
+    OP_ENTRY(OWN_LM75, OP_ALARM),
+    OP_ENTRY_W(OWN_LM75, OP_TICK),
+};
+
+SYS_DEVICE_TYPE_DEFINE(LM75, lm75_cfg_t, create, suspend, resume, k_ops)</code></pre>
+<!-- /file -->
+</details>
+<h2 id="descriptor">What the app has to know</h2>
+<p>The app never sees the C. It reads this file and makes the forms, the lists of commands and the warnings of the canvas from it:</p>
+<div class="table">
+<table class="words">
+<thead><tr><th>In the file</th><th>What the app makes of it</th></tr></thead>
+<tbody>
+<tr><td><code>config</code></td><td>the form with the settings, their limits and what is in them at first</td></tr>
+<tr><td><code>contracts</code>, <code>provides</code></td><td>which built-in blocks and screens know the device: this one is a sensor with one value in °C</td></tr>
+<tr><td><code>commands</code></td><td>its own commands, with units; <code>scale</code> turns thousandths into degrees</td></tr>
+<tr><td><code>events</code></td><td>what an action or a program can wait for</td></tr>
+<tr><td><code>power_pins</code></td><td>which voltage it takes: the canvas warns of a wrong one</td></tr>
+<tr><td><code>bus</code>, <code>datasheet</code>, <code>tags</code></td><td>the page of the device in the Library</td></tr>
+</tbody>
+</table>
+</div>
+<details class="ref">
+<summary>The whole description</summary>
+<!-- file runit-esp/tools/package/template/device/device_lm75.json -->
+<pre><code>{
+  "schemaVersion": 3,
+  "kind": "device-definition",
+  "id": "lm75",
+  "alias": "LM75 temperature sensor",
+  "description": "Temperature on I2C, -55 to 125 °C in steps of 0.5 °C, with an alarm.",
+  "category": "sensor",
+  "type_id": 17477,
+  "protocols": ["i2c"],
+  "tags": ["i2c", "sensor", "temperature"],
+  "datasheet": "https://www.ti.com/lit/ds/symlink/lm75b.pdf",
+  "bus": {
+    "type": "i2c",
+    "i2c": { "default_addr": 72, "address_range": { "min": 72, "max": 79 }, "address_pins": ["A0", "A1", "A2"], "max_speed_khz": 100 }
+  },
+  "config": {
+    "struct": "lm75_cfg_t",
+    "size": 6,
+    "fields": [
+      {
+        "id": "i2c_bus",
+        "label": "I2C bus",
+        "description": "The I2C bus the sensor is on",
+        "type": "device",
+        "raw_type": "u8",
+        "offset": 0,
+        "size": 1,
+        "default": 0,
+        "requires_contract": "I2C"
+      },
+      {
+        "id": "i2c_addr",
+        "label": "I2C address",
+        "description": "By the pins A0 to A2: 0x48 with all of them on GND",
+        "type": "number",
+        "raw_type": "u8",
+        "offset": 1,
+        "size": 1,
+        "min": 72,
+        "max": 79,
+        "default": 72
+      },
+      {
+        "id": "alarm_C",
+        "label": "Alarm",
+        "description": "An event is sent when the temperature reaches it",
+        "type": "number",
+        "raw_type": "i16",
+        "offset": 2,
+        "size": 2,
+        "unit": "°C",
+        "min": -55,
+        "max": 125,
+        "default": 60
+      },
+      {
+        "id": "period_ms",
+        "label": "Measure every",
+        "description": "How often it measures and looks at the alarm",
+        "type": "number",
+        "raw_type": "u16",
+        "offset": 4,
+        "size": 2,
+        "unit": "ms",
+        "min": 100,
+        "max": 60000,
+        "default": 1000
+      }
+    ]
+  },
+  "provides": { "channels": { "count": 1, "labels": ["Temperature"], "units": ["°C"] } },
+  "contracts": ["DEVICE", "SENSOR"],
+  "commands": [
+    {
+      "id": "alarm",
+      "op": 0,
+      "symbol": "OWN_LM75_OP_ALARM",
+      "label": "Alarm",
+      "description": "An event is sent when the temperature reaches it; until the board starts again",
+      "read": { "returns": { "struct": "int32_t", "fields": [{
+          "id": "alarm", "label": "Alarm", "description": "Too hot from here", "type": "number", "raw_type": "i32", "size": 4, "offset": 0,
+          "unit": "°C", "scale": 1000, "min": -55000, "max": 125000, "default": 60000
+        }] } },
+      "write": { "args": { "struct": "int32_t", "fields": [{
+          "id": "alarm", "label": "Alarm", "description": "Too hot from here", "type": "number", "raw_type": "i32", "size": 4, "offset": 0,
+          "unit": "°C", "scale": 1000, "min": -55000, "max": 125000, "default": 60000
+        }] } }
+    }
+  ],
+  "events": [
+    {
+      "id": "hot",
+      "label": "Too hot",
+      "description": "The temperature reached the alarm; the value is the temperature in thousandths of a degree"
+    }
+  ],
+  "power_pins": [
+    { "name": "VS", "kind": "vcc", "voltage_mV": { "min": 3000, "max": 5500, "nominal": 3300 } },
+    { "name": "GND", "kind": "gnd" }
+  ]
+}</code></pre>
+<!-- /file -->
+</details>
+<h2 id="block">The block</h2>
+<p>A sensor needs none, the block Sensor reads it. This one moves the alarm. It has no code, it only names a command of the device: <code>set_alarm</code> writes <code>alarm</code>.</p>
+<details class="ref">
+<summary>The whole block</summary>
+<!-- file runit-esp/tools/package/template/device/block_lm75.json -->
+<pre><code>{
+  "schemaVersion": 3,
+  "kind": "vm-block",
+  "id": "lm75",
+  "alias": "LM75 alarm",
+  "description": "Sets from which temperature an LM75 says that it is too hot. The temperature itself is the block Sensor.",
+  "category": "device",
+  "tags": ["temperature", "alarm", "i2c"],
+  "integration": "device",
+  "device": { "device_type": "lm75" },
+  "activation": { "kind": "enabled", "text": "Sent when it changes, while the block is enabled." },
+  "header": { "subtitle": "{variant} {device}" },
+  "body": ["{device}"],
+  "variants": [
+    {
+      "id": "set_alarm",
+      "alias": "Set alarm",
+      "description": "The device sends the event Too hot when the temperature reaches it.",
+      "op": "alarm", "dir": "write",
+      "args": { "alarm": { "alias": "Alarm", "unit": "°C", "scale": 1000, "required": true } }
+    }
+  ]
+}</code></pre>
+<!-- /file -->
+</details>
+<h2 id="part">The drawing</h2>
+<p>The part seen from above, in millimetres. Common pieces such as a chip, a resistor or a hole are named and put in their places, the rest is drawn with simple shapes. There are no colours, only materials: the app has a colour for each in its light and its dark look. A pin says what it is, <code>i2c_bus.sda</code> for example, and so the canvas knows which wire goes there.</p>
+<details class="ref">
+<summary>The whole drawing</summary>
+<!-- file runit-esp/tools/package/template/device/part_lm75.json -->
+<pre><code>{
+  "schemaVersion": 1,
+  "kind": "device-part",
+  "id": "lm75",
+  "device": "lm75",
+  "label": "Temperature sensor",
+  "size": { "w": 23, "h": 14 },
+  "pcb": "blue",
+  "drawing": [
+    { "is": "hole", "w": 2.6, "at": [[20.4, 2.6], [20.4, 11.4]] },
+    { "is": "chip", "w": 3.9, "h": 4.9, "legs": 4, "text": "LM75", "at": [[12, 7]] },
+    { "is": "resistor", "at": [[7, 3.6, 90], [7, 10.4, 90]] },
+    { "is": "capacitor", "at": [[16.6, 7, 90]] },
+    "&lt;path class=\"part-trace\" d=\"M3 4.46h3M3 9.54h3\"/&gt;"
+  ],
+  "connectors": [
+    { "id": "j", "shape": "pad", "side": "left", "x": 1.6, "y": 1.92, "dx": 0, "dy": 2.54, "pins": ["power.VS=VCC", "i2c_bus.sda", "i2c_bus.scl", "nc.OS", "power.GND"] }
+  ]
+}</code></pre>
+<!-- /file -->
+</details>
+<h2 id="simulation">The simulation</h2>
+<p>The other side of the wire: the chip as the driver sees it, with its registers and a slider for the temperature. Only what the driver uses has to be there. It goes into the file apart from the driver, and only the simulated board takes it.</p>
+<details class="ref">
+<summary>The whole simulation</summary>
+<!-- file runit-esp/tools/package/template/device/sim_lm75.c -->
+<pre><code>/**
+ * @file sim_lm75.c
+ * @brief The LM75 on the simulated board: its registers, and the temperature a user sets. What the driver uses, no more.
+ *
+ * It is built into an image of its own that only a simulated board takes. A model has no variables of its own either: what it
+ * remembers is in `c` (r: registers of 8 bits, w: of 16 bits, state: anything else).
+ */
+#include "sim_package.h"
+
+#define REG_TEMPERATURE 0x00u
+#define REG_CONFIG      0x01u
+#define CONFIG_SHUTDOWN 0x01u
+
+/** @brief A device of this type was made: what the user sees of it. `fresh`: the chip has just been put on the bus. */
+static void attach(sim_chip_t* c, const uint8_t* cfg, bool fresh) {
+  static const sim_desc_t k_temperature = {SIM_INPUT, "°C", 1000, -55000, 125000, 21000};  // unit, scale, from, to, at first
+  c-&gt;in[0] = sim_ctl(c-&gt;device, "temperature", "Temperature", &amp;k_temperature, NULL, NULL);
+}
+
+/** @brief The bytes of a write: the register's number, then what goes into it. */
+static void write(sim_chip_t* c, const uint8_t* w, size_t n) {
+  c-&gt;reg = w[0] &amp; 3u;
+  if (c-&gt;reg == REG_CONFIG &amp;&amp; n &gt; 1) {
+    c-&gt;r[REG_CONFIG] = w[1];
+  }
+}
+
+/** @brief The bytes of a read: 9 bits of 0.5 degrees, at the top of the register. In shutdown the last reading stays. */
+static void read(sim_chip_t* c, uint8_t* r, size_t n) {
+  if (c-&gt;reg == REG_CONFIG) {
+    r[0] = c-&gt;r[REG_CONFIG];
+    return;
+  }
+  if ((c-&gt;r[REG_CONFIG] &amp; CONFIG_SHUTDOWN) == 0) {
+    c-&gt;w[REG_TEMPERATURE] = (uint16_t)(c-&gt;in[0]-&gt;value / 500 * 128);
+  }
+  sim_read_be16(c-&gt;w[REG_TEMPERATURE], r, n);
+}
+
+SIM_MODEL_DEFINE(0x4445, attach, write, read, NULL)  // NULL: it does nothing by itself (a step every 10 ms)</code></pre>
+<!-- /file -->
+<!-- file runit-esp/tools/package/template/device/sim_lm75.json -->
+<pre><code>{
+  "schemaVersion": 1,
+  "kind": "sim-device",
+  "id": "lm75",
+  "summary": ["temperature"],
+  "groups": [
+    { "title": "Air", "help": "What the sensor feels.", "controls": [{ "key": "temperature", "label": "Temperature", "control": "slider" }] }
+  ]
+}</code></pre>
+<!-- /file -->
+</details>
+<h2 id="guide">The guide</h2>
+<p>A piece of a page for someone who holds the part for the first time: wiring, first steps, what it can do, and what to do when it does not work. <code>&lt;figure data-part&gt;</code> becomes the drawing, and a row with <code>data-pin</code> lights that pin in it. It may have a script of its own, but it loads nothing from the network and cannot reach the app.</p>
+<details class="ref">
+<summary>The whole guide</summary>
+<!-- file runit-esp/tools/package/template/device/guide.html -->
+<pre class="plain"><code>&lt;h1&gt;LM75 temperature sensor&lt;/h1&gt;
+
+&lt;h2&gt;Wiring&lt;/h2&gt;
+&lt;figure data-part&gt;&lt;/figure&gt;
+&lt;table&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Pin&lt;/th&gt;&lt;th&gt;Goes to&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr data-pin="VCC"&gt;&lt;td&gt;VCC&lt;/td&gt;&lt;td&gt;3.3 V&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr data-pin="GND"&gt;&lt;td&gt;GND&lt;/td&gt;&lt;td&gt;GND&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr data-pin="SDA SCL"&gt;&lt;td&gt;SDA, SCL&lt;/td&gt;&lt;td&gt;The same pins of an I2C bus&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr data-pin="OS"&gt;&lt;td&gt;OS&lt;/td&gt;&lt;td&gt;The device does not use it: leave free&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;A0, A1, A2&lt;/td&gt;&lt;td&gt;GND, for the address 0x48&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p class="note"&gt;A second sensor goes on the same bus: connect its A0 to 3.3 V and set its address to 0x49.&lt;/p&gt;
+
+&lt;h2&gt;First steps&lt;/h2&gt;
+&lt;ol&gt;
+  &lt;li&gt;Add an &lt;strong&gt;I2C bus&lt;/strong&gt; with the two pins you use.&lt;/li&gt;
+  &lt;li&gt;Add the &lt;strong&gt;LM75&lt;/strong&gt; and choose that bus.&lt;/li&gt;
+  &lt;li&gt;Put the block &lt;strong&gt;Sensor&lt;/strong&gt; into a program, choose the LM75 and look at its output: hold the sensor with your
+  fingers and it rises.&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;h2&gt;The alarm&lt;/h2&gt;
+&lt;p&gt;When the temperature reaches &lt;strong&gt;Alarm&lt;/strong&gt;, the device sends the event &lt;strong&gt;Too hot&lt;/strong&gt; once. The next one
+comes after it has cooled down by a degree. The block &lt;strong&gt;LM75 alarm&lt;/strong&gt; moves the alarm while the program runs.&lt;/p&gt;
+
+&lt;h2&gt;When it does not work&lt;/h2&gt;
+&lt;details&gt;
+  &lt;summary&gt;The device cannot be made&lt;/summary&gt;
+  &lt;p&gt;Nothing answers at the address. Check SDA and SCL, they are easy to swap, and the pins A0 to A2.&lt;/p&gt;
+&lt;/details&gt;
+&lt;details&gt;
+  &lt;summary&gt;The temperature is too high&lt;/summary&gt;
+  &lt;p&gt;The sensor feels its own board. Keep it away from the regulator and the ESP32.&lt;/p&gt;
+&lt;/details&gt;</code></pre>
+<!-- /file -->
+</details>
+<h2 id="yours">Make it yours</h2>
+<ol>
+<li><strong>Have the datasheet open.</strong> Registers and limits come from there, never from memory.</li>
+<li><strong>Settings first,</strong> in the driver and in the description. Build: the tool says whether the two agree.</li>
+<li><strong>Then create.</strong> Read the number of the chip, if it has one, and refuse another chip. That finds a wrong wire at once.</li>
+<li><strong>Then the values and commands,</strong> one at a time. If there is a <a href="contracts.html">contract</a> for this kind of part, use it: the app, the blocks and other drivers then know the part already.</li>
+<li><strong>The simulation along with it,</strong> so each step can be tried.</li>
+<li><strong>The drawing and the guide last,</strong> with the real part in your hand.</li>
+</ol>
+<p>All functions a driver may use, with recipes for I2C, SPI, serial lines, pins, exact pulses and 1-Wire, are in <code>API.md</code> of the kit. It is one file, made from the code, and good to give to a language model too.</p>
+<h2 id="rules">What it must keep to</h2>
+<ul>
+<li><strong>The author and the name of the device never change.</strong> Its number is worked out from them, and projects store it.</li>
+<li><strong>Other settings mean a new major version,</strong> from 1.4.0 to 2.0.0. Projects have the old ones stored.</li>
+<li><strong>No static variables.</strong> Two devices would share them. Tables that never change are fine.</li>
+<li><strong>The hardware only through the board's functions,</strong> not with those of ESP-IDF.</li>
+<li><strong>Short answers.</strong> Whatever takes longer is started, and a timer looks at the result.</li>
+</ul>
+<h2 id="stops">When the build stops</h2>
+<div class="table">
+<table>
+<thead><tr><th>It says</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td><code>static variables: x</code></td><td>Move <code>x</code> into what the device remembers.</td></tr>
+<tr><td><code>not given to packages: f</code></td><td>The board does not give <code>f</code>. What it gives is in <code>API.md</code>.</td></tr>
+<tr><td><code>the sources and the descriptors differ</code></td><td>The lines below say where: the size of the settings, a command that only one of the two has, the number of the type.</td></tr>
+<tr><td><code>does not fit its schema</code></td><td>A field in a JSON file is missing or wrong. The message has its place.</td></tr>
+<tr><td><code>does not compile</code></td><td>The compiler says which line.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="before">Before others get it</h2>
+<ul>
+<li>It builds without a warning.</li>
+<li>On the simulated board it can be made, removed and made again, and its values follow the slider.</li>
+<li>With a wire pulled out there is an error that says what is wrong, and no restart.</li>
+<li>Two of them work on one board.</li>
+<li>Suspend makes everything it drives safe.</li>
+</ul>
+</main>
+</body>
+</html>

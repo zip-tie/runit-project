@@ -33,6 +33,9 @@ looks in bytes: the size and place of a struct's field, a module's number, a com
 chain with its values), `f32=1.5`, `text='temp'` (its letters alone). A value is an expression of C with the names of the code, a text in single quotes, or `bytes of 2`:
 the length of the next two fields; `bytes of 2 after 1` leaves out the first field after this one.
 
+`<!-- file runit-esp/tools/package/template/device/device_lm75.c -->` ... `<!-- /file -->` is a file of the project as it is, or a part of it:
+`<!-- file PATH | first | last -->` goes from the line that has `first` up to the next one that has `last`, `| end` to the end.
+
 The index of the search (search-index.js) is made here too, from the texts of all pages.
 
     python tools/docs-api.py            writes the pages and the index
@@ -66,6 +69,7 @@ APP_ONLY = re.compile(r'<h1>.*?</h1>|<figure data-part></figure>|<figure class="
 BLOCKS = re.compile(r"(<!-- blocks -->\n)(.*?)(<!-- /blocks -->)", re.S)
 ONE_BLOCK = re.compile(r"(<!-- block (?P<of>\w+) -->\n)(.*?)(<!-- /block -->)", re.S)
 BLOCK_SCHEMA = ROOT / "runit-esp" / "schemas" / "vm-block.schema.json"
+FILE = re.compile(r"(<!-- file (?P<path>\S+)(?: \| (?P<first>.+?) \| (?P<last>.+?))? -->\n)(.*?)(<!-- /file -->)", re.S)
 DRIVERS = re.compile(r"(<!-- drivers -->\n)(.*?)(<!-- /drivers -->)", re.S)
 PACKAGES = ROOT / "runit-esp" / "packages"
 # An enum the descriptors name, and the name of each of its members for a user.
@@ -848,6 +852,22 @@ class Wire:
         return f'{found[1]}{body}{found[3]}\n<p class="whole">{len(data)} bytes: <code>{hex_of(data)}</code></p>'
 
 
+def file_text(path, first, last):
+    """A file of the project, or the part of it a page shows."""
+    source = ROOT / path
+    if not source.is_file():
+        raise DocsError(f"file: there is no {path}")
+    lines = source.read_text(encoding="utf-8").splitlines()
+    if first:
+        start = next((i for i, line in enumerate(lines) if first in line), None)
+        end = len(lines) if last == "end" else next((i for i, line in enumerate(lines) if start is not None and i > start and last in line), None)
+        if start is None or end is None:
+            raise DocsError(f"file: {path} has no part from '{first}' to '{last}'")
+        lines = lines[start:end]
+    kind = "" if source.suffix in (".c", ".h", ".json") else ' class="plain"'  # code.js colours C and JSON
+    return f"<pre{kind}><code>{html.escape(chr(10).join(lines).strip(chr(10)), quote=False)}</code></pre>\n"
+
+
 def slug(text):
     """The id tree.js gives to a heading that has none: the same rule there."""
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
@@ -963,6 +983,7 @@ def main(arguments):
         made = ONE_BLOCK.sub(lambda b: b[1] + blocks_of.one(b["of"]) + b[4], made)
         made = DRIVERS.sub(lambda b: b[1] + drivers.all() + b[3], made)
         made = BLOCK.sub(lambda b: b[1] + writer.block(page, b["header"], b["symbols"].split()) + b[5], made)
+        made = FILE.sub(lambda b: b[1] + file_text(b["path"], b["first"], b["last"]) + b[6], made)
         made = FRAME.sub(wire.frame, made)
         if made != text:
             stale.append(page.relative_to(ROOT).as_posix())

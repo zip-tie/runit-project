@@ -1,5 +1,5 @@
 /*
- * Colours the C code of a page: every <pre> and the code of the reference tables. It works on the text and leaves the
+ * Colours the C code and the JSON of a page: every <pre> but a .plain one, and the code of the reference tables. It works on the text and leaves the
  * links inside as they are. A plain script like tree.js, so it also runs from the disk.
  */
 (() => {
@@ -51,5 +51,5 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('pre code, .api td:first-child code').forEach(colour))
+  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('pre:not(.plain) code, .api td:first-child code').forEach(colour))
 })()
