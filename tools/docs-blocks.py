@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compares the simulations of the docs with the firmware: the models of docs/architecture/block-models.js and the C of the blocks
-run the same programs, pass by pass, and have to give the same outputs.
+run the same programs, pass by pass, and have to give the same outputs. The JSON examples of the pages go through the parser of the
+firmware too: the trees they make (`<div class="json">`), the text that comes back (`json-in`, `json-out`), what is refused (`json-bad`).
 
     python tools/docs-blocks.py
 
@@ -8,8 +9,10 @@ The programs are in tools/docs-blocks.mjs. This makes a host test of them, on to
 (runit-esp/components/vm/vm_blocks/host_test), and runs it with runit-esp's own runner; it writes only into its build_host folder.
 Needs node and what the host tests need (runit-esp/tests/host/README.md).
 """
+import html
 import json
 import os
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -86,6 +89,69 @@ def clock_test(times):
         "    TEST_ASSERT_EQUAL_INT32(k[i][3], v[VM_OUT_CLOCK_MINUTE]);", "    TEST_ASSERT_EQUAL_INT32(k[i][4], v[VM_OUT_CLOCK_WEEKDAY]);", "  }", "}", ""])
 
 
+# A tree of a page as the C below writes it: a line for each object, "depth name type values".
+C_TREE = """
+static void docs_tree(vm_obj_h o, int depth, char* out, size_t max) {
+  static const char* const k_types[] = {"", "folder", "byte", "whole number", "whole number", "float", "boolean", "text"};
+  uint8_t n = 0;
+  const char* tag = o ? vm_obj_get_tag(o, &n) : NULL;
+  size_t at = strlen(out);
+  at += (size_t)snprintf(out + at, max - at, "%d %.*s %s ", depth, (int)n, tag ? tag : "", o ? k_types[o->head.d.obj_t] : "empty");
+  if (o && o->head.d.obj_t == VM_OBJ_PTR) {
+    snprintf(out + at, max - at, "\\n");
+    for (uint16_t i = 0; i < vm_obj_get_items_cnt(o); i++) docs_tree(((vm_obj_h*)o->payload)[i], depth + 1, out, max);
+    return;
+  }
+  if (o) {
+    static char text[512];
+    TEST_ASSERT_NULL(vm_obj_to_json(o, text, sizeof text, NULL));
+    at += (size_t)snprintf(out + at, max - at, "%s", text);
+  }
+  snprintf(out + at, max - at, "\\n");
+}
+"""
+
+
+def c_text(text):
+    return json.dumps(text)  # the escapes of JSON are those of C, for the plain text of the pages
+
+
+def lines_of(tree):
+    """The tree of a page: nested lists, each entry with its name, type and values."""
+    lines, depth = [], -1
+    for part in re.finditer(r"<ul[^>]*>|</ul>|<li>(?:<b>(.*?)</b> )?<i>(.*?)</i>(?: <code>(.*?)</code>)?", tree):
+        if part[0].startswith("<li>"):
+            values = html.unescape(part[3] or "")
+            if part[2] == "text":
+                values = f'"{values}"'
+            elif ", " in values:
+                values = f"[{values.replace(', ', ',')}]"
+            lines.append(f"{depth} {part[1] or ''} {part[2]} {values}\n")
+        else:
+            depth += -1 if part[0] == "</ul>" else 1
+    return "".join(lines)
+
+
+def json_tests():
+    pages = "".join(page.read_text(encoding="utf-8") for page in sorted((ROOT / "docs" / "architecture").rglob("*.html")))
+    plain = [[html.unescape(text) for text in found] for found in re.findall(r'<code class="json-in">(.*?)</code>.*?<code class="json-out">(.*?)</code>', pages)]
+    refused = [html.unescape(text) for text in re.findall(r'<code class="json-bad">(.*?)</code>', pages)]
+    trees = [(html.unescape(text), lines_of(tree)) for text, tree in
+             re.findall(r'<div class="json">\s*<pre><code>(.*?)</code></pre>\s*(<ul class="tree">.*?)\s*</div>', pages, re.S)]
+    if not (plain and refused and trees) or len(trees) != pages.count('<div class="json">'):
+        sys.exit("docs-blocks: a JSON example of the pages is not as it is read here")
+    lines = [C_TREE, "void test_docs_json(void) {", "  static char said[2048];", "  vm_obj_h o = NULL;"]
+    for text, tree in trees:
+        lines += [f"  TEST_ASSERT_NULL(vm_obj_from_json(&o, {c_text(text)}, strlen({c_text(text)})));", "  said[0] = 0;",
+                  "  docs_tree(o, 0, said, sizeof said);", f"  TEST_ASSERT_EQUAL_STRING({c_text(tree)}, said);", "  vm_obj_dyn_release(o);"]
+    for text, back in plain:
+        lines += [f"  TEST_ASSERT_NULL(vm_obj_from_json(&o, {c_text(text)}, strlen({c_text(text)})));",
+                  "  TEST_ASSERT_NULL(vm_obj_to_json(o, said, sizeof said, NULL));", f"  TEST_ASSERT_EQUAL_STRING({c_text(back)}, said);", "  vm_obj_dyn_release(o);"]
+    for text in refused:
+        lines.append(f"  TEST_ASSERT_TRUE_MESSAGE(vmh_has(vm_obj_from_json(&o, {c_text(text)}, strlen({c_text(text)})), ERR_BAD_ARG), {c_text(text)});")
+    return "\n".join([*lines, "}", ""]), len(trees) + len(plain) + len(refused)
+
+
 def main():
     said = subprocess.run(["node", str(ROOT / "tools" / "docs-blocks.mjs")], capture_output=True, encoding="utf-8", check=False)
     if said.returncode:
@@ -97,6 +163,8 @@ def main():
     folder = run.BUILD / "docs_blocks"
     # The blocks' own test comes first, for its fakes and helpers; only the tests of the docs are run.
     text = own.read_text(encoding="utf-8") + "\n" + "\n".join(map(test_of, made["cases"])) + clock_test(made["times"])
+    in_json, examples = json_tests()
+    text += in_json
     run.write_if_changed(folder / "test_docs_blocks.c", text)
     suite = replace(blocks, name="docs_blocks", dir=folder, tests=["test_docs_blocks.c"], slow=[])
     build = run.Build("gcc", [], os.cpu_count() or 4, False)
@@ -107,7 +175,7 @@ def main():
     result = run.run_exe(exes[0], ["test_docs_"], 60, False)
     if not result.ok:
         sys.exit(f"docs-blocks: a model is not as the C\n{result.output}{result.note}")
-    print(f"docs-blocks: {result.tests} programs run the same in the docs and in the firmware")
+    print(f"docs-blocks: {result.tests - 1} programs and {examples} JSON examples are the same in the docs and in the firmware")
 
 
 if __name__ == "__main__":

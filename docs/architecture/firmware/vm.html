@@ -26,20 +26,15 @@
   <path class="flow" d="M650 189H680V109H710" marker-end="url(#tip)"/>
   <g class="l-app"><rect x="0" y="80" width="170" height="58" rx="8"/><text class="name" x="85" y="106">Project in the app</text><text class="sub" x="85" y="125">variables and blocks</text></g>
   <g class="l-app"><rect x="220" y="80" width="170" height="58" rx="8"/><text class="name" x="305" y="106">App</text><text class="sub" x="305" y="125">turns it into lists</text></g>
-  <a href="#objects" class="l-vm"><rect x="450" y="0" width="200" height="58" rx="8"/><text class="name" x="550" y="26">Objects</text><text class="sub" x="550" y="45">the values</text></a>
-  <a href="#accessors" class="l-vm"><rect x="450" y="80" width="200" height="58" rx="8"/><text class="name" x="550" y="106">Accessors</text><text class="sub" x="550" y="125">the ways to them</text></a>
+  <a href="vm-objects.html" class="l-vm"><rect x="450" y="0" width="200" height="58" rx="8"/><text class="name" x="550" y="26">Objects</text><text class="sub" x="550" y="45">the values</text></a>
+  <a href="vm-accessors.html" class="l-vm"><rect x="450" y="80" width="200" height="58" rx="8"/><text class="name" x="550" y="106">Accessors</text><text class="sub" x="550" y="125">the ways to them</text></a>
   <a href="#blocks" class="l-vm"><rect x="450" y="160" width="200" height="58" rx="8"/><text class="name" x="550" y="186">Blocks</text><text class="sub" x="550" y="205">what to do</text></a>
   <a href="#pass" class="l-vm"><rect x="710" y="80" width="190" height="58" rx="8"/><text class="name" x="805" y="106">Pass</text><text class="sub" x="805" y="125">all blocks, again and again</text></a>
 </svg>
 </figure>
 <p>Everything on this page follows one small program. A room has a temperature and two limits. One block, <strong>Threshold</strong>, turns a fan on when it gets warmer than the upper limit, and off again below the lower one.</p>
 <h2 id="objects">Objects</h2>
-<p>An <em>object</em> is a value with a type and, if wanted, a name. It holds one value or a row of values of the same type. An object of the type "reference" holds other objects, and so a tree grows, the same as in <a class="term" href="words.html#json">JSON</a>:</p>
-<pre><code>{
-  "temp": 24.5,
-  "limits": [27, 30],
-  "name": "Kitchen"
-}</code></pre>
+<p>An <em>object</em> is a value with a type and, if wanted, a name. It holds one value or a row of values. An object can also hold other objects, and so a tree grows, the same as in <a class="term" href="words.html#json">JSON</a>. The room of our program:</p>
 <figure class="diagram ports">
 <svg viewBox="0 0 900 150" role="group" aria-label="The same data as objects">
   <path class="flow" d="M450 58V74H120V90" marker-end="url(#tip)"/>
@@ -51,65 +46,9 @@
   <g class="l-vm"><rect x="660" y="90" width="240" height="58" rx="8"/><text class="name" x="780" y="116">name</text><text class="sub" x="780" y="135">text: Kitchen</text></g>
 </svg>
 </figure>
-<div class="table">
-<table>
-<thead><tr><th>In JSON</th><th>On the board</th></tr></thead>
-<tbody>
-<tr><td>a number</td><td>a float or a whole number</td></tr>
-<tr><td>true, false</td><td>a boolean</td></tr>
-<tr><td>a text in quotes</td><td>a text</td></tr>
-<tr><td>[ ] with numbers</td><td>one object with a row of values</td></tr>
-<tr><td>{ } with names</td><td>an object of references to objects with names</td></tr>
-<tr><td>[ ] with anything else</td><td>an object of references to objects without names</td></tr>
-</tbody>
-</table>
-</div>
-<p>JSON itself is only used on the way out and in, for example in a message to an <a href="mqtt.html">MQTT</a> broker. Inside the board there is no text to search through: an object is a few bytes, one after the other.</p>
-<div class="table">
-<table class="words">
-<tbody>
-<tr><td><strong>Head</strong></td><td>The type, the size, the length of the name and what is allowed: may the program change it, is it kept after a restart, is it protected from the user.</td></tr>
-<tr><td><strong>Mark</strong></td><td>When the value last changed. Whoever shows or sends values looks here and takes only what is new.</td></tr>
-<tr><td><strong>Values</strong></td><td>One or a row of them.</td></tr>
-<tr><td><strong>Name</strong></td><td>May be missing.</td></tr>
-</tbody>
-</table>
-</div>
-<p>The app gives every object a number, and everything else calls it by that. Here is <code>temp</code> on its way to the board. Two commands: what the object is, then what is in it.</p>
-<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=30"><code>number</code><b>1E 00</b>30</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_ADD_OBJECTS"><code>command</code><b>03</b>add objects</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_obj_t.id=1"><code>object</code><b>01 00</b>number 1</span><span class="read" data-wire="vm_wire_head_t.payload_size=4"><code>size</code><b>04 00</b>of the value</span><span class="read" data-wire="vm_wire_head_t.type_name=VM_OBJ_F | (4 << VM_WIRE_HEAD_NAME_SHIFT)"><code>type, name</code><b>45</b>float, 4 letters</span><span class="read" data-wire="vm_wire_head_t.flags=VM_OBJ_F_MUTABLE"><code>allowed</code><b>01</b>may change</span><span class="read" data-wire="text='temp'"><code>name</code><b>74 65 6D 70</b>temp</span></div>
-<p class="whole">18 bytes: <code>00 F0 34 1E 00 01 03 01 01 00 04 00 45 01 74 65 6D 70</code></p>
-<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=31"><code>number</code><b>1F 00</b>31</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_DATA"><code>command</code><b>04</b>set values</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_data_t.id=1"><code>object</code><b>01 00</b>number 1</span><span class="read" data-wire="vm_wire_data_t.start_idx=0"><code>from</code><b>00 00</b>the first value</span><span class="read" data-wire="vm_wire_data_t.byte_len=bytes of 1"><code>length</code><b>04 00</b>of the data</span><span class="read" data-wire="f32=24.5"><code>data</code><b>00 00 C4 41</b>24.5</span></div>
-<p class="whole">18 bytes: <code>00 F0 34 1F 00 01 04 01 01 00 00 00 04 00 00 00 C4 41</code></p>
-<p>The tree is made by the same command: the values of <code>room</code> are the numbers of its three objects.</p>
-<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=32"><code>number</code><b>20 00</b>32</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_DATA"><code>command</code><b>04</b>set values</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_data_t.id=0"><code>object</code><b>00 00</b>number 0, room</span><span class="read" data-wire="vm_wire_data_t.start_idx=0"><code>from</code><b>00 00</b>the first value</span><span class="read" data-wire="vm_wire_data_t.byte_len=bytes of 1"><code>length</code><b>06 00</b>of the data</span><span class="read" data-wire="u16=1; u16=2; u16=3"><code>data</code><b>01 00 02 00 03 00</b>temp, limits, name</span></div>
-<p class="whole">20 bytes: <code>00 F0 34 20 00 01 04 01 00 00 00 00 06 00 01 00 02 00 03 00</code></p>
+<p>What an object is made of, its types and more trees are on the page <a href="vm-objects.html">Objects</a>. How a message in JSON becomes such a tree is on the page <a href="vm-json.html">JSON</a>.</p>
 <h2 id="accessors">Accessors</h2>
-<p>A block does not hold a value, it has to know where the value is. An <em>accessor</em> is that: an object to start at and the steps from there. <code>room.limits[1]</code> is the second value of <code>limits</code> in <code>room</code>.</p>
-<figure class="diagram ports">
-<svg viewBox="0 0 900 60" role="group" aria-label="An accessor is a way through the tree">
-  <path class="flow" d="M200 29H240" marker-end="url(#tip)"/>
-  <path class="flow" d="M440 29H480" marker-end="url(#tip)"/>
-  <path class="flow" d="M680 29H720" marker-end="url(#tip)"/>
-  <g class="l-vm"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Start: room</text><text class="sub" x="100" y="45">an object</text></g>
-  <g class="l-vm"><rect x="240" y="0" width="200" height="58" rx="8"/><text class="name" x="340" y="26">Step: limits</text><text class="sub" x="340" y="45">by its name</text></g>
-  <g class="l-vm"><rect x="480" y="0" width="200" height="58" rx="8"/><text class="name" x="580" y="26">Step: 1</text><text class="sub" x="580" y="45">by its place, from 0</text></g>
-  <g class="outside"><rect x="720" y="0" width="180" height="58" rx="8"/><text class="name" x="810" y="26">30</text><text class="sub" x="810" y="45">the value</text></g>
-</svg>
-</figure>
-<div class="table">
-<table>
-<thead><tr><th>A step says</th><th>Example</th><th>When it is worked out</th></tr></thead>
-<tbody>
-<tr><td>a fixed place</td><td><code>limits[1]</code></td><td>once, while the program is loaded, if it is the only step</td></tr>
-<tr><td>a name</td><td><code>room.limits</code></td><td>every time it is used</td></tr>
-<tr><td>a place that another accessor gives</td><td><code>limits[i]</code></td><td>every time: <code>i</code> may have changed</td></tr>
-</tbody>
-</table>
-</div>
-<p>The app makes the way as short as it can. Nobody will put another object in the place of <code>limits</code>, so it starts right there and one step is left. The board works that one out while loading and then only reads.</p>
-<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=33"><code>number</code><b>21 00</b>33</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_ADD_ACCESSORS"><code>command</code><b>05</b>add accessors</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_acc_t.acc_id=1"><code>accessor</code><b>01 00</b>number 1</span><span class="read" data-wire="vm_wire_acc_t.root_obj_id=2"><code>start</code><b>02 00</b>object 2, limits</span><span class="read" data-wire="vm_wire_acc_t.idx_count=1"><code>steps</code><b>01</b>one</span><span class="read" data-wire="vm_wire_acc_t.idx_len=bytes of 1"><code>length</code><b>05</b>of the steps</span><span class="read" data-wire="vm_wire_idx_literal_t.kind=VM_IDX_LITERAL; vm_wire_idx_literal_t.value=1"><code>step</code><b>00 01 00 00 00</b>fixed place, 1</span></div>
-<p class="whole">19 bytes: <code>00 F0 34 21 00 01 05 01 01 00 02 00 01 05 00 01 00 00 00</code></p>
-<p>A way that leads nowhere is an error. While loading, it stops the load; while running, the block that uses it reports it.</p>
+<p>A block does not hold a value, it has to know where the value is. An <em>accessor</em> says that: an object to start at and the steps from there. <code>room.limits[1]</code> starts at <code>room</code>, goes to <code>limits</code> and takes its second value, 30. The kinds of steps, and what happens when a way leads nowhere, are on the page <a href="vm-accessors.html">Accessors</a>.</p>
 <h2 id="blocks">Blocks</h2>
 <p>A <em>block</em> is one step of the program. It has a type, which says what it does, and it is wired to objects:</p>
 <figure class="diagram ports">
@@ -172,12 +111,12 @@
 </ol>
 <p>Everything is checked on the way: numbers, sizes, types. One mistake and the whole program is thrown away. A half-loaded one never runs.</p>
 <ul>
-<li><strong>Changing a value.</strong> While the program runs, the app sends the same frame as above, and it is written at the start of the next pass. Values that belong to a block are protected.</li>
+<li><strong>Changing a value.</strong> While the program runs, the app sends <a href="vm-objects.html#frames">the same frame as while loading</a>, and it is written at the start of the next pass. Values that belong to a block are protected.</li>
 <li><strong>Watching.</strong> The app says which objects it wants to see. After every pass the board sends those that changed, in the same form in which the app sent them.</li>
 <li><strong>Step by step.</strong> The program can be paused, run one pass or one block at a time, or slowed down. Its clock slows down or stops with it, so timers do not run out meanwhile.</li>
 <li><strong>A block that takes too long</strong> is reported by an event.</li>
 <li><strong>In the <a class="term" href="words.html#safe-state">safe state</a></strong> the program stops and cannot be started.</li>
-<li><strong>New objects while running.</strong> A block can also build objects, for example from a JSON message. Each belongs to the place it hangs in and is gone when something else is put there.</li>
+<li><strong>New objects while running.</strong> A block can also <a href="vm-objects.html#built">build objects</a>, for example from a <a href="vm-json.html">message</a>.</li>
 </ul>
 <h2 id="reference">Reference</h2>
 <!-- uses vm_core -->
@@ -284,36 +223,7 @@
 <!-- /commands -->
 </details>
 <details class="ref">
-<summary>In C: objects, accessors and blocks</summary>
-<!-- api vm/vm_core/obj/vm_obj.h: vm_obj_t vm_obj_head_t vm_obj_t_e -->
-<section class="api" id="vm_obj_t">
-<h4>vm_obj_t</h4>
-<pre><code>typedef struct vm_obj_t vm_obj_t</code></pre>
-<p>VM object: the head, the window of its last change, then the payload (and the tag after it).</p>
-</section>
-<section class="api" id="vm_obj_head_t">
-<h4>vm_obj_head_t</h4>
-<pre><code>typedef struct vm_obj_head_t vm_obj_head_t</code></pre>
-<p>Object head describing every existing object.</p>
-</section>
-<section class="api" id="vm_obj_t_e">
-<h4>vm_obj_t_e</h4>
-<pre><code>typedef enum vm_obj_t_e vm_obj_t_e</code></pre>
-<p>Possible types of object items stored.</p>
-</section>
-<!-- /api -->
-<!-- api vm/vm_core/obj/vm_obj_access.h: VM_OBJ_SCALAR_GET VM_OBJ_SET_SCALAR -->
-<section class="api" id="VM_OBJ_SCALAR_GET">
-<h4>VM_OBJ_SCALAR_GET</h4>
-<pre><code>VM_OBJ_SCALAR_GET(output, source)</code></pre>
-<p>Reads the scalar the accessor <code>source</code> points at (its first element) into a typed lvalue, converted. An unresolved accessor, an empty or a non-scalar payload return an error and leave <code>output</code> as it was.</p>
-</section>
-<section class="api" id="VM_OBJ_SET_SCALAR">
-<h4>VM_OBJ_SET_SCALAR</h4>
-<pre><code>VM_OBJ_SET_SCALAR(source, obj)</code></pre>
-<p>A block's write of <code>source</code> to an object it produces (<code>obj</code>, an output), converted to the stored type.</p>
-</section>
-<!-- /api -->
+<summary>In C: blocks</summary>
 <!-- api vm/vm_core/block/vm_block.h: vm_block_data_t vm_block_type_t vm_block_is_enabled vm_block_set_eno -->
 <section class="api" id="vm_block_data_t">
 <h4>vm_block_data_t</h4>

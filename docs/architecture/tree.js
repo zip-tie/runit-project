@@ -32,6 +32,9 @@
             title: 'vm',
             href: 'firmware/vm.html',
             children: [
+              { title: 'Objects', href: 'firmware/vm-objects.html' },
+              { title: 'Accessors', href: 'firmware/vm-accessors.html' },
+              { title: 'JSON', href: 'firmware/vm-json.html' },
               {
                 title: 'Blocks',
                 href: 'firmware/blocks.html',

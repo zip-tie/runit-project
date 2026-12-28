@@ -275,6 +275,18 @@ main > ul li, main > ol li { margin: 6px 0; }
 .stack strong { flex: 0 0 78px; }
 .stack p { color: var(--muted); border-style: dashed; font-size: 15px; }
 
+/* A JSON text and the objects it makes: name, type, values */
+.json { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 6px 28px; align-items: center; margin: 14px 0 22px; }
+.json pre { margin: 0; }
+.tree, .tree ul { margin: 0; padding: 0; list-style: none; }
+.tree ul { margin-left: 9px; }
+.tree li { position: relative; margin: 0; padding: 3px 0; }
+.tree li li { padding-left: 20px; }
+.tree li li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.tree li li:last-child::before { bottom: auto; height: 16px; }
+.tree li li::after { content: ""; position: absolute; left: 0; top: 16px; width: 13px; border-top: 1px solid var(--line); }
+.tree i { padding: 1px 8px; border-radius: 5px; background: var(--vm); color: var(--on-layer); font-size: 13px; font-style: normal; }
+
 /* Map */
 #map { margin: 32px 0 8px; }
 #map ul { list-style: none; margin: 0; padding: 0; }

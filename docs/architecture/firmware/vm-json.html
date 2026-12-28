@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON · runIT architecture</title>
+<meta name="description" content="How a message becomes objects and objects become a message, and what is refused.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>JSON</h1>
+<p><a class="term" href="words.html#json">JSON</a> is how a program talks to others: to a server over <a href="mqtt.html">MQTT</a> or to a phone over <a href="bluetooth.html">Bluetooth</a>. A receive block turns the text into <a href="vm-objects.html">objects</a>, a send block turns objects into text. In between, the program knows only objects.</p>
+<h2 id="receive">Receiving: three ways to read a message</h2>
+<p>What becomes of a message depends on what the output Message of the block is wired to (<a href="block-mqtt_recv.html">MQTT receive</a>, <a href="block-ble_recv.html">Bluetooth receive</a>):</p>
+<div class="table">
+<table>
+<thead><tr><th>Wired to</th><th>The message is read as</th><th>Good for</th></tr></thead>
+<tbody>
+<tr><td>nothing, or a Reference</td><td>JSON: a tree of objects, which <a href="#fields">other blocks read by names</a></td><td>several values in one message</td></tr>
+<tr><td>a Text variable</td><td>the text as it came, not looked into; one that is too long for the variable is cut</td><td>showing it, or a sender that does not speak JSON</td></tr>
+<tr><td>a number or a boolean</td><td>one value: a number, or <code>true</code>, <code>false</code>, <code>on</code>, <code>off</code>, in small or capital letters</td><td>a single switch or slider</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="types">What becomes what</h2>
+<p>JSON does not say how a number is to be stored, so the board chooses the type from the way it is written:</p>
+<div class="table">
+<table class="words">
+<thead><tr><th>In JSON</th><th>On the board</th></tr></thead>
+<tbody>
+<tr><td><code>21</code></td><td>a whole number; a float if it is too large for one</td></tr>
+<tr><td><code>21.5</code>, <code>21.0</code>, <code>2e3</code></td><td>a float</td></tr>
+<tr><td><code>true</code>, <code>false</code></td><td>a boolean</td></tr>
+<tr><td><code>"Hall"</code></td><td>a text, with room for just these letters</td></tr>
+<tr><td><code>[1, 2, 3]</code></td><td>one object, a row of whole numbers</td></tr>
+<tr><td><code>[1, 2.5]</code></td><td>one object, a row of floats: one fraction is enough</td></tr>
+<tr><td><code>[true, false]</code></td><td>one object, a row of booleans</td></tr>
+<tr><td><code>[ ]</code> with anything else or a mix</td><td>a folder of objects without names</td></tr>
+<tr><td><code>{ }</code></td><td>a folder of objects with names</td></tr>
+<tr><td><code>null</code></td><td>an empty place in the folder</td></tr>
+</tbody>
+</table>
+</div>
+<p>So the same field may be a whole number in one message and a float in the next. The blocks do not mind, they <a href="vm-objects.html#types">convert</a> what they read.</p>
+<h3 id="message">A whole message</h3>
+<div class="json">
+<pre><code>{
+  "room": "Hall",
+  "motor": { "speed": 40, "on": true },
+  "limits": [21, 23.5],
+  "steps": [10, "stop", null]
+}</code></pre>
+<ul class="tree"><li><i>folder</i><ul><li><b>room</b> <i>text</i> <code>Hall</code></li><li><b>motor</b> <i>folder</i><ul><li><b>speed</b> <i>whole number</i> <code>40</code></li><li><b>on</b> <i>boolean</i> <code>true</code></li></ul></li><li><b>limits</b> <i>float</i> <code>21, 23.5</code></li><li><b>steps</b> <i>folder</i><ul><li><i>whole number</i> <code>10</code></li><li><i>text</i> <code>stop</code></li><li><i>empty</i></li></ul></li></ul></li></ul>
+</div>
+<h3 id="fields">Reading its fields</h3>
+<div class="table">
+<table>
+<thead><tr><th>Accessor</th><th>What it finds</th></tr></thead>
+<tbody>
+<tr><td><code>Message.motor.speed</code></td><td>40</td></tr>
+<tr><td><code>Message.limits[1]</code></td><td>23.5</td></tr>
+<tr><td><code>Message.steps[1]</code></td><td>stop</td></tr>
+<tr><td><code>Message</code></td><td>the whole tree, or the value itself if the message is just <code>21.5</code></td></tr>
+<tr><td><code>Message.steps[2]</code>, <code>Message.lamp</code></td><td>an error of the block that reads it: the place is empty, the name is not there</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>The order of names does not matter,</strong> and fields nobody reads do no harm.</li>
+<li><strong>A field with <code>null</code> loses its name</strong> and is then as good as missing.</li>
+<li><strong>If a name comes twice,</strong> the first one is found.</li>
+<li><strong>The tree stays until the next message.</strong> That one replaces all of it, a field that is not in it is gone. To keep it, copy it with <a href="block-clone.html">Clone</a>, or single values with <a href="block-set.html">Set</a>.</li>
+</ul>
+<h2 id="refused">What is refused</h2>
+<p>The board takes strict JSON, with any spaces and new lines between the parts. The whole text is checked before the first object is made. With one mistake nothing changes: the block reports an error, Received stays off, and the tree of the last good message stays.</p>
+<div class="table">
+<table>
+<thead><tr><th>Message</th><th>What is wrong</th></tr></thead>
+<tbody>
+<tr><td><code class="json-bad">{'temp': 21}</code></td><td>names and texts need double quotes</td></tr>
+<tr><td><code class="json-bad">{temp: 21}</code></td><td>a name without quotes</td></tr>
+<tr><td><code class="json-bad">{"temp": 21,}</code></td><td>a comma too many</td></tr>
+<tr><td><code class="json-bad">{"temp": 21</code></td><td>cut short</td></tr>
+<tr><td><code class="json-bad">{"temp": +21}</code></td><td>a plus; <code>.5</code> and <code>01</code> are no numbers either</td></tr>
+<tr><td><code class="json-bad">{"on": True}</code></td><td>capital letters</td></tr>
+<tr><td><code class="json-bad">{"a": 1} {"b": 2}</code></td><td>two messages in one</td></tr>
+<tr><td><code class="json-bad">null</code></td><td>no value at all</td></tr>
+</tbody>
+</table>
+</div>
+<p>Good JSON can be refused too, when it goes over a limit of the board: a name longer than an object can have, folders nested too deep, or more objects than there is room for. A number so large that a float cannot hold it is refused as well.</p>
+<h2 id="send">Sending</h2>
+<p>What <a href="block-mqtt_send.html">MQTT send</a> and <a href="block-ble_send.html">Bluetooth send</a> write depends on the value they are given:</p>
+<div class="table">
+<table class="words">
+<thead><tr><th>Value</th><th>The message</th></tr></thead>
+<tbody>
+<tr><td>a folder</td><td>JSON with all that is in it: <code>{"temp":24.5,"limits":[27,30]}</code></td></tr>
+<tr><td>a row of values</td><td>JSON: <code>[27,30]</code></td></tr>
+<tr><td>a text</td><td>the text itself, without quotes; one longer than a message can be is cut</td></tr>
+<tr><td>a number</td><td>its digits: <code>24.5</code></td></tr>
+<tr><td>a boolean</td><td><code>1</code> or <code>0</code>; inside a folder or a row <code>true</code> or <code>false</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The JSON has no spaces or new lines. Floats are written with six digits. If it does not fit in a message nothing is sent and the block reports an error: half a JSON would be of no use. When the block sends, each time it is run or each time the value changes, is a setting on its page.</p>
+<h2 id="back">There and back</h2>
+<p>A message that is received and sent on means the same, but it is not always the same text:</p>
+<div class="table">
+<table>
+<thead><tr><th>Received</th><th>Sent on</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code class="json-in">{ "a": 1, "b": [ true, false ] }</code></td><td><code class="json-out">{"a":1,"b":[true,false]}</code></td><td>without the spaces</td></tr>
+<tr><td><code class="json-in">{"a": 1, "b": null}</code></td><td><code class="json-out">{"a":1}</code></td><td>the empty place has no name any more</td></tr>
+<tr><td><code class="json-in">[1, null, "x"]</code></td><td><code class="json-out">[1,null,"x"]</code></td><td>in a list the place counts, so it stays</td></tr>
+<tr><td><code class="json-in">{"a": []}</code></td><td><code class="json-out">{"a":{}}</code></td><td>an empty list and an empty folder are the same</td></tr>
+<tr><td><code class="json-in">{"a": [5]}</code></td><td><code class="json-out">{"a":5}</code></td><td>a row of one is one value</td></tr>
+<tr><td><code class="json-in">21.0</code></td><td><code class="json-out">21</code></td><td>no digits that say nothing</td></tr>
+<tr><td><code class="json-in">3.14159265</code></td><td><code class="json-out">3.14159</code></td><td>six digits</td></tr>
+<tr><td><code class="json-in">3000000000</code></td><td><code class="json-out">3e+09</code></td><td>too large for a whole number</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>In C: JSON</summary>
+<!-- api vm/vm_core/obj/vm_obj_json.h: vm_obj_from_json vm_obj_to_json -->
+<section class="api" id="vm_obj_from_json">
+<h4>vm_obj_from_json</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_from_json(vm_obj_h* out, const char* json, size_t len)</code></pre>
+<p>Parses a JSON UTF-8 document into a dynamic VM object tree. Mapping: JSON object {...} -&gt; dynamic <code>VM_OBJ_PTR</code> folder whose children carry their JSON key as their VM object name tag (keys longer than <code>VM_OBJ_NAME_MAX</code> fail with <code>ERR_VM_OBJ_NAME_TOO_LONG</code>). An empty object {} becomes a 1-slot NULL <code>VM_OBJ_PTR</code>. JSON array [...] -&gt; compact <code>VM_OBJ_I32</code> / <code>VM_OBJ_F</code> / <code>VM_OBJ_B</code> array when all elements are homogeneous scalars, otherwise a dynamic <code>VM_OBJ_PTR</code> container of untagged children. JSON string "..." -&gt; dynamic <code>VM_OBJ_STR</code> (NUL-terminated, unescaped UTF-8). JSON number -&gt; dynamic <code>VM_OBJ_I32</code> (exact int32 literal) or <code>VM_OBJ_F</code> (float / exponent / out of int32). JSON boolean -&gt; dynamic <code>VM_OBJ_B</code> (1 or 0). JSON null -&gt; NULL slot inside an object/array; rejected with <code>ERR_BAD_ARG</code> at top level. On any failure, all dynamically allocated nodes are released and *out is set to NULL.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>out</code></td><td>Receives the newly allocated unowned root object handle (NULL on error).</td></tr>
+<tr><td><code>json</code></td><td>Pointer to JSON UTF-8 bytes (need not be NUL-terminated).</td></tr>
+<tr><td><code>len</code></td><td>Byte length of <code>json</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><a href="errors.html#err_h"><code>err_h</code></a> NULL on success, or an error handle.</p>
+</section>
+<section class="api" id="vm_obj_to_json">
+<h4>vm_obj_to_json</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_to_json(vm_obj_h obj, char* out, size_t max_len, size_t* out_len)</code></pre>
+<p>Serializes <code>obj</code> into compact NUL-terminated JSON in <code>out</code> (at most <code>max_len</code> bytes including NUL). Mapping: Single scalar (U8/U32/I32/F/B): JSON number or true/false (non-finite float -&gt; null). Text (<code>VM_OBJ_STR</code>): JSON escaped string "..." up to <code>payload_size</code> or the first NUL byte. Scalar array (count &gt; 1, non-STR): JSON array [v0,v1,...]. Pointer container (<code>VM_OBJ_PTR</code>): If any non-NULL child carries a name tag: JSON object {"tag":val,...} (NULL slots omitted). Otherwise (untagged children): JSON array [val0,val1,...] (NULL slots as null). All-NULL container: "{}".</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>obj</code></td><td>Root VM object to serialize.</td></tr>
+<tr><td><code>out</code></td><td>Destination buffer (must have <code>max_len</code> &gt;= 2).</td></tr>
+<tr><td><code>max_len</code></td><td>Capacity of <code>out</code> in bytes (including NUL terminator).</td></tr>
+<tr><td><code>out_len</code></td><td>Optional: receives byte length written (excluding NUL).</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p><a href="errors.html#err_h"><code>err_h</code></a> NULL on success, <code>ERR_NULL_PTR</code> / <code>ERR_BAD_ARG</code> / <code>ERR_RANGE</code> (buffer full) / <code>ERR_VM_OBJ_OWNERSHIP</code> (depth).</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

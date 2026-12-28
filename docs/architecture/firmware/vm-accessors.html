@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accessors · runIT architecture</title>
+<meta name="description" content="How a block finds a value: a start and steps through the tree.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Accessors</h1>
+<p>A <a class="term" href="words.html#block">block</a> does not hold the values it works with, it has to know where they are. An <em>accessor</em> says that: an <a href="vm-objects.html">object</a> to start at and the steps from there. <code>room.limits[1]</code> is the second value of <code>limits</code> in <code>room</code>.</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 60" role="group" aria-label="An accessor is a way through the tree">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z"/></marker></defs>
+  <path class="flow" d="M200 29H240" marker-end="url(#tip)"/>
+  <path class="flow" d="M440 29H480" marker-end="url(#tip)"/>
+  <path class="flow" d="M680 29H720" marker-end="url(#tip)"/>
+  <g class="l-vm"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Start: room</text><text class="sub" x="100" y="45">an object</text></g>
+  <g class="l-vm"><rect x="240" y="0" width="200" height="58" rx="8"/><text class="name" x="340" y="26">Step: limits</text><text class="sub" x="340" y="45">by its name</text></g>
+  <g class="l-vm"><rect x="480" y="0" width="200" height="58" rx="8"/><text class="name" x="580" y="26">Step: 1</text><text class="sub" x="580" y="45">by its place, from 0</text></g>
+  <g class="outside"><rect x="720" y="0" width="180" height="58" rx="8"/><text class="name" x="810" y="26">30</text><text class="sub" x="810" y="45">the value</text></g>
+</svg>
+</figure>
+<h2 id="steps">Steps</h2>
+<div class="table">
+<table>
+<thead><tr><th>A step says</th><th>How it is written</th><th>When it is worked out</th></tr></thead>
+<tbody>
+<tr><td>a fixed place, from 0</td><td><code>limits[1]</code></td><td>once, while the program is loaded, if it is the only step</td></tr>
+<tr><td>a name</td><td><code>room.limits</code>, or <code>room["two words"]</code></td><td>every time it is used</td></tr>
+<tr><td>a place that another accessor gives</td><td><code>limits[i]</code></td><td>every time: <code>i</code> may have changed</td></tr>
+</tbody>
+</table>
+</div>
+<p>Steps can follow each other as deep as the tree goes. The place in <code>[ ]</code> may be a way of its own, such as <code>limits[room.chosen]</code>. A place with a fraction is rounded.</p>
+<h2 id="examples">Examples</h2>
+<p>The data is a list of two rooms, called <code>rooms</code>, and a number <code>i</code>, which is 1 now:</p>
+<pre><code>[
+  { "name": "Kitchen", "temp": 24.5, "limits": [27, 30] },
+  { "name": "Hall", "temp": 19.5, "limits": [21, 23] }
+]</code></pre>
+<div class="table">
+<table>
+<thead><tr><th>Accessor</th><th>What it finds</th><th></th></tr></thead>
+<tbody>
+<tr><td><code>rooms</code></td><td>the whole list</td><td>for a block that takes a tree, such as <a href="block-iterate.html">Iterate over</a></td></tr>
+<tr><td><code>rooms[0]</code></td><td>the folder of the kitchen</td><td>with everything in it</td></tr>
+<tr><td><code>rooms[0].temp</code></td><td>24.5</td><td>one value</td></tr>
+<tr><td><code>rooms[0].limits</code></td><td>27, 30</td><td>the whole row; a block that wants one number takes the first</td></tr>
+<tr><td><code>rooms[i].limits[1]</code></td><td>23</td><td>the hall, because <code>i</code> is 1</td></tr>
+<tr><td><code>rooms[i].name</code></td><td>Hall</td><td>a text is read as a whole</td></tr>
+</tbody>
+</table>
+</div>
+<p>A way that ends on a reference means the object behind it, not the reference itself. Only a block that puts something in that place, such as <a href="block-clone.html">Clone</a>, takes the reference.</p>
+<h2 id="write">Reading and writing</h2>
+<p>The same accessor serves for both. What is read is converted to the <a href="vm-objects.html#types">type</a> the block works with, and what is written to the type of the object. An object that is not <a href="vm-objects.html#flags">writable</a> refuses.</p>
+<h2 id="wrong">When it leads nowhere</h2>
+<div class="table">
+<table>
+<thead><tr><th>What is wrong</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>a place past the end, or below 0</td><td><code>limits[5]</code>, <code>limits[i]</code> with <code>i</code> = -1</td></tr>
+<tr><td>no object of that name</td><td><code>room.tmep</code>, or a message without that field</td></tr>
+<tr><td>nothing in that place yet</td><td>a field of a message before the first one came</td></tr>
+<tr><td>a step into a value</td><td><code>room.temp.max</code>: <code>temp</code> is a number, not a folder</td></tr>
+<tr><td>places that depend on each other too deep</td><td><code>a[b[c[d[ … ]]]]</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>What can be known early is refused while the program is loaded. The rest shows while it runs: the block that uses the accessor reports it and does not act, the program goes on. The board never takes a value next to the right one instead.</p>
+<h2 id="frames">On the way to the board</h2>
+<p>The app makes the way as short as it can. Nobody will put another object in the place of <code>limits</code>, so <code>room.limits[1]</code> starts right there and one step is left. The board works that one out while loading and then only reads.</p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=33"><code>number</code><b>21 00</b>33</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_ADD_ACCESSORS"><code>command</code><b>05</b>add accessors</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_acc_t.acc_id=1"><code>accessor</code><b>01 00</b>number 1</span><span class="read" data-wire="vm_wire_acc_t.root_obj_id=2"><code>start</code><b>02 00</b>object 2, limits</span><span class="read" data-wire="vm_wire_acc_t.idx_count=1"><code>steps</code><b>01</b>one</span><span class="read" data-wire="vm_wire_acc_t.idx_len=bytes of 1"><code>length</code><b>05</b>of the steps</span><span class="read" data-wire="vm_wire_idx_literal_t.kind=VM_IDX_LITERAL; vm_wire_idx_literal_t.value=1"><code>step</code><b>00 01 00 00 00</b>fixed place, 1</span></div>
+<p class="whole">19 bytes: <code>00 F0 34 21 00 01 05 01 01 00 02 00 01 05 00 01 00 00 00</code></p>
+<p>In <code>limits[i]</code> the step names another accessor, the one of <code>i</code>. It has to be loaded before, so two can never wait for each other.</p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=35"><code>number</code><b>23 00</b>35</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_ADD_ACCESSORS"><code>command</code><b>05</b>add accessors</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_acc_t.acc_id=4"><code>accessor</code><b>04 00</b>number 4</span><span class="read" data-wire="vm_wire_acc_t.root_obj_id=2"><code>start</code><b>02 00</b>object 2, limits</span><span class="read" data-wire="vm_wire_acc_t.idx_count=1"><code>steps</code><b>01</b>one</span><span class="read" data-wire="vm_wire_acc_t.idx_len=bytes of 1"><code>length</code><b>03</b>of the steps</span><span class="read" data-wire="vm_wire_idx_ref_t.kind=VM_IDX_REF; vm_wire_idx_ref_t.acc_id=3"><code>step</code><b>01 03 00</b>the place accessor 3 reads</span></div>
+<p class="whole">17 bytes: <code>00 F0 34 23 00 01 05 01 04 00 02 00 01 03 01 03 00</code></p>
+<p>What a <a href="vm-json.html">message</a> will hold is not known in advance, so <code>Message.temp</code> goes with the name. Message is a reference, and the first step goes to what it refers to.</p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=36"><code>number</code><b>24 00</b>36</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_ADD_ACCESSORS"><code>command</code><b>05</b>add accessors</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_acc_t.acc_id=5"><code>accessor</code><b>05 00</b>number 5</span><span class="read" data-wire="vm_wire_acc_t.root_obj_id=6"><code>start</code><b>06 00</b>object 6, Message</span><span class="read" data-wire="vm_wire_acc_t.idx_count=2"><code>steps</code><b>02</b>two</span><span class="read" data-wire="vm_wire_acc_t.idx_len=bytes of 2"><code>length</code><b>0B</b>of the steps</span><span class="read" data-wire="vm_wire_idx_literal_t.kind=VM_IDX_LITERAL; vm_wire_idx_literal_t.value=0"><code>step</code><b>00 00 00 00 00</b>what Message refers to</span><span class="read" data-wire="vm_wire_idx_name_t.kind=VM_IDX_NAME; vm_wire_idx_name_t.name_len=4; text='temp'"><code>step</code><b>02 04 74 65 6D 70</b>the name temp</span></div>
+<p class="whole">25 bytes: <code>00 F0 34 24 00 01 05 01 05 00 06 00 02 0B 00 00 00 00 00 02 04 74 65 6D 70</code></p>
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>In C: accessors</summary>
+<!-- api vm/vm_core/obj/vm_obj_access_core.h: vm_index_kind_e vm_obj_payload_t vm_acc_resolve -->
+<section class="api" id="vm_index_kind_e">
+<h4>vm_index_kind_e</h4>
+<pre><code>typedef enum vm_index_kind_e vm_index_kind_e</code></pre>
+<p>Kind of index step inside an accessor path.</p>
+</section>
+<section class="api" id="vm_obj_payload_t">
+<h4>vm_obj_payload_t</h4>
+<pre><code>typedef struct vm_obj_payload_t vm_obj_payload_t</code></pre>
+<p>Where a value lives: address in arena, owning object, element count, type (12 bytes).</p>
+</section>
+<section class="api" id="vm_acc_resolve">
+<h4>vm_acc_resolve</h4>
+<pre><code>__always_inline <a href="errors.html#err_h">err_h</a> vm_acc_resolve(const vm_accessor_t* acc, <a href="#vm_obj_payload_t">vm_obj_payload_t</a>* out)</code></pre>
+<p>Resolves where an accessor points. Fixed paths (no steps, or one literal step on root) were cached at load (<code>VM_ACC_F_CACHED</code>, <code>vm_accessor_bind</code>) and copy in one step; all others are walked.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>acc</code></td><td>Accessor to resolve.</td></tr>
+<tr><td><code>out</code></td><td>Resolved payload descriptor.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, or resolution error.</p>
+</section>
+<!-- /api -->
+<!-- api vm/vm_core/obj/vm_obj_access.h: VM_OBJ_SCALAR_GET VM_OBJ_SET_SCALAR vm_obj_get_obj vm_obj_link_direct -->
+<section class="api" id="VM_OBJ_SCALAR_GET">
+<h4>VM_OBJ_SCALAR_GET</h4>
+<pre><code>VM_OBJ_SCALAR_GET(output, source)</code></pre>
+<p>Reads the scalar the accessor <code>source</code> points at (its first element) into a typed lvalue, converted. An unresolved accessor, an empty or a non-scalar payload return an error and leave <code>output</code> as it was.</p>
+</section>
+<section class="api" id="VM_OBJ_SET_SCALAR">
+<h4>VM_OBJ_SET_SCALAR</h4>
+<pre><code>VM_OBJ_SET_SCALAR(source, obj)</code></pre>
+<p>A block's write of <code>source</code> to an object it produces (<code>obj</code>, an output), converted to the stored type.</p>
+</section>
+<section class="api" id="vm_obj_get_obj">
+<h4>vm_obj_get_obj</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_get_obj(vm_obj_h* target, const vm_accessor_t* source)</code></pre>
+<p>The object an accessor names; a path ending on a PTR element names the object in that cell.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>target</code></td><td>Resolved object handle (NULL on error).</td></tr>
+<tr><td><code>source</code></td><td>Accessor pointing to the object or pointer slot.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_NULL_PTR</code>, or accessor resolution error.</p>
+</section>
+<section class="api" id="vm_obj_link_direct">
+<h4>vm_obj_link_direct</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_link_direct(vm_obj_h cell, uint16_t index, vm_obj_h child)</code></pre>
+<p>Links <code>child</code> directly into slot <code>index</code> of pointer object <code>cell</code>.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>cell</code></td><td>Mutable pointer-array object.</td></tr>
+<tr><td><code>index</code></td><td>Slot index within <code>cell</code>.</td></tr>
+<tr><td><code>child</code></td><td>Child object to store in the slot.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_NULL_PTR</code>, or permission/bounds/ownership error.</p>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>

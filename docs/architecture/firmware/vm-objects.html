@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Objects · runIT architecture</title>
+<meta name="description" content="What a value of a program is made of, its types, and the trees it makes.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css">
+<script src="../tree.js"></script>
+<script src="../code.js"></script>
+</head>
+<body>
+<main>
+<h1>Objects</h1>
+<p>An <em>object</em> is a value of a <a class="term" href="words.html#program">program</a>: a temperature, a list of limits, a text. It knows its own type and size, and it may have a name. Objects that hold other objects make a tree.</p>
+<h2 id="structure">What it is made of</h2>
+<p>An object is one piece of memory, its parts one after the other. This is <code>temp</code>, a temperature:</p>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 60" role="group" aria-label="The parts of an object in memory">
+  <g class="l-vm"><rect x="0" y="0" width="340" height="58" rx="8"/><text class="name" x="170" y="26">Head</text><text class="sub" x="170" y="45">float, one value, name of 4 letters, may change</text></g>
+  <g class="l-vm"><rect x="350" y="0" width="190" height="58" rx="8"/><text class="name" x="445" y="26">Mark</text><text class="sub" x="445" y="45">when it last changed</text></g>
+  <g class="l-vm"><rect x="550" y="0" width="170" height="58" rx="8"/><text class="name" x="635" y="26">Values</text><text class="sub" x="635" y="45">24.5</text></g>
+  <g class="l-vm"><rect x="730" y="0" width="170" height="58" rx="8"/><text class="name" x="815" y="26">Name</text><text class="sub" x="815" y="45">temp</text></g>
+</svg>
+</figure>
+<div class="table">
+<table class="words">
+<tbody>
+<tr><td><strong>Head</strong></td><td>The type, the size of the values, the length of the name and <a href="#flags">what is allowed</a>.</td></tr>
+<tr><td><strong>Mark</strong></td><td>The <a class="term" href="words.html#pass">pass</a> in which the value last changed. Whoever shows or sends values looks here and takes only what is new. Writing the same value again is not a change.</td></tr>
+<tr><td><strong>Values</strong></td><td>One, or a row of the same type. There is always at least one, and their number never changes.</td></tr>
+<tr><td><strong>Name</strong></td><td>May be missing. It is short, and capital letters matter: <code>Temp</code> is not <code>temp</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="types">Types</h2>
+<div class="table">
+<table>
+<thead><tr><th>Type</th><th>What it holds</th><th>One that does not fit is</th></tr></thead>
+<tbody>
+<tr><td>float</td><td>a number with a fraction</td><td>kept to about six or seven digits</td></tr>
+<tr><td>whole number</td><td>with a minus or without</td><td>rounded, and stopped at the lowest or highest one</td></tr>
+<tr><td>byte</td><td>a small whole number, never below zero</td><td>rounded, and stopped at the ends</td></tr>
+<tr><td>boolean</td><td>true or false</td><td>false for 0, true for anything else</td></tr>
+<tr><td>text</td><td>letters, in a fixed room</td><td>cut at the end</td></tr>
+<tr><td>reference</td><td>the place of another object, or nothing</td><td>an error</td></tr>
+</tbody>
+</table>
+</div>
+<p>A block may read a value as another type than it is stored in. The last column says what becomes of it. Copying a whole object with <a href="block-set.html">Set</a> converts nothing: type and count have to match. Only a text may go into a shorter or a longer one.</p>
+<h2 id="flags">What is allowed</h2>
+<div class="table">
+<table class="words">
+<tbody>
+<tr><td><strong>Writable</strong></td><td>The program may change it. Without this it is a constant.</td></tr>
+<tr><td><strong>Retained</strong></td><td>Its value is kept over a restart. It needs a name, by which it is found again, and cannot be a reference.</td></tr>
+<tr><td><strong>Protected</strong></td><td>It belongs to a block, and only that one writes it. A change from the app or a copy into it is refused.</td></tr>
+<tr><td><strong>Built while running</strong></td><td>Set by the board: the object is <a href="#built">not part of the loaded program</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="tree">Trees</h2>
+<p>An object of references holds other objects. The app calls it a <em>folder</em>. The objects in it can be folders again, and so a tree grows, the same as in <a class="term" href="words.html#json">JSON</a>. On the left the data as JSON, on the right the objects of it: name, type, values.</p>
+<h3 id="tree-folder">A folder</h3>
+<p>A room has a temperature, two limits and a name. That makes four objects: the folder and three in it. The two limits are one object, a row.</p>
+<div class="json">
+<pre><code>{
+  "temp": 24.5,
+  "limits": [27, 30],
+  "name": "Kitchen"
+}</code></pre>
+<ul class="tree"><li><i>folder</i><ul><li><b>temp</b> <i>float</i> <code>24.5</code></li><li><b>limits</b> <i>whole number</i> <code>27, 30</code></li><li><b>name</b> <i>text</i> <code>Kitchen</code></li></ul></li></ul>
+</div>
+<h3 id="tree-nested">A folder in a folder</h3>
+<div class="json">
+<pre><code>{
+  "motor": {
+    "speed": 40,
+    "on": true
+  },
+  "lamp": false
+}</code></pre>
+<ul class="tree"><li><i>folder</i><ul><li><b>motor</b> <i>folder</i><ul><li><b>speed</b> <i>whole number</i> <code>40</code></li><li><b>on</b> <i>boolean</i> <code>true</code></li></ul></li><li><b>lamp</b> <i>boolean</i> <code>false</code></li></ul></li></ul>
+</div>
+<h3 id="tree-list">A list of folders</h3>
+<p>The folders in a list have no names. They are found by their place, the first is 0.</p>
+<div class="json">
+<pre><code>[
+  { "name": "Kitchen", "temp": 24.5 },
+  { "name": "Hall", "temp": 19.5 }
+]</code></pre>
+<ul class="tree"><li><i>folder</i><ul><li><i>folder</i><ul><li><b>name</b> <i>text</i> <code>Kitchen</code></li><li><b>temp</b> <i>float</i> <code>24.5</code></li></ul></li><li><i>folder</i><ul><li><b>name</b> <i>text</i> <code>Hall</code></li><li><b>temp</b> <i>float</i> <code>19.5</code></li></ul></li></ul></li></ul>
+</div>
+<h3 id="tree-grid">Rows in rows</h3>
+<p>A row holds values of one kind only. A table of numbers is therefore a folder of rows, and the rows may have different lengths.</p>
+<div class="json">
+<pre><code>[
+  [1, 2, 3],
+  [4, 5]
+]</code></pre>
+<ul class="tree"><li><i>folder</i><ul><li><i>whole number</i> <code>1, 2, 3</code></li><li><i>whole number</i> <code>4, 5</code></li></ul></li></ul>
+</div>
+<p>How a way through such a tree is written is on the page <a href="vm-accessors.html">Accessors</a>. What JSON turns into which type is on the page <a href="vm-json.html#types">JSON</a>.</p>
+<h2 id="built">Loaded and built objects</h2>
+<div class="table">
+<table>
+<thead><tr><th></th><th>Loaded with the program</th><th>Built while it runs</th></tr></thead>
+<tbody>
+<tr><td>Where from</td><td>the variables of the project</td><td>a <a href="vm-json.html">message</a>, a copy made by <a href="block-clone.html">Clone</a></td></tr>
+<tr><td>How long</td><td>until another program is loaded</td><td>until something else is put in its place</td></tr>
+<tr><td>Where it hangs</td><td>in any number of folders and references</td><td>in exactly one place</td></tr>
+<tr><td>Its shape</td><td>fixed</td><td>a new message may bring another one</td></tr>
+</tbody>
+</table>
+</div>
+<p>When a built tree loses its place, all of it is freed at once. To keep a message for longer, copy it with Clone. The number of built objects and the depth of a built tree are limited, and what goes over is refused as a whole.</p>
+<h2 id="frames">On the way to the board</h2>
+<p>The app gives every object a number, and everything else calls it by that. Two commands bring <code>temp</code>: what the object is, then what is in it.</p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=30"><code>number</code><b>1E 00</b>30</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_ADD_OBJECTS"><code>command</code><b>03</b>add objects</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_obj_t.id=1"><code>object</code><b>01 00</b>number 1</span><span class="read" data-wire="vm_wire_head_t.payload_size=4"><code>size</code><b>04 00</b>of the value</span><span class="read" data-wire="vm_wire_head_t.type_name=VM_OBJ_F | (4 << VM_WIRE_HEAD_NAME_SHIFT)"><code>type, name</code><b>45</b>float, 4 letters</span><span class="read" data-wire="vm_wire_head_t.flags=VM_OBJ_F_MUTABLE"><code>allowed</code><b>01</b>may change</span><span class="read" data-wire="text='temp'"><code>name</code><b>74 65 6D 70</b>temp</span></div>
+<p class="whole">18 bytes: <code>00 F0 34 1E 00 01 03 01 01 00 04 00 45 01 74 65 6D 70</code></p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=31"><code>number</code><b>1F 00</b>31</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_DATA"><code>command</code><b>04</b>set values</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_data_t.id=1"><code>object</code><b>01 00</b>number 1</span><span class="read" data-wire="vm_wire_data_t.start_idx=0"><code>from</code><b>00 00</b>the first value</span><span class="read" data-wire="vm_wire_data_t.byte_len=bytes of 1"><code>length</code><b>04 00</b>of the data</span><span class="read" data-wire="f32=24.5"><code>data</code><b>00 00 C4 41</b>24.5</span></div>
+<p class="whole">18 bytes: <code>00 F0 34 1F 00 01 04 01 01 00 00 00 04 00 00 00 C4 41</code></p>
+<p>The tree is made by the second command too: the values of <code>room</code> are the numbers of its three objects.</p>
+<div class="bytes"><span data-wire="cmd_hdr_t.type=CMD_TYPE(CMD_REQUEST)"><code>type</code><b>00</b>command</span><span data-wire="cmd_hdr_t.src=CMD_SRC_CLIENT_FIRST"><code>sender</code><b>F0</b>the app</span><span data-wire="cmd_hdr_t.key=MODULE_ID_VM"><code>key</code><b>34</b>the VM</span><span data-wire="cmd_hdr_t.seq=32"><code>number</code><b>20 00</b>32</span><span data-wire="u8=CMD_DIR_WRITE"><code>side</code><b>01</b>write</span><span data-wire="u8=VM_OP_DATA"><code>command</code><b>04</b>set values</span><span class="read" data-wire="vm_wire_count_t.n=1"><code>how many</code><b>01</b>one</span><span class="read" data-wire="vm_wire_data_t.id=0"><code>object</code><b>00 00</b>number 0, room</span><span class="read" data-wire="vm_wire_data_t.start_idx=0"><code>from</code><b>00 00</b>the first value</span><span class="read" data-wire="vm_wire_data_t.byte_len=bytes of 1"><code>length</code><b>06 00</b>of the data</span><span class="read" data-wire="u16=1; u16=2; u16=3"><code>data</code><b>01 00 02 00 03 00</b>temp, limits, name</span></div>
+<p class="whole">20 bytes: <code>00 F0 34 20 00 01 04 01 00 00 00 00 06 00 01 00 02 00 03 00</code></p>
+<p>The board sends values that changed to the app in the same form.</p>
+<h2 id="reference">Reference</h2>
+<details class="ref">
+<summary>In C: objects</summary>
+<!-- api vm/vm_core/obj/vm_obj.h: vm_obj_t vm_obj_head_t vm_obj_t_e vm_obj_touch vm_obj_changed_since -->
+<section class="api" id="vm_obj_t">
+<h4>vm_obj_t</h4>
+<pre><code>typedef struct vm_obj_t vm_obj_t</code></pre>
+<p>VM object: the head, the window of its last change, then the payload (and the tag after it).</p>
+</section>
+<section class="api" id="vm_obj_head_t">
+<h4>vm_obj_head_t</h4>
+<pre><code>typedef struct vm_obj_head_t vm_obj_head_t</code></pre>
+<p>Object head describing every existing object.</p>
+</section>
+<section class="api" id="vm_obj_t_e">
+<h4>vm_obj_t_e</h4>
+<pre><code>typedef enum vm_obj_t_e vm_obj_t_e</code></pre>
+<p>Possible types of object items stored.</p>
+</section>
+<section class="api" id="vm_obj_touch">
+<h4>vm_obj_touch</h4>
+<pre><code>__always_inline void vm_obj_touch(vm_obj_h o)</code></pre>
+<p>Marks <code>o</code> as changed in the open window: a write changed its value, so it gets the window. Not a block's concern: the stores call it.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>o</code></td><td>Object written.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="vm_obj_changed_since">
+<h4>vm_obj_changed_since</h4>
+<pre><code>__always_inline bool vm_obj_changed_since(vm_obj_h o, vm_pass_t from)</code></pre>
+<p>Whether <code>o</code> changed since a reader's window. A reader of changes keeps <code>from</code>, the open window when it last looked (<code>g_vm_pass</code>, after <code>vm_obj_pass_close</code>), and asks whether the object changed since. A reader that never looked keeps 0: everything is new to it.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>o</code></td><td>Object asked about.</td></tr>
+<tr><td><code>from</code></td><td>Window the reader last looked at.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>true when a write changed it in <code>from</code> or later.</p>
+</section>
+<!-- /api -->
+<!-- api vm/vm_core/obj/vm_obj_dyn.h: vm_obj_dyn_new vm_obj_dyn_adopt vm_obj_dyn_release -->
+<section class="api" id="vm_obj_dyn_new">
+<h4>vm_obj_dyn_new</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_dyn_new(vm_obj_h* out, <a href="#vm_obj_t_e">vm_obj_t_e</a> type, uint16_t count, const char* name,
+                     uint8_t name_len)</code></pre>
+<p>A new node of a tree a block builds: <code>count</code> elements of <code>type</code> (a PTR for a folder, whose cells start empty), named <code>name</code> (<code>name_len</code> up to <code>VM_OBJ_NAME_MAX</code>, 0 for none), mutable, values zero. No owner until it is adopted or linked.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>out</code></td><td>Receives the allocated heap object handle (NULL on error).</td></tr>
+<tr><td><code>type</code></td><td>Element type (<a href="#vm_obj_t_e"><code>vm_obj_t_e</code></a>).</td></tr>
+<tr><td><code>count</code></td><td>Number of elements.</td></tr>
+<tr><td><code>name</code></td><td>Optional tag name bytes.</td></tr>
+<tr><td><code>name_len</code></td><td>Length of <code>name</code> (0..<code>VM_OBJ_NAME_MAX</code>).</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>As <code>vm_obj_dyn_create()</code>, <code>ERR_VM_OBJ_NAME_TOO_LONG</code>, or <code>ERR_RANGE</code>.</p>
+</section>
+<section class="api" id="vm_obj_dyn_adopt">
+<h4>vm_obj_dyn_adopt</h4>
+<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_dyn_adopt(vm_obj_h parent, uint16_t index, vm_obj_h child)</code></pre>
+<p>Puts <code>child</code> (a heap object with no owner) into cell <code>index</code> of <code>parent</code> (a PTR heap object), while a tree is being built. No depth or loop check here: linking the finished root into its cell checks the whole tree once.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>parent</code></td><td>Dynamic PTR container object.</td></tr>
+<tr><td><code>index</code></td><td>Slot index inside <code>parent</code>.</td></tr>
+<tr><td><code>child</code></td><td>Unowned dynamic child object.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL on success, <code>ERR_BAD_ARG</code>, <code>ERR_VM_OBJ_OOB</code> / <code>ERR_VM_OBJ_NOT_PTR</code> for a bad cell, or <code>ERR_VM_OBJ_OWNERSHIP</code> (OWNED) for a child that has an owner.</p>
+</section>
+<section class="api" id="vm_obj_dyn_release">
+<h4>vm_obj_dyn_release</h4>
+<pre><code>void vm_obj_dyn_release(vm_obj_h o)</code></pre>
+<p>Frees a heap object and everything below it (the arena children stay). No-op on an arena object or NULL. For a tree that lost its cell, or one never linked.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>o</code></td><td>Object handle to release.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+</details>
+</main>
+</body>
+</html>
