@@ -1,6 +1,6 @@
 # What is left to do
 
-One list for the whole workspace, checked against the code of `dev` on 2026-12-29 (`runit-esp` `9b4bd95`, `runit-app` `f5d00e7`).
+One list for the whole workspace, checked against the code of `dev` on 2026-12-29 (`runit-esp` `9b4bd95`, `runit-app` `483281b`).
 Take an item out when it is in `dev`. A task that starts gets its own branch, and a file `tasks/<branch-slug>.md` if it has many steps.
 An item under "On real boards" goes only after it was seen on hardware; when it fails, write under it what was seen.
 
@@ -17,7 +17,6 @@ None known.
 
 ### The canvas (`feature/canvas-parts`)
 
-- [ ] Two devices with one address on one bus: an error at both, with what to do. Today only auto connect looks, and only while a device has no bus
 - [ ] Pins read at the chip's start: as data in the descriptors, a warning on a wire, auto connect takes them last. The ESP32 boards reserve 0 and 12, not 2, 5 and 15
 - [ ] Parts that are no device (LED with resistor, button, switch, knob; later a divider sensor, buzzer, relay): a pin's setting with a body. The board never gets the
   part, the project keeps it and its wires, never the pin's mode twice
