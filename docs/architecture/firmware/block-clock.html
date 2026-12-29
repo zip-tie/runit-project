@@ -39,7 +39,7 @@
 <tbody>
 <tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
 <tr><td>Time set</td><td>output</td><td>On while the board knows the date and time (the app sets it when it connects).</td></tr>
-<tr><td>Time</td><td>output</td><td>The date and time in seconds since 1970-01-01 00:00 UTC, with the time zone added; 0 while the board's clock was never set. Show it in a label as a time of day (HH:MM:SS).</td></tr>
+<tr><td>Time</td><td>output</td><td>The date and time in seconds since 1970-01-01 00:00 UTC, with the time zone added; 0 while the board's clock was never set. A label or a Text block shows it as a time or a date. Keep it in an int variable: a float is up to two minutes off.</td></tr>
 <tr><td>Uptime</td><td>output</td><td>The time since the board started, in whole units of the chosen unit. Pauses of the program count too.</td></tr>
 <tr><td>Hour</td><td>output</td><td>The hour of Time, 0 to 23; 0 while the board's clock was never set.</td></tr>
 <tr><td>Minute</td><td>output</td><td>The minute of Time, 0 to 59; 0 while the board's clock was never set.</td></tr>
