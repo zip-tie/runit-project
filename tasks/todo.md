@@ -64,7 +64,7 @@ One board:
 
 - [ ] **LED strips:** on S3 and ESP32, a WS2812 and an RGBW SK6812 in the right colours; no flicker with Wi-Fi, Bluetooth and a flash write; two strips; dark when removed, suspended or
   its block is disabled; two blocks on one strip hand over with no flash. Seen: a WS2812 of 10 on an S3. At 5 V try a level shifter before blaming the driver
-- [ ] **The four sensors** (DS18B20 one and several, DHT22, HC-SR04 with its two resistors, BME280), also with Wi-Fi and Bluetooth in use. Seen in QEMU only
+- [ ] **The five sensors** (DS18B20 one and several, DHT11, DHT22, HC-SR04 with its two resistors, BME280), also with Wi-Fi and Bluetooth in use. Seen in QEMU only
 - [ ] **Canvas on r1 and a devkit:** the drawn connectors pin by pin; Try each wire on a servo; touch, the lens too; simulated currents and voltages against the board's readings (motor and
   servo with load, LiPo, supply, USB-C); whether USB comes before the external input. Measure the WROVER-KIT, its drawn size is a guess
 - [ ] **Auto connect on an ESP32-DevKitC** with an INA3221, a display and a servo: the buses work on its pins and the board still starts (GPIO 2, 5, 15)

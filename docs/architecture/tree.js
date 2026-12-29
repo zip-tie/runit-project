@@ -222,6 +222,7 @@
             children: [
               { title: 'Climate sensor', href: 'firmware/sensors.html#climate' },
               { title: 'Humidity sensor', href: 'firmware/sensors.html#humidity' },
+              { title: 'Simple humidity sensor', href: 'firmware/sensors.html#simple-humidity' },
               { title: 'Thermometers', href: 'firmware/sensors.html#thermometers' },
               { title: 'Distance sensor', href: 'firmware/sensors.html#distance' },
             ],

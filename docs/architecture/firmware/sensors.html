@@ -22,14 +22,14 @@
   <path class="flow" d="M566 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <path class="flow" d="M800 58V126" marker-start="url(#tip)" marker-end="url(#tip)"/>
   <a href="#climate" class="e-devices"><rect x="0" y="0" width="200" height="58" rx="8"/><text class="name" x="100" y="26">Climate sensor</text><text class="sub" x="100" y="45">BME280</text></a>
-  <a href="#humidity" class="e-devices"><rect x="233" y="0" width="200" height="58" rx="8"/><text class="name" x="333" y="26">Humidity sensor</text><text class="sub" x="333" y="45">DHT22</text></a>
+  <a href="#humidity" class="e-devices"><rect x="233" y="0" width="200" height="58" rx="8"/><text class="name" x="333" y="26">Humidity sensor</text><text class="sub" x="333" y="45">DHT11, DHT22</text></a>
   <a href="#thermometers" class="e-devices"><rect x="466" y="0" width="200" height="58" rx="8"/><text class="name" x="566" y="26">Thermometers</text><text class="sub" x="566" y="45">DS18B20, up to eight</text></a>
   <a href="#distance" class="e-devices"><rect x="700" y="0" width="200" height="58" rx="8"/><text class="name" x="800" y="26">Distance sensor</text><text class="sub" x="800" y="45">HC-SR04</text></a>
   <a href="chip-devices.html#i2c" class="e-devices"><rect x="0" y="126" width="200" height="58" rx="8"/><text class="name" x="100" y="152">I2C</text><text class="sub" x="100" y="171">of the chip</text></a>
-  <a href="chip-devices.html#pins" class="e-devices"><rect x="233" y="126" width="667" height="58" rx="8"/><text class="name" x="566.5" y="152">Pins</text><text class="sub" x="566.5" y="171">of the chip: one wire for the first two, two wires for the distance sensor</text></a>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="233" y="126" width="667" height="58" rx="8"/><text class="name" x="566.5" y="152">Pins</text><text class="sub" x="566.5" y="171">of the chip: one wire for humidity and thermometers, two for distance</text></a>
 </svg>
 </figure>
-<p>Three of them talk by the length of pulses. That takes exact times, so they need pins of the ESP32 itself; those of an expander do not do.</p>
+<p>All but the climate sensor talk by the length of pulses. That takes exact times, so they need pins of the ESP32 itself; those of an expander do not do.</p>
 
 <h2 id="climate">Climate sensor</h2>
 <figure class="diagram ports">
@@ -148,7 +148,7 @@ check DATA and its resistor.</p></details>
 <details><summary>Readings come damaged now and then</summary><p>The wire is too long or runs beside a motor's. One lost reading does no
 harm: the next one comes in a few seconds.</p></details>
 <details><summary>The temperature is too high</summary><p>The sensor sits over something warm, often the board itself. Move it a few centimetres away.</p></details>
-<details><summary>Is a DHT11 the same?</summary><p>No. The blue DHT11 sends other numbers and is not for this device.</p></details>
+<details><summary>Is a DHT11 the same?</summary><p>No. The blue DHT11 sends other numbers: add the device <strong>DHT11</strong> for it.</p></details>
 </div>
 </details>
 <!-- /guide -->
@@ -156,6 +156,76 @@ harm: the next one comes in a few seconds.</p></details>
 <!-- driver dht22 -->
 <div class="commands">
 <p>A package: <code>dht22</code>. Contracts: <a href="contract-sensor.html">Sensor</a>. Datasheet: <a href="https://cdn-shop.adafruit.com/datasheets/Digital+humidity+and+temperature+sensor+AM2302.pdf">DHT22</a>.</p>
+<h5>Settings</h5>
+<div class="table">
+<table>
+<thead><tr><th>Setting</th><th>What it can be</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Data</td><td>a pin</td><td>The sensor's data line: a pin of the ESP, with 4.7 to 10 kΩ to 3.3 V (a module has it)</td></tr>
+<tr><td>Measure every</td><td>2000 to 60000 ms; default 3000 ms</td><td>How often it measures; the sensor needs two seconds between two</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- /driver -->
+</details>
+
+<h2 id="simple-humidity">Simple humidity sensor</h2>
+<figure class="diagram ports">
+<svg viewBox="0 0 900 80" role="group" aria-label="The simple humidity sensor">
+  <path class="flow" d="M250 39H200" marker-start="url(#tip)"/>
+  <path class="flow" d="M470 39H520" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <g class="outside"><rect x="0" y="10" width="200" height="58" rx="8"/><text class="name" x="100" y="36">The air</text><text class="sub" x="100" y="55">of a room</text></g>
+  <g class="e-devices"><rect x="250" y="10" width="220" height="58" rx="8"/><text class="name" x="360" y="36">Simple humidity sensor</text><text class="sub" x="360" y="55">DHT11</text></g>
+  <a href="chip-devices.html#pins" class="e-devices"><rect x="520" y="10" width="160" height="58" rx="8"/><text class="name" x="600" y="36">One pin</text><text class="sub" x="600" y="55">asks and hears</text></a>
+</svg>
+</figure>
+<p>Measures temperature and humidity over one wire, as the <a href="#humidity">humidity sensor</a> does, but coarser and over a smaller range.</p>
+<ul>
+<li><strong>It has to be woken.</strong> The board holds the wire low much longer before the sensor answers. A timer ends that, so nothing waits for it.</li>
+<li><strong>Its numbers are written in another way.</strong> The two sensors look alike, but each needs its own driver.</li>
+<li><strong>Damaged answers are noticed</strong> by the sum at their end, and the driver asks again next time.</li>
+<li><strong>On a stop</strong> it lets the wire go and no longer measures. The last value stays.</li>
+</ul>
+<!-- guide dht11 -->
+<details class="ref"><summary>Wiring and first steps</summary>
+<div class="commands guide">
+<h5>Wiring</h5>
+<div class="table">
+<table>
+  <thead><tr><th>Pin</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td>1, VCC</td><td>3.3 V</td></tr>
+    <tr><td>2, DATA</td><td>A pin of the ESP: the board asks and the sensor answers on it</td></tr>
+    <tr><td>3</td><td>Nothing</td></tr>
+    <tr><td>4, GND</td><td>GND</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">The bare sensor needs a resistor of 4.7 to 10 kΩ from DATA to 3.3 V. On a small board with three pins it is there already.</p>
+<h5>First steps</h5>
+<ol>
+  <li>Add the <strong>DHT11</strong> and choose its pin.</li>
+  <li>Put the block <strong>Sensor: Read</strong> into a program, once with the channel <strong>Temperature</strong>, once with
+  <strong>Humidity</strong>.</li>
+  <li>Wait a few seconds, then breathe on the grid: the humidity goes up with the next readings.</li>
+</ol>
+<h5>When it does not work</h5>
+<details><summary>It does not answer</summary><p>VCC and GND are easily swapped: the grid towards you, the legs down, VCC is on the left. Then
+check DATA and its resistor.</p></details>
+<details><summary>Readings come damaged now and then</summary><p>The wire is too long or runs beside a motor's. One lost reading does no
+harm: the next one comes in a few seconds.</p></details>
+<details><summary>The temperature is too high</summary><p>The sensor sits over something warm, often the board itself. Move it a few centimetres away.</p></details>
+<details><summary>The humidity has no tenths</summary><p>The sensor sends whole percents, right to about 5. A DHT22 is finer.</p></details>
+<details><summary>The numbers make no sense</summary><p>Look at the colour: a white one is mostly a DHT22, which sends other numbers. Add the device
+<strong>DHT22</strong> for it.</p></details>
+</div>
+</details>
+<!-- /guide -->
+<details class="ref"><summary>Settings and commands</summary>
+<!-- driver dht11 -->
+<div class="commands">
+<p>A package: <code>dht11</code>. Contracts: <a href="contract-sensor.html">Sensor</a>. Datasheet: <a href="https://akizukidenshi.com/goodsaffix/DHT11_20180119.pdf">DHT11</a>.</p>
 <h5>Settings</h5>
 <div class="table">
 <table>
