@@ -1,6 +1,6 @@
 # What is left to do
 
-One list for the whole workspace, checked against the code of `dev` on 2026-12-29 (`runit-esp` `9b4bd95`, `runit-app` `88c2dcf`).
+One list for the whole workspace, checked against the code of `dev` on 2026-12-29 (`runit-esp` `9b4bd95`, `runit-app` `f5d00e7`).
 Take an item out when it is in `dev`. A task that starts gets its own branch, and a file `tasks/<branch-slug>.md` if it has many steps.
 An item under "On real boards" goes only after it was seen on hardware; when it fails, write under it what was seen.
 
@@ -11,7 +11,7 @@ An item under "On real boards" goes only after it was seen on hardware; when it 
 
 ## Faults to fix
 
-- [ ] **Values bound on another board's screens** are sent without asking whether that board has them (`useVm.ts`, `run`); only this board's are checked.
+None known.
 
 ## Features, not started
 
@@ -85,6 +85,7 @@ app -> A -> B -> C is refused. A board takes one Bluetooth client at a time.
 - [ ] **UART link to a WROVER:** commands both ways, and the link back after a restart of either. Seen over Bluetooth only
 - [ ] **UART link at 921600:** long bursts both ways, also with Wi-Fi and flash writes, and no `UART_EV_OVERFLOW`. The receive threshold is 16 on every port; seen in host tests and QEMU only,
   which has no real UART
+- [ ] **Values on another board's screens:** a linked board with no screens gets none and the toolbar names it; after a Write there and a new run they show. Seen in unit tests only
 - [ ] **Slow Bluetooth client, cause not known:** at a 75 ms interval and 30 commands a second, while the boards send each other 300, between 300 and 4 are answered. At 52.5 ms always
   300. Find what differs between a good and a bad run
 - [ ] **The ESP32's Bluetooth controller asserts now and then** (`llc.c` line 135, 2 in 105 starts, two links made in one moment); the board restarts and recovers. Report it to
