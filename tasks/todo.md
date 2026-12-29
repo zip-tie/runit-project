@@ -42,6 +42,15 @@ The canvas of all the boards is there (`runit-app/src/app/wiring/desk.ts`). Each
 - [ ] Later: simple I2C devices described by registers instead of code
 - [ ] Protection of code loaded over Bluetooth; for now only a warning, by decision
 
+### Two Bluetooth clients at once
+
+Far off, by the user's decision (2026-12-30). Today the board has one: the app or a phone. NimBLE has room for it (3 connections, one is the link to another board).
+
+- [ ] The app keeps the board's own service, one app at a time; a phone beside it uses the project's channels, and a message goes to everyone subscribed. The board advertises while a place is free
+- [ ] `sys_ble`: subscriptions, MTU, half-joined frames and what waits to be sent, for each client. A message too long for one client's MTU is an error for that client only
+- [ ] A Write that changes the channels rebuilds the table under the phone too: see whether it keeps its subscriptions
+- [ ] Measure on a board what two busy clients leave of the speed, with Wi-Fi in use
+
 ## Memory and speed, when needed
 
 - [ ] `ESP_WIFI_STATIC_TX_BUFFER_NUM` 16 -> 8: 13.5 KB of internal RAM (measured); not tried with traffic. On the S3 `STATIC_RX_BUFFER_NUM` 16 -> 8 too: about 12.8 KB (estimate),
@@ -76,6 +85,7 @@ One board:
 - [ ] **Stop on link loss over Bluetooth:** minutes of control with no safe state by itself; the app killed while driving stops the board within about 1 s
 - [ ] **Bluetooth send and receive with a phone** (nRF Connect, Framing off): a value and a folder arrive whole; JSON written gives one pulse of Received and `Message.<field>`; not
   subscribed: Sent stays off, no error; over the MTU: an error on the block, nothing sent; the app stays usable
+- [ ] **A second Bluetooth central** takes the place of one that only looks around (two phones, or a phone and the PC); once one is subscribed the second does not get in. Seen in host tests only
 - [ ] **Two Bluetooth channels in one service,** the first removed: the phone still finds the second
 
 Two boards (r1 GPIO17 RX to the DevKit's TX GPIO43, r1 GPIO18 TX to its RX GPIO44; the DevKit's USB then takes no client). Only one hop is right: app -> A -> B works,
