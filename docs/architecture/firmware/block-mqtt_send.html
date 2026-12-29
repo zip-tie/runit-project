@@ -38,7 +38,7 @@
 <thead><tr><th>Pin</th><th>Side</th><th>What it is</th></tr></thead>
 <tbody>
 <tr><td>Run when</td><td>input</td><td>When the block runs. Not wired: always.</td></tr>
-<tr><td>Value</td><td>input</td><td>The folder, array, text, number or boolean to publish. Folders (including nested folders) and arrays are serialized as compact JSON; text variables are sent as raw UTF-8; single numbers and booleans are formatted as ASCII text.</td></tr>
+<tr><td>Value</td><td>input</td><td>The folder, array, text, number or boolean to publish. Folders (including nested folders) and arrays are serialized as compact JSON; text variables are sent as raw UTF-8; a single number is sent as its digits, a single boolean as true or false.</td></tr>
 <tr><td>Sent</td><td>output</td><td>A one-pass pulse on the pass the message was queued for MQTT publish. Stays off while the broker is offline.</td></tr>
 </tbody>
 </table>
