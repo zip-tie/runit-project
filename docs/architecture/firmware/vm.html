@@ -113,6 +113,7 @@
 <p>Everything is checked on the way: numbers, sizes, types. One mistake and the whole program is thrown away. A half-loaded one never runs.</p>
 <ul>
 <li><strong>Changing a value.</strong> While the program runs, the app sends <a href="vm-objects.html#frames">the same frame as while loading</a>, and it is written at the start of the next pass. Values that belong to a block are protected.</li>
+<li><strong>Changing a setting of a block.</strong> Numbers and choices of a loaded block can change too, between two passes, while the program is watched in the app. The block checks them as at a load; what it refuses changes nothing. A timer that counts goes on from where it is. A change that needs more or less memory, such as a longer formula, or another wire, pin or channel, needs a new load. After a restart the board runs the program that was written to it.</li>
 <li><strong>Watching.</strong> The app says which objects it wants to see. After every pass the board sends those that changed, in the same form in which the app sent them.</li>
 <li><strong>Step by step.</strong> The program can be paused, run one pass or one block at a time, or slowed down. Its clock slows down or stops with it, so timers do not run out meanwhile.</li>
 <li><strong>A block that takes too long</strong> is reported by an event.</li>
@@ -141,6 +142,7 @@
 <tr><td><code>08</code></td><td>Control the run of the program</td><td>write</td><td>Starts, pauses, resumes, steps or resets the VM program.</td></tr>
 <tr><td><code>09</code></td><td>Slow motion</td><td>write</td><td>Slows down the passes of the VM program for debugging live.</td></tr>
 <tr><td><code>0A</code></td><td>Read the state of the VM</td><td>read</td><td>Returns whether the program runs (the run mode), whether one is loaded and complete, the latched device fault and the pass statistics.</td></tr>
+<tr><td><code>0B</code></td><td>Change a block's parameters</td><td>write</td><td>Changes bits of a loaded block's state between two passes, also while the program runs. The block is checked as at a load; what it refuses changes nothing. In RAM only.</td></tr>
 </tbody>
 </table>
 </div>
