@@ -51,7 +51,7 @@ The canvas of all the boards is there (`runit-app/src/app/wiring/desk.ts`). Each
 - [ ] An IO block's LEVEL read takes 34 us, the device call alone 12.5 us: cause not looked into
 - [ ] Smaller candidates in `sys_device`: the re-entry check, the search of the op table, the double address check of I2C XFER, the double copy of an SPI batch
 - [ ] The S3 was not measured, neither the path of a command nor a pass of the VM
-- [ ] Clean-up of the C code: nine points in `runit-esp/PATTERNS_REVIEW.md` (points 1, 2, 3 and 8 checked: still open)
+- [ ] Clean-up of the C code: nine points in `runit-esp/PATTERNS_REVIEW.md` (all still open)
 
 An option under a `# default:` line in `runit.config` or `sdkconfig` goes back to the default at the next build: use menuconfig, or remove that line.
 Judge a speed-up by several images: the place of the code alone moves a result.
@@ -90,25 +90,12 @@ app -> A -> B -> C is refused. A board takes one Bluetooth client at a time.
 - [ ] **The ESP32's Bluetooth controller asserts now and then** (`llc.c` line 135, 2 in 105 starts, two links made in one moment); the board restarts and recovers. Report it to
   Espressif, or do not advertise while connecting (ESP32 only)
 
-## Done, or done another way
+## Decided against
 
-So that nobody plans it again. All of it is in `dev`; `main` is behind it.
+So that nobody plans it again.
 
-| Was planned | What became of it |
+| Was planned | Why not |
 |---|---|
-| Packages: format, loader, seven drivers moved, library in the app, update of the firmware over any link (S1-S6) | Done, seen on r1 over USB and Bluetooth |
-| A block for a package's device | Another way: a table of data in the package run by one block of the VM, no C. That replaced the VM's interface for this case |
-| A contract for measured values, exact pulses for sensors | Done: one contract, one block, four sensors |
-| Classic ESP32 packages next | Put off by the user: S3 first |
-| The behaviour of a package's chip in the simulator | Done: an image of its own (`sim_<id>.c`) that only a simulated board takes |
-| A page with instructions for each device and block | Done: the guide of a package, the pages of `docs/architecture` |
-| Memory review, 33 KB freed on the ESP32 | Done (`refactor/free-internal-ram`); three items left above |
-| Screen commands off the router's task, the console waits for events, shorter session path | Done; PING with the project running 23.9 -> 1.9 ms (median) |
-| Console losing bytes, two speeds chosen at the start, GPIO pin lock, a third off a pass of the VM | Done |
-| Live parameters: a setting changed in the running program | Done for what keeps the size of a block's state, sent by itself while the live view or the debug is on; the rest needs a load |
-| When disabled of two blocks, a JSON list of one value, a boolean sent alone | Done |
-| A UART port at 921600 losing bytes of a burst | Done: a receive threshold of 16; to be seen on boards |
-| The simulated board's last command waiting for the next one | Done: the app sends something empty after it |
 | A chip for the VM in Connections | Not wanted: the live view works over every usual connection |
 | Hot code in IRAM (PING 541 -> 222 us) | Left out: takes 15 to 22 KB of the 29 KB of free IRAM |
 | Faster COBS and CRC, higher priority of the console's TX, jump tables in the evaluator | Dropped: no clear gain |
