@@ -1,6 +1,6 @@
 # What is left to do
 
-One list for the whole workspace, checked against the code of `dev` on 2026-12-29 (`runit-esp` `9b4bd95`, `runit-app` `058e1b1`).
+One list for the whole workspace, checked against the code of `dev` on 2026-12-29 (`runit-esp` `9b4bd95`, `runit-app` `88c2dcf`).
 Take an item out when it is in `dev`. A task that starts gets its own branch, and a file `tasks/<branch-slug>.md` if it has many steps.
 An item under "On real boards" goes only after it was seen on hardware; when it fails, write under it what was seen.
 
