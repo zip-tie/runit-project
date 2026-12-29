@@ -88,7 +88,7 @@
 <tr><td><code>04</code></td><td>Write a chunk</td><td>write</td><td>Writes a chunk of the record being written at the given offset.</td></tr>
 <tr><td><code>05</code></td><td>Commit the record</td><td>write</td><td>Checks the CRC-32 and stores the action record in Flash.</td></tr>
 <tr><td><code>07</code></td><td>Read the action's image</td><td>read</td><td>Sends back the stored image of the action from the given offset, as many bytes as fit in one answer (none at the end). Read from 0 up to INFO's size and check its CRC-32.</td></tr>
-<tr><td><code>08</code></td><td>Read the action's metadata</td><td>read</td><td>Returns the size, the number of stored frames and the CRC-32 of the given record.</td></tr>
+<tr><td><code>08</code></td><td>Read the action's metadata</td><td>read</td><td>Returns the size, the number of stored frames and the CRC-32 of the given record, and whether this firmware runs it.</td></tr>
 <tr><td><code>09</code></td><td>List of action records</td><td>read</td><td>Returns the IDs of the action records stored in Flash, starting from the given ID.</td></tr>
 <tr><td><code>0A</code></td><td>Remove an action record</td><td>write</td><td>Removes the given action record from Flash.</td></tr>
 <tr><td><code>06</code></td><td>Abort the record being written</td><td>write</td><td>Drops the caller's record being written and the data not stored yet; another peer's is left.</td></tr>
@@ -265,13 +265,13 @@
 <section class="api" id="sys_actions_info">
 <h4>sys_actions_info</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_actions_info(uint32_t id, sys_actions_info_t* out)</code></pre>
-<p>Reads size, frame count and CRC of a stored record.</p>
+<p>Reads size, frame count and CRC of a stored record, and whether this firmware runs it.</p>
 <h5>Parameters</h5>
 <div class="table">
 <table>
 <tbody>
 <tr><td><code>id</code></td><td>The record's ID</td></tr>
-<tr><td><code>out</code></td><td>Size, frame count, CRC-32</td></tr>
+<tr><td><code>out</code></td><td>Size, frame count, CRC-32, whether it runs</td></tr>
 </tbody>
 </table>
 </div>
