@@ -1,6 +1,6 @@
 # What is left to do
 
-One list for the whole workspace, checked against the code of `dev` on 2026-12-28 (root `43b7c09`, `runit-esp` `5eb6b92`, `runit-app` `3e0a87f`).
+One list for the whole workspace, checked against the code of `dev` on 2026-12-29 (`runit-esp` `9b4bd95`, `runit-app` `058e1b1`).
 Take an item out when it is in `dev`. A task that starts gets its own branch, and a file `tasks/<branch-slug>.md` if it has many steps.
 An item under "On real boards" goes only after it was seen on hardware; when it fails, write under it what was seen.
 
@@ -71,6 +71,8 @@ One board:
 - [ ] **Auto connect on an ESP32-DevKitC** with an INA3221, a display and a servo: the buses work on its pins and the board still starts (GPIO 2, 5, 15)
 - [ ] **Live view on a WROVER:** the picture itself, with a widget dragged and the stored project running
 - [ ] **The smaller stacks and RAM changes** with a joined Wi-Fi, MQTT, a Bluetooth client, a second board, a large program and flash writes. Merged; the notes do not say that they were tried so
+- [ ] **Live parameters:** with the live view on, a changed setting works at once and the program goes on (a counting Timer too); one that needs a load ends the view. Seen in QEMU only
+- [ ] **When disabled of the DC motor and Servo blocks:** the motor stops and the servo is released. Seen in QEMU only
 - [ ] **Xbox gamepad:** RT / LT both ways, also with another window in front and the app minimized; a click elsewhere lets go of keys and pointer only
 - [ ] **Stop on link loss over Bluetooth:** minutes of control with no safe state by itself; the app killed while driving stops the board within about 1 s
 - [ ] **Bluetooth send and receive with a phone** (nRF Connect, Framing off): a value and a folder arrive whole; JSON written gives one pulse of Received and `Message.<field>`; not
@@ -90,7 +92,7 @@ app -> A -> B -> C is refused. A board takes one Bluetooth client at a time.
 
 ## Done, or done another way
 
-So that nobody plans it again. All of it is in `dev`, and `main` of both submodules is the same commit.
+So that nobody plans it again. All of it is in `dev`; `main` is behind it.
 
 | Was planned | What became of it |
 |---|---|
@@ -103,6 +105,11 @@ So that nobody plans it again. All of it is in `dev`, and `main` of both submodu
 | Memory review, 33 KB freed on the ESP32 | Done (`refactor/free-internal-ram`); three items left above |
 | Screen commands off the router's task, the console waits for events, shorter session path | Done; PING with the project running 23.9 -> 1.9 ms (median) |
 | Console losing bytes, two speeds chosen at the start, GPIO pin lock, a third off a pass of the VM | Done |
+| Live parameters: a setting changed in the running program | Done for what keeps the size of a block's state, sent by itself while the live view or the debug is on; the rest needs a load |
+| When disabled of two blocks, a JSON list of one value, a boolean sent alone | Done |
+| A UART port at 921600 losing bytes of a burst | Done: a receive threshold of 16; to be seen on boards |
+| The simulated board's last command waiting for the next one | Done: the app sends something empty after it |
+| A chip for the VM in Connections | Not wanted: the live view works over every usual connection |
 | Hot code in IRAM (PING 541 -> 222 us) | Left out: takes 15 to 22 KB of the 29 KB of free IRAM |
 | Faster COBS and CRC, higher priority of the console's TX, jump tables in the evaluator | Dropped: no clear gain |
 | Merging tasks or their stacks further | Dropped: it breaks a rule of the design; `ipc0` must not be smaller |
