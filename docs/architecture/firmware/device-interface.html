@@ -121,7 +121,8 @@ OP_DECLARE_WRITE(OWN_LAMP, OP_BRIGHTNESS) {
 }
 
 OP_DECLARE_READ(OWN_LAMP, OP_BRIGHTNESS) {
-  return CMD_REPLY(OWN_LAMP, OP_BRIGHTNESS, .percent = c-&gt;percent);
+  value-&gt;percent = c-&gt;percent;
+  return NULL;
 }
 
 static err_h create(uint8_t id, lamp_t* c, const lamp_cfg_t* cfg) {
@@ -216,11 +217,16 @@ SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code><
 </section>
 <!-- /api -->
 <h3>Its commands</h3>
-<!-- api sys/sys_device/sys_device_driver.h: OP_DECLARE_READ OP_DECLARE_WRITE OP_ENTRY -->
+<!-- api sys/sys_device/sys_device_driver.h: OP_DECLARE_READ OP_DECLARE_READ_OUT OP_DECLARE_WRITE OP_ENTRY -->
 <section class="api" id="OP_DECLARE_READ">
 <h4>OP_DECLARE_READ</h4>
 <pre><code>OP_DECLARE_READ(P, name)</code></pre>
-<p>Declares the read handler of op <code>name</code> of table P: its key type is <code>P_key_</code>&lt;name&gt;_t.</p>
+<p>Declares the read handler of op <code>name</code> of table P: its key type is <code>P_key_</code>&lt;name&gt;_t, and its body fills <code>value</code>.</p>
+</section>
+<section class="api" id="OP_DECLARE_READ_OUT">
+<h4>OP_DECLARE_READ_OUT</h4>
+<pre><code>OP_DECLARE_READ_OUT(P, name)</code></pre>
+<p>Declares the read handler of op <code>name</code> of table P that writes its answer to <code>out</code> itself.</p>
 </section>
 <section class="api" id="OP_DECLARE_WRITE">
 <h4>OP_DECLARE_WRITE</h4>
