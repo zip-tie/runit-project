@@ -107,6 +107,7 @@
 <tr><td><code>0D</code></td><td><code>ERR_MQTT_TOPIC_TOO_LONG</code></td><td>medium</td><td>Topic length {len} exceeds limit of {max_len} bytes</td></tr>
 <tr><td><code>0E</code></td><td><code>ERR_MQTT_BAD_TOPIC</code></td><td>medium</td><td>MQTT topic has a wildcard where it cannot have one</td></tr>
 <tr><td><code>0F</code></td><td><code>ERR_MQTT_RX_TOO_LONG</code></td><td>medium</td><td>MQTT packet received of {len} bytes, longer than the most of {max_len}: skipped</td></tr>
+<tr><td><code>10</code></td><td><code>ERR_MQTT_NO_CHANNEL</code></td><td>medium</td><td>MQTT channel {id} is not on the board, or has no publish topic</td></tr>
 </tbody>
 </table>
 </div>
@@ -210,7 +211,7 @@
 <section class="api" id="sys_mqtt_link_send">
 <h4>sys_mqtt_link_send</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_send(uint8_t id, cmd_in_t head, cmd_in_t body, uint8_t flags, uint32_t wait_ms)</code></pre>
-<p>Queues a message on channel <code>id</code>'s publish topic (<code>CMD_SEND_URGENT</code>: before the others). No room: it waits up to <code>wait_ms</code> (<code>CMD_SEND_NOWAIT</code>: not at all), then <code>ERR_BUSY</code>. <code>CMD_SEND_SPARE</code>: <code>ERR_BUSY</code> at once when it would take the queue past half. Before the link is first online: <code>ERR_MQTT_NOT_CONNECTED</code>. A channel with no publish topic, or a "/+" one with no peer yet, drops the message and returns NULL.</p>
+<p>Queues a message on channel <code>id</code>'s publish topic (<code>CMD_SEND_URGENT</code>: before the others). No room: it waits up to <code>wait_ms</code> (<code>CMD_SEND_NOWAIT</code>: not at all), then <code>ERR_BUSY</code>. <code>CMD_SEND_SPARE</code>: <code>ERR_BUSY</code> at once when it would take the queue past half. Before the link is first online: <code>ERR_MQTT_NOT_CONNECTED</code>. A "/+" channel with no peer yet drops the message and returns NULL.</p>
 <h5>Parameters</h5>
 <div class="table">
 <table>
@@ -224,7 +225,7 @@
 </table>
 </div>
 <h5>Returns</h5>
-<p>NULL on success, <code>ERR_MQTT_BAD_ARG</code> for an empty payload, <code>ERR_MQTT_BUFFER_FULL</code> for a payload longer than <code>SYS_MQTT_MAX_MSG_SIZE</code>, <code>ERR_MQTT_NOT_CONNECTED</code>, or <code>ERR_BUSY</code>.</p>
+<p>NULL on success, <code>ERR_MQTT_BAD_ARG</code> for an empty payload, <code>ERR_MQTT_BUFFER_FULL</code> for a payload longer than <code>SYS_MQTT_MAX_MSG_SIZE</code>, <code>ERR_MQTT_NO_CHANNEL</code> when the channel is not open or has no publish topic, <code>ERR_MQTT_NOT_CONNECTED</code>, or <code>ERR_BUSY</code>.</p>
 </section>
 <section class="api" id="sys_mqtt_link_publish">
 <h4>sys_mqtt_link_publish</h4>
