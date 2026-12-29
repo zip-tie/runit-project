@@ -23,6 +23,12 @@
   --board: #3fa79c;
   --sys: #b9bbc2;
   --on-layer: #1c1d20;
+  --warn: #e0912f;
+  --lamp: #50d782;
+  /* Code, coloured by code.js: the colours of VS Code's dark theme, and of its light one below. */
+  --code-bg: #1e1e1e; --code: #d4d4d4;
+  --c-comment: #6a9955; --c-string: #ce9178; --c-number: #b5cea8; --c-keyword: #569cd6; --c-control: #c586c0;
+  --c-type: #4ec9b0; --c-function: #dcdcaa; --c-constant: #4fc1ff; --c-name: #9cdcfe;
 }
 /* The website's light theme (../assets/theme.js). The app has colours of its own. */
 :root[data-theme="light"] {
@@ -38,6 +44,11 @@
   --link: #0b63c4;
   --category-flow: #9a3f94; --category-data: #0b63c4; --category-logic: #7a6a00;
   --category-time: #0f766e; --category-io: #a04a21; --category-system: #b83a1d;
+  --warn: #a85f0a;
+  --lamp: #1f9d55;
+  --code-bg: #f6f6f7; --code: #1d1e22;
+  --c-comment: #008000; --c-string: #a31515; --c-number: #098658; --c-keyword: #0000ff; --c-control: #af00db;
+  --c-type: #267f99; --c-function: #795e26; --c-constant: #0070c1; --c-name: #001080;
 }
 
 * { box-sizing: border-box; }
@@ -255,7 +266,7 @@ details .table { margin-bottom: 14px; }
 .guide > :is(ol, ul) { padding-left: 22px; }
 .guide > :is(ol, ul) li { margin: 5px 0; }
 .guide > .note, .guide > .warning { padding: 2px 0 2px 12px; border-left: 2px solid var(--accent); }
-.guide > .warning { border-color: #e0912f; }
+.guide > .warning { border-color: var(--warn); }
 .guide td:first-child { font-weight: 600; white-space: nowrap; }
 .guide figure { margin: 16px 0; }
 .guide figure svg { display: block; width: 100%; max-width: 420px; height: auto; font-size: 11px; font-weight: 600; }
@@ -279,28 +290,27 @@ details .table { margin-bottom: 14px; }
 .ports svg { max-width: 780px; }
 pre {
   margin: 14px 0; padding: 14px 18px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px;
-  background: #1e1e1e; color: #d4d4d4; font-size: 14.5px; line-height: 1.5; tab-size: 2;
+  background: var(--code-bg); color: var(--code); font-size: 14.5px; line-height: 1.5; tab-size: 2;
 }
 pre code { font-size: 1em; }
-/* The colours of C (code.js): those of VS Code's dark theme. */
-.c-comment { color: #6a9955; }
-.c-string { color: #ce9178; }
-.c-number { color: #b5cea8; }
-.c-keyword { color: #569cd6; }
-.c-control { color: #c586c0; }
-.c-type { color: #4ec9b0; }
-.c-function { color: #dcdcaa; }
-.c-constant { color: #4fc1ff; }
-.c-name { color: #9cdcfe; }
+.c-comment { color: var(--c-comment); }
+.c-string { color: var(--c-string); }
+.c-number { color: var(--c-number); }
+.c-keyword { color: var(--c-keyword); }
+.c-control { color: var(--c-control); }
+.c-type { color: var(--c-type); }
+.c-function { color: var(--c-function); }
+.c-constant { color: var(--c-constant); }
+.c-name { color: var(--c-name); }
 main > ul, main > ol { max-width: 74ch; padding-left: 22px; }
 main > ul li, main > ol li { margin: 6px 0; }
 .stack { display: grid; gap: 6px; margin: 20px 0; }
 .stack div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.stack a, .stack p {
+.stack a:not(.term), .stack p {
   margin: 0; padding: 11px 16px; border: 1px solid var(--border); border-radius: 8px;
 }
-.stack a { display: flex; gap: 14px; background: var(--layer); color: var(--on-layer); font-size: 15px; text-decoration: none; }
-.stack a:hover { border-color: var(--text); }
+.stack a:not(.term) { display: flex; gap: 14px; background: var(--layer); color: var(--on-layer); font-size: 15px; text-decoration: none; }
+.stack a:not(.term):hover { border-color: var(--text); }
 .stack strong { flex: 0 0 78px; }
 .stack p { color: var(--muted); border-style: dashed; font-size: 15px; }
 
@@ -366,7 +376,7 @@ a.box:hover { border-color: var(--accent); }
   #map .layers { display: block; padding-top: 0; }
   .layers::before, .layer::before, .layer::after { display: none; }
   .layer { padding: 16px 0 0; }
-  .stack a { display: block; }
+  .stack a:not(.term) { display: block; }
   .stack strong { display: block; }
 }
 
@@ -426,7 +436,6 @@ a.box:hover { border-color: var(--accent); }
   --category-time: #4ec9b0; --category-io: #ce9178; --category-system: #f48771;
 }
 .sim {
-  --lamp: #50d782;
   margin: 22px 0 28px; padding: 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-2);
 }
 .sim > * + * { margin-top: 16px; }
