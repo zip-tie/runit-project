@@ -104,7 +104,7 @@
 <tr><td>a row of values</td><td>JSON: <code>[27,30]</code></td></tr>
 <tr><td>a text</td><td>the text itself, without quotes; one longer than a message can be is cut</td></tr>
 <tr><td>a number</td><td>its digits: <code>24.5</code></td></tr>
-<tr><td>a boolean</td><td><code>1</code> or <code>0</code>; inside a folder or a row <code>true</code> or <code>false</code></td></tr>
+<tr><td>a boolean</td><td><code>true</code> or <code>false</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -118,8 +118,7 @@
 <tr><td><code data-json="in">{ "a": 1, "b": [ true, false ] }</code></td><td><code data-json="out">{"a":1,"b":[true,false]}</code></td><td>without the spaces</td></tr>
 <tr><td><code data-json="in">{"a": 1, "b": null}</code></td><td><code data-json="out">{"a":1}</code></td><td>the empty place has no name any more</td></tr>
 <tr><td><code data-json="in">[1, null, "x"]</code></td><td><code data-json="out">[1,null,"x"]</code></td><td>in a list the place counts, so it stays</td></tr>
-<tr><td><code data-json="in">{"a": []}</code></td><td><code data-json="out">{"a":{}}</code></td><td>an empty list and an empty folder are the same</td></tr>
-<tr><td><code data-json="in">{"a": [5]}</code></td><td><code data-json="out">{"a":5}</code></td><td>a row of one is one value</td></tr>
+<tr><td><code data-json="in">{"a": [null]}</code></td><td><code data-json="out">{"a":[]}</code></td><td>a list with one empty place is an empty list</td></tr>
 <tr><td><code data-json="in">21.0</code></td><td><code data-json="out">21</code></td><td>no digits that say nothing</td></tr>
 <tr><td><code data-json="in">3.14159265</code></td><td><code data-json="out">3.14159</code></td><td>six digits</td></tr>
 <tr><td><code data-json="in">3000000000</code></td><td><code data-json="out">3e+09</code></td><td>too large for a whole number</td></tr>
@@ -133,7 +132,7 @@
 <section class="api" id="vm_obj_from_json">
 <h4>vm_obj_from_json</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> vm_obj_from_json(vm_obj_h* out, const char* json, size_t len)</code></pre>
-<p>Parses a JSON UTF-8 document into a dynamic VM object tree. Mapping: JSON object {...} -&gt; dynamic <code>VM_OBJ_PTR</code> folder whose children carry their JSON key as their VM object name tag (keys longer than <code>VM_OBJ_NAME_MAX</code> fail with <code>ERR_VM_OBJ_NAME_TOO_LONG</code>). An empty object {} becomes a 1-slot NULL <code>VM_OBJ_PTR</code>. JSON array [...] -&gt; compact <code>VM_OBJ_I32</code> / <code>VM_OBJ_F</code> / <code>VM_OBJ_B</code> array when all elements are homogeneous scalars, otherwise a dynamic <code>VM_OBJ_PTR</code> container of untagged children. JSON string "..." -&gt; dynamic <code>VM_OBJ_STR</code> (NUL-terminated, unescaped UTF-8). JSON number -&gt; dynamic <code>VM_OBJ_I32</code> (exact int32 literal) or <code>VM_OBJ_F</code> (float / exponent / out of int32). JSON boolean -&gt; dynamic <code>VM_OBJ_B</code> (1 or 0). JSON null -&gt; NULL slot inside an object/array; rejected with <code>ERR_BAD_ARG</code> at top level. On any failure, all dynamically allocated nodes are released and *out is set to NULL.</p>
+<p>Parses a JSON UTF-8 document into a dynamic VM object tree. Mapping: JSON object {...} -&gt; dynamic <code>VM_OBJ_PTR</code> folder whose children carry their JSON key as their VM object name tag (keys longer than <code>VM_OBJ_NAME_MAX</code> fail with <code>ERR_VM_OBJ_NAME_TOO_LONG</code>). An empty object {} becomes a 1-slot NULL <code>VM_OBJ_PTR</code>. JSON array [...] -&gt; compact <code>VM_OBJ_I32</code> / <code>VM_OBJ_F</code> / <code>VM_OBJ_B</code> array when all elements are homogeneous scalars, otherwise a dynamic <code>VM_OBJ_PTR</code> container of untagged children. The object is marked as a list (<a href="vm-objects.html#vm_obj_head_t"><code>vm_obj_head_t</code></a>.f.list), so [5] stays an array and is not the value 5. An empty array [] becomes a 1-slot NULL <code>VM_OBJ_PTR</code>, the same as [null]. JSON string "..." -&gt; dynamic <code>VM_OBJ_STR</code> (NUL-terminated, unescaped UTF-8). JSON number -&gt; dynamic <code>VM_OBJ_I32</code> (exact int32 literal) or <code>VM_OBJ_F</code> (float / exponent / out of int32). JSON boolean -&gt; dynamic <code>VM_OBJ_B</code> (1 or 0). JSON null -&gt; NULL slot inside an object/array; rejected with <code>ERR_BAD_ARG</code> at top level. On any failure, all dynamically allocated nodes are released and *out is set to NULL.</p>
 <h5>Parameters</h5>
 <div class="table">
 <table>
@@ -150,7 +149,7 @@
 <section class="api" id="vm_obj_to_json">
 <h4>vm_obj_to_json</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> vm_obj_to_json(vm_obj_h obj, char* out, size_t max_len, size_t* out_len)</code></pre>
-<p>Serializes <code>obj</code> into compact NUL-terminated JSON in <code>out</code> (at most <code>max_len</code> bytes including NUL). Mapping: Single scalar (U8/U32/I32/F/B): JSON number or true/false (non-finite float -&gt; null). Text (<code>VM_OBJ_STR</code>): JSON escaped string "..." up to <code>payload_size</code> or the first NUL byte. Scalar array (count &gt; 1, non-STR): JSON array [v0,v1,...]. Pointer container (<code>VM_OBJ_PTR</code>): If any non-NULL child carries a name tag: JSON object {"tag":val,...} (NULL slots omitted). Otherwise (untagged children): JSON array [val0,val1,...] (NULL slots as null). All-NULL container: "{}".</p>
+<p>Serializes <code>obj</code> into compact NUL-terminated JSON in <code>out</code> (at most <code>max_len</code> bytes including NUL). Mapping: Single scalar (U8/U32/I32/F/B): JSON number or true/false (non-finite float -&gt; null). Text (<code>VM_OBJ_STR</code>): JSON escaped string "..." up to <code>payload_size</code> or the first NUL byte. Scalar array (count &gt; 1, or made of a JSON array; non-STR): JSON array [v0,v1,...]. Pointer container (<code>VM_OBJ_PTR</code>): Made of a JSON array: JSON array [val0,val1,...] (NULL slots as null; a single NULL slot is an empty array: []). Else if any non-NULL child carries a name tag: JSON object {"tag":val,...} (NULL slots omitted). Otherwise (untagged children): JSON array [val0,val1,...] (NULL slots as null). All-NULL container: "{}".</p>
 <h5>Parameters</h5>
 <div class="table">
 <table>
