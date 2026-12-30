@@ -150,12 +150,12 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <details class="ref">
 <summary>Time in C</summary>
 <h3>Timers</h3>
-<!-- api core/timer/board_timer.h: board_timer_t BOARD_TIMER board_timer_init board_timer_init_safety board_timer_start board_timer_once board_timer_stop -->
+<!-- api core/timer/board_timer.h: board_timer_t board_timer_f BOARD_TIMER board_timer_init board_timer_init_safety board_timer_start board_timer_once board_timer_stop -->
 <section class="api" id="board_timer_t">
 <h4>board_timer_t</h4>
 <pre><code>struct board_timer_t {
   struct board_timer_s* next;
-  board_timer_f fn;
+  <a href="#board_timer_f">board_timer_f</a> fn;
   void* ctx;
   uint32_t period;
   uint32_t due;
@@ -178,6 +178,11 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </table>
 </div>
 </section>
+<section class="api" id="board_timer_f">
+<h4>board_timer_f</h4>
+<pre><code>typedef void (*board_timer_f)(void* ctx)</code></pre>
+<p>A timer's callback: runs in the timers' task with the ctx given to <a href="#board_timer_init"><code>board_timer_init</code></a>.</p>
+</section>
 <section class="api" id="BOARD_TIMER">
 <h4>BOARD_TIMER</h4>
 <pre><code>BOARD_TIMER(fn_, ctx_)</code></pre>
@@ -185,7 +190,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="board_timer_init">
 <h4>board_timer_init</h4>
-<pre><code>void board_timer_init(<a href="#board_timer_t">board_timer_t</a>* t, board_timer_f fn, void* ctx)</code></pre>
+<pre><code>void board_timer_init(<a href="#board_timer_t">board_timer_t</a>* t, <a href="#board_timer_f">board_timer_f</a> fn, void* ctx)</code></pre>
 <p>Sets up a stopped timer. Not on a running one.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -200,7 +205,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="board_timer_init_safety">
 <h4>board_timer_init_safety</h4>
-<pre><code>void board_timer_init_safety(<a href="#board_timer_t">board_timer_t</a>* t, board_timer_f fn, void* ctx)</code></pre>
+<pre><code>void board_timer_init_safety(<a href="#board_timer_t">board_timer_t</a>* t, <a href="#board_timer_f">board_timer_f</a> fn, void* ctx)</code></pre>
 <p><a href="#board_timer_init"><code>board_timer_init</code></a> for a safety timer: its callback runs in the safety timers' task (<code>CONFIG_BOARD_TIMER_SAFETY_TASK_PRIO</code>), which no ordinary callback holds up. The callback calls no device, does no I/O and waits for nothing.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -401,10 +406,15 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <details class="ref">
 <summary>Memory in C</summary>
 <h3>Values</h3>
-<!-- api core/nvs_store/nvs_store.h: nvs_store_open nvs_store_get nvs_store_set nvs_store_erase -->
+<!-- api core/nvs_store/nvs_store.h: nvs_store_ns_t nvs_store_open nvs_store_get nvs_store_set nvs_store_erase -->
+<section class="api" id="nvs_store_ns_t">
+<h4>nvs_store_ns_t</h4>
+<pre><code>typedef uint32_t nvs_store_ns_t</code></pre>
+<p>An open namespace.</p>
+</section>
 <section class="api" id="nvs_store_open">
 <h4>nvs_store_open</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_open(const char* partition, const char* name, nvs_store_ns_t* ns)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_open(const char* partition, const char* name, <a href="#nvs_store_ns_t">nvs_store_ns_t</a>* ns)</code></pre>
 <p>Opens namespace <code>name</code> of <code>partition</code>, made ready by <code>nvs_store_init</code>. Boot, once per namespace: it stays open.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -421,7 +431,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="nvs_store_get">
 <h4>nvs_store_get</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_get(nvs_store_ns_t ns, const char* key, void* buf, uint32_t* len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_get(<a href="#nvs_store_ns_t">nvs_store_ns_t</a> ns, const char* key, void* buf, uint32_t* len)</code></pre>
 <p>Reads value <code>key</code>: its size into <code>len</code>, and with <code>buf</code> the value too.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -439,7 +449,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="nvs_store_set">
 <h4>nvs_store_set</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_set(nvs_store_ns_t ns, const char* key, const void* data, uint32_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_set(<a href="#nvs_store_ns_t">nvs_store_ns_t</a> ns, const char* key, const void* data, uint32_t len)</code></pre>
 <p>Writes value <code>key</code> and commits it: after the call it survives a power cut.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -457,7 +467,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="nvs_store_erase">
 <h4>nvs_store_erase</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_erase(nvs_store_ns_t ns, const char* key)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_erase(<a href="#nvs_store_ns_t">nvs_store_ns_t</a> ns, const char* key)</code></pre>
 <p>Erases value <code>key</code>, or with <code>key</code> NULL every value of the namespace, and commits.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -473,10 +483,27 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <!-- /api -->
 <h3>Files</h3>
-<!-- api core/nvs_store/nvs_store.h: nvs_store_json_open nvs_store_json_append nvs_store_json_get nvs_store_json_info nvs_store_json_erase -->
+<!-- api core/nvs_store/nvs_store.h: nvs_store_json_t nvs_store_json_open nvs_store_json_append nvs_store_json_get nvs_store_json_info_t nvs_store_json_info nvs_store_json_erase -->
+<section class="api" id="nvs_store_json_t">
+<h4>nvs_store_json_t</h4>
+<pre><code>struct nvs_store_json_t {
+  <a href="#nvs_store_ns_t">nvs_store_ns_t</a> ns;
+  <a href="#nvs_store_json_info_t">nvs_store_json_info_t</a> info;
+};</code></pre>
+<p>A JSON file: its namespace and what it holds.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ns</code></td><td>The file's namespace</td></tr>
+<tr><td><code>info</code></td><td>Length, CRC and chunks so far</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="nvs_store_json_open">
 <h4>nvs_store_json_open</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_open(nvs_store_json_t* file, const char* partition, const char* name)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_open(<a href="#nvs_store_json_t">nvs_store_json_t</a>* file, const char* partition, const char* name)</code></pre>
 <p>Opens the file <code>name</code> (its namespace) in <code>partition</code>, made ready by <code>nvs_store_init</code>. Boot, one call per file.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -493,7 +520,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="nvs_store_json_append">
 <h4>nvs_store_json_append</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_append(nvs_store_json_t* file, uint32_t offset, const uint8_t* data,
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_append(<a href="#nvs_store_json_t">nvs_store_json_t</a>* file, uint32_t offset, const uint8_t* data,
                             uint32_t len)</code></pre>
 <p>Adds one chunk at the end. A power cut leaves the file as it was before the chunk or with it whole.</p>
 <h5>Parameters</h5>
@@ -512,7 +539,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="nvs_store_json_get">
 <h4>nvs_store_json_get</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_get(nvs_store_json_t* file, uint16_t chunk, uint8_t* buf, uint32_t cap,
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_get(<a href="#nvs_store_json_t">nvs_store_json_t</a>* file, uint16_t chunk, uint8_t* buf, uint32_t cap,
                          uint32_t* len)</code></pre>
 <p>Reads chunk <code>chunk</code> into <code>buf</code>.</p>
 <h5>Parameters</h5>
@@ -530,9 +557,28 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <h5>Returns</h5>
 <p><code>ERR_NVS_NO_CHUNK</code>: past the last one</p>
 </section>
+<section class="api" id="nvs_store_json_info_t">
+<h4>nvs_store_json_info_t</h4>
+<pre><code>struct nvs_store_json_info_t {
+  uint32_t bytes;
+  uint32_t crc32;
+  uint16_t chunks;
+};</code></pre>
+<p>What a JSON file holds; the app compares <code>bytes</code> and <code>crc32</code> with what it sent.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>bytes</code></td><td>Length so far</td></tr>
+<tr><td><code>crc32</code></td><td>CRC-32 of all the chunks (zlib / IEEE)</td></tr>
+<tr><td><code>chunks</code></td><td>Chunks stored: 0..chunks-1 can be read</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="nvs_store_json_info">
 <h4>nvs_store_json_info</h4>
-<pre><code>nvs_store_json_info_t nvs_store_json_info(nvs_store_json_t* file)</code></pre>
+<pre><code><a href="#nvs_store_json_info_t">nvs_store_json_info_t</a> nvs_store_json_info(<a href="#nvs_store_json_t">nvs_store_json_t</a>* file)</code></pre>
 <p>The file's length, CRC and chunks.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -547,7 +593,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="nvs_store_json_erase">
 <h4>nvs_store_json_erase</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_erase(nvs_store_json_t* file)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> nvs_store_json_erase(<a href="#nvs_store_json_t">nvs_store_json_t</a>* file)</code></pre>
 <p>Empties the file.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -784,10 +830,15 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <details class="ref">
 <summary>Lines in C</summary>
 <h3>Send queue</h3>
-<!-- api core/link_txq/link_txq.h: link_txq_create link_txq_push link_txq_take link_txq_done link_txq_wake -->
+<!-- api core/link_txq/link_txq.h: link_txq_h link_txq_create link_txq_push link_txq_item_t link_txq_take link_txq_done link_txq_wake -->
+<section class="api" id="link_txq_h">
+<h4>link_txq_h</h4>
+<pre><code>typedef struct link_txq* link_txq_h</code></pre>
+<p>A transmit queue (<a href="#link_txq_create"><code>link_txq_create</code></a>).</p>
+</section>
 <section class="api" id="link_txq_create">
 <h4>link_txq_create</h4>
-<pre><code>link_txq_h link_txq_create(uint32_t bytes, uint32_t urgent_bytes)</code></pre>
+<pre><code><a href="#link_txq_h">link_txq_h</a> link_txq_create(uint32_t bytes, uint32_t urgent_bytes)</code></pre>
 <p>Makes an empty queue on the heap: its lanes' bytes in PSRAM, the rest in internal RAM.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -803,7 +854,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="link_txq_push">
 <h4>link_txq_push</h4>
-<pre><code>bool link_txq_push(link_txq_h q, const cmd_in_t* parts, uint32_t count, uint8_t flags,
+<pre><code>bool link_txq_push(<a href="#link_txq_h">link_txq_h</a> q, const <a href="router.html#cmd_in_t">cmd_in_t</a>* parts, uint32_t count, uint8_t flags,
                    uint32_t wait_ms)</code></pre>
 <p>Queues one frame, copied from its parts, and wakes the writer.</p>
 <h5>Parameters</h5>
@@ -821,9 +872,28 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <h5>Returns</h5>
 <p>false: not queued (no room in time, refused as SPARE, or longer than <code>link_txq_max_len()</code>).</p>
 </section>
+<section class="api" id="link_txq_item_t">
+<h4>link_txq_item_t</h4>
+<pre><code>struct link_txq_item_t {
+  uint8_t* data;
+  uint32_t len;
+  uint8_t lane;
+};</code></pre>
+<p>A frame the writer has taken: its bytes stay in the queue, and keep their room, until <a href="#link_txq_done"><code>link_txq_done()</code></a>.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>data</code></td><td>The frame, 4-byte aligned; the writer may change it</td></tr>
+<tr><td><code>len</code></td><td>Its bytes</td></tr>
+<tr><td><code>lane</code></td><td>The queue's own</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="link_txq_take">
 <h4>link_txq_take</h4>
-<pre><code>bool link_txq_take(link_txq_h q, link_txq_item_t* item, uint32_t wait_ms)</code></pre>
+<pre><code>bool link_txq_take(<a href="#link_txq_h">link_txq_h</a> q, <a href="#link_txq_item_t">link_txq_item_t</a>* item, uint32_t wait_ms)</code></pre>
 <p>The writer's: takes the next frame, the urgent ones first. Give it back with <a href="#link_txq_done"><code>link_txq_done()</code></a>. The sleep may end early with nothing: after <a href="#link_txq_wake"><code>link_txq_wake()</code></a>, or for a push whose frame is taken already. The writer is a loop and calls again.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -840,7 +910,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="link_txq_done">
 <h4>link_txq_done</h4>
-<pre><code>void link_txq_done(link_txq_h q, const link_txq_item_t* item)</code></pre>
+<pre><code>void link_txq_done(<a href="#link_txq_h">link_txq_h</a> q, const <a href="#link_txq_item_t">link_txq_item_t</a>* item)</code></pre>
 <p>The writer's: gives a taken frame back, once; its room is free for the senders.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -854,7 +924,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="link_txq_wake">
 <h4>link_txq_wake</h4>
-<pre><code>void link_txq_wake(link_txq_h q)</code></pre>
+<pre><code>void link_txq_wake(<a href="#link_txq_h">link_txq_h</a> q)</code></pre>
 <p>Ends the writer's sleep without a frame, or its next one when it is awake: for an owner that stops its writer.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -867,7 +937,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <!-- /api -->
 <h3>Framing</h3>
-<!-- api core/link_frame/link_frame.h: link_frame_e link_frame_next link_frame_rx_init link_frame_rx link_frame_got_e -->
+<!-- api core/link_frame/link_frame.h: link_frame_e link_frame_tx_t link_frame_next link_frame_rx_t link_frame_rx_init link_frame_rx link_frame_got_e -->
 <section class="api" id="link_frame_e">
 <h4>link_frame_e</h4>
 <pre><code>enum link_frame_e {
@@ -887,9 +957,30 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </table>
 </div>
 </section>
+<section class="api" id="link_frame_tx_t">
+<h4>link_frame_tx_t</h4>
+<pre><code>struct link_frame_tx_t {
+  <a href="router.html#cmd_in_t">cmd_in_t</a> frame;
+  uint32_t done;
+  uint8_t kind;
+  uint8_t count;
+};</code></pre>
+<p>A frame on its way out: set <code>frame</code> and <code>kind</code>, the rest 0.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>frame</code></td><td>The frame, 1..<code>CMD_FRAME_MAX</code> bytes; it stays where it is until the last piece is made</td></tr>
+<tr><td><code>done</code></td><td>Its bytes in the pieces made so far</td></tr>
+<tr><td><code>kind</code></td><td><a href="#link_frame_e"><code>link_frame_e</code></a></td></tr>
+<tr><td><code>count</code></td><td>The pieces made so far, modulo 256</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="link_frame_next">
 <h4>link_frame_next</h4>
-<pre><code>uint32_t link_frame_next(link_frame_tx_t* tx, uint8_t* out, uint32_t room)</code></pre>
+<pre><code>uint32_t link_frame_next(<a href="#link_frame_tx_t">link_frame_tx_t</a>* tx, uint8_t* out, uint32_t room)</code></pre>
 <p>The next piece of a frame: a packet, or on a <code>LINK_FRAME_STREAM</code> link the whole frame at once.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -904,9 +995,36 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <h5>Returns</h5>
 <p>The piece's bytes; 0 when the frame is all out, or when <code>room</code> has none for it.</p>
 </section>
+<section class="api" id="link_frame_rx_t">
+<h4>link_frame_rx_t</h4>
+<pre><code>struct link_frame_rx_t {
+  uint8_t* buf;
+  uint32_t cap;
+  uint32_t len;
+  uint32_t fill;
+  uint8_t kind;
+  uint8_t expected;
+  bool skip;
+};</code></pre>
+<p>A way in: the frame being joined (<a href="#link_frame_rx_init"><code>link_frame_rx_init</code></a>).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>buf</code></td><td>The owner's buffer</td></tr>
+<tr><td><code>cap</code></td><td>Its bytes</td></tr>
+<tr><td><code>len</code></td><td>A frame's bytes (<code>LINK_FRAME_READY</code>, <code>LINK_FRAME_TOO_LONG</code>)</td></tr>
+<tr><td><code>fill</code></td><td>The bytes joined so far</td></tr>
+<tr><td><code>kind</code></td><td><a href="#link_frame_e"><code>link_frame_e</code></a></td></tr>
+<tr><td><code>expected</code></td><td><code>LINK_FRAME_PACKET</code>: the counter of the next packet</td></tr>
+<tr><td><code>skip</code></td><td>What comes is dropped up to where a frame can start</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="link_frame_rx_init">
 <h4>link_frame_rx_init</h4>
-<pre><code>void link_frame_rx_init(link_frame_rx_t* rx, <a href="#link_frame_e">link_frame_e</a> kind, uint8_t* buf, uint32_t cap)</code></pre>
+<pre><code>void link_frame_rx_init(<a href="#link_frame_rx_t">link_frame_rx_t</a>* rx, <a href="#link_frame_e">link_frame_e</a> kind, uint8_t* buf, uint32_t cap)</code></pre>
 <p>Starts a way in, or starts it over: what was joined so far is dropped.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -922,7 +1040,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="link_frame_rx">
 <h4>link_frame_rx</h4>
-<pre><code><a href="#link_frame_got_e">link_frame_got_e</a> link_frame_rx(link_frame_rx_t* rx, cmd_in_t* in)</code></pre>
+<pre><code><a href="#link_frame_got_e">link_frame_got_e</a> link_frame_rx(<a href="#link_frame_rx_t">link_frame_rx_t</a>* rx, <a href="router.html#cmd_in_t">cmd_in_t</a>* in)</code></pre>
 <p>Joins what came in, up to the end of the next frame. Call it again until it returns <code>LINK_FRAME_MORE</code>. On a stream the bytes that are no frame (text, noise, a frame cut short or hit by an error) are dropped without a word.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -1024,7 +1142,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <pre><code>LINKER_SET_FOREACH(set, type, it)</code></pre>
 <p>Walks every entry of the set (in no given order); <code>it</code> is a <code>const type*</code>. Only in the source that holds <a href="#LINKER_SET_DEFINE"><code>LINKER_SET_DEFINE</code></a> of the set.</p>
 <h5>Example</h5>
-<pre><code>LINKER_SET_FOREACH(sys_device_types, sys_device_type_entry_t, it) { if (it-&gt;id == id) return it-&gt;type; }</code></pre>
+<pre><code>LINKER_SET_FOREACH(sys_device_types, <a href="device-interface.html#sys_device_type_entry_t">sys_device_type_entry_t</a>, it) { if (it-&gt;id == id) return it-&gt;type; }</code></pre>
 </section>
 <!-- /api -->
 </details>

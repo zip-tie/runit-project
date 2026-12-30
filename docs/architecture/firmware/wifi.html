@@ -99,7 +99,7 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Network</h3>
-<!-- api sys/wireless/sys_wifi/sys_wifi.h: sys_wifi_configure sys_wifi_connect sys_wifi_disconnect sys_wifi_get_state sys_wifi_is_connected sys_wifi_get_last_error -->
+<!-- api sys/wireless/sys_wifi/sys_wifi.h: sys_wifi_configure sys_wifi_connect sys_wifi_disconnect sys_wifi_state_t sys_wifi_get_state sys_wifi_is_connected sys_wifi_get_last_error -->
 <section class="api" id="sys_wifi_configure">
 <h4>sys_wifi_configure</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_wifi_configure(const char* ssid, const char* password)</code></pre>
@@ -130,9 +130,28 @@
 <h5>Returns</h5>
 <p>NULL; the result of the radio's stop is not reported.</p>
 </section>
+<section class="api" id="sys_wifi_state_t">
+<h4>sys_wifi_state_t</h4>
+<pre><code>enum sys_wifi_state_t {
+  SYS_WIFI_STATE_OFF = 0,
+  SYS_WIFI_STATE_CONNECTING,
+  SYS_WIFI_STATE_CONNECTED,
+};</code></pre>
+<p>The station's state, as <a href="#sys_wifi_get_state"><code>sys_wifi_get_state</code></a> reports it.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_WIFI_STATE_OFF</code></td><td>Not wanted: the radio is stopped</td></tr>
+<tr><td><code>SYS_WIFI_STATE_CONNECTING</code></td><td>Wanted: joining the network or waiting for its IP</td></tr>
+<tr><td><code>SYS_WIFI_STATE_CONNECTED</code></td><td>Joined, with an IPv4 address</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_wifi_get_state">
 <h4>sys_wifi_get_state</h4>
-<pre><code>sys_wifi_state_t sys_wifi_get_state(void)</code></pre>
+<pre><code><a href="#sys_wifi_state_t">sys_wifi_state_t</a> sys_wifi_get_state(void)</code></pre>
 <p>The station's state.</p>
 <h5>Returns</h5>
 <p><code>SYS_WIFI_STATE_OFF</code>, <code>SYS_WIFI_STATE_CONNECTING</code> or <code>SYS_WIFI_STATE_CONNECTED</code>.</p>
@@ -153,7 +172,7 @@
 </section>
 <!-- /api -->
 <h3>Scan</h3>
-<!-- api sys/wireless/sys_wifi/sys_wifi.h: sys_wifi_scan sys_wifi_get_scan -->
+<!-- api sys/wireless/sys_wifi/sys_wifi.h: sys_wifi_scan sys_wifi_ap_t sys_wifi_get_scan -->
 <section class="api" id="sys_wifi_scan">
 <h4>sys_wifi_scan</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_wifi_scan(void)</code></pre>
@@ -161,9 +180,28 @@
 <h5>Returns</h5>
 <p>NULL when the scan started, else <code>ERR_WIFI_HW</code> (the driver's error) or <code>ERR_WIFI_NO_MEM</code>.</p>
 </section>
+<section class="api" id="sys_wifi_ap_t">
+<h4>sys_wifi_ap_t</h4>
+<pre><code>struct sys_wifi_ap_t {
+  char ssid[SYS_WIFI_SSID_MAX];
+  int8_t rssi;
+  uint8_t secured;
+};</code></pre>
+<p>A network a scan found (packed: the <code>SCAN_RESULTS</code> answer is an array of these).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ssid</code></td><td>NUL-padded; hidden networks are left out</td></tr>
+<tr><td><code>rssi</code></td><td>Signal of its strongest access point, dBm</td></tr>
+<tr><td><code>secured</code></td><td>1 when it asks for a password, 0 for an open network</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_wifi_get_scan">
 <h4>sys_wifi_get_scan</h4>
-<pre><code>size_t sys_wifi_get_scan(sys_wifi_ap_t* aps, size_t max)</code></pre>
+<pre><code>size_t sys_wifi_get_scan(<a href="#sys_wifi_ap_t">sys_wifi_ap_t</a>* aps, size_t max)</code></pre>
 <p>The networks the last scan found, strongest first, at most <code>max</code> (<code>CONFIG_SYS_WIFI_SCAN_MAX</code> are kept).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -179,10 +217,25 @@
 </section>
 <!-- /api -->
 <h3>TCP</h3>
-<!-- api sys/wireless/sys_tcp/sys_tcp.h: sys_tcp_open sys_tcp_send sys_tcp_receive sys_tcp_close -->
+<!-- api sys/wireless/sys_tcp/sys_tcp.h: sys_tcp_t sys_tcp_open sys_tcp_send sys_tcp_receive sys_tcp_close -->
+<section class="api" id="sys_tcp_t">
+<h4>sys_tcp_t</h4>
+<pre><code>struct sys_tcp_t {
+  int fd;
+};</code></pre>
+<p>A TCP socket: closed until <a href="#sys_tcp_open"><code>sys_tcp_open</code></a>. Start it with <code>SYS_TCP_CLOSED</code>.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>fd</code></td><td>The lwIP socket, -1 when closed.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_tcp_open">
 <h4>sys_tcp_open</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_tcp_open(sys_tcp_t* sock, const char* host, uint16_t port, uint32_t timeout_ms)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_tcp_open(<a href="#sys_tcp_t">sys_tcp_t</a>* sock, const char* host, uint16_t port, uint32_t timeout_ms)</code></pre>
 <p>Opens <code>sock</code> to <code>host</code> (a name or an IPv4 address) and <code>port</code>, closing it first when open, waiting up to <code>timeout_ms</code> for the connect.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -200,7 +253,7 @@
 </section>
 <section class="api" id="sys_tcp_send">
 <h4>sys_tcp_send</h4>
-<pre><code>int sys_tcp_send(sys_tcp_t* sock, const uint8_t* data, size_t len)</code></pre>
+<pre><code>int sys_tcp_send(<a href="#sys_tcp_t">sys_tcp_t</a>* sock, const uint8_t* data, size_t len)</code></pre>
 <p>Sends all of <code>data</code> (a stalled peer fails it after the send timeout).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -217,7 +270,7 @@
 </section>
 <section class="api" id="sys_tcp_receive">
 <h4>sys_tcp_receive</h4>
-<pre><code>int sys_tcp_receive(sys_tcp_t* sock, uint8_t* buf, size_t max_len)</code></pre>
+<pre><code>int sys_tcp_receive(<a href="#sys_tcp_t">sys_tcp_t</a>* sock, uint8_t* buf, size_t max_len)</code></pre>
 <p>Reads what has come, never waiting.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -234,7 +287,7 @@
 </section>
 <section class="api" id="sys_tcp_close">
 <h4>sys_tcp_close</h4>
-<pre><code>void sys_tcp_close(sys_tcp_t* sock)</code></pre>
+<pre><code>void sys_tcp_close(<a href="#sys_tcp_t">sys_tcp_t</a>* sock)</code></pre>
 <p>Closes <code>sock</code>, if open.</p>
 <h5>Parameters</h5>
 <div class="table">

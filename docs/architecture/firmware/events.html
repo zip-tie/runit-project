@@ -93,7 +93,7 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Publish and listen</h3>
-<!-- api sys/sys_event/sys_event.h: SYS_EVENT_PUBLISH sys_event_subscribe sys_event_unsubscribe sys_event_listen_boot SYS_EVENT_FILTER -->
+<!-- api sys/sys_event/sys_event.h: SYS_EVENT_PUBLISH sys_event_handler_f sys_event_subscribe sys_event_unsubscribe sys_event_listen_boot SYS_EVENT_FILTER -->
 <section class="api" id="SYS_EVENT_PUBLISH">
 <h4>SYS_EVENT_PUBLISH</h4>
 <pre><code>SYS_EVENT_PUBLISH(NAME, src, ch, ...)</code></pre>
@@ -101,9 +101,25 @@
 <h5>Example</h5>
 <pre><code><a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_EVENT_PUBLISH(IO_EV_FALLING, c-&gt;id, pin, .level = 0));</code></pre>
 </section>
+<section class="api" id="sys_event_handler_f">
+<h4>sys_event_handler_f</h4>
+<pre><code>typedef <a href="errors.html#err_h">err_h</a> (*sys_event_handler_f)(const <a href="#sys_event_t">sys_event_t</a>* event, void* ctx)</code></pre>
+<p>A listener function.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>event</code></td><td>Borrowed, at a 4 B boundary; its payload is event-&gt;len bytes. Copy it (sizeof + len) to keep it.</td></tr>
+<tr><td><code>ctx</code></td><td>What the subscription was made with</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>An error is reported by the dispatcher; other listeners still run.</p>
+</section>
 <section class="api" id="sys_event_subscribe">
 <h4>sys_event_subscribe</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_event_subscribe(<a href="#sys_event_key_t">sys_event_key_t</a> filter, sys_event_handler_f fn, void* ctx,
+<pre><code><a href="errors.html#err_h">err_h</a> sys_event_subscribe(<a href="#sys_event_key_t">sys_event_key_t</a> filter, <a href="#sys_event_handler_f">sys_event_handler_f</a> fn, void* ctx,
                           <a href="#sys_event_run_e">sys_event_run_e</a> run, uint16_t* handle)</code></pre>
 <p>Adds <code>fn(event, ctx)</code> as a listener of the events that pass <code>filter</code>.</p>
 <h5>Parameters</h5>
@@ -141,7 +157,7 @@
 </section>
 <section class="api" id="sys_event_listen_boot">
 <h4>sys_event_listen_boot</h4>
-<pre><code>void sys_event_listen_boot(<a href="#sys_event_key_t">sys_event_key_t</a> filter, sys_event_handler_f fn, <a href="#sys_event_run_e">sys_event_run_e</a> run)</code></pre>
+<pre><code>void sys_event_listen_boot(<a href="#sys_event_key_t">sys_event_key_t</a> filter, <a href="#sys_event_handler_f">sys_event_handler_f</a> fn, <a href="#sys_event_run_e">sys_event_run_e</a> run)</code></pre>
 <p>Adds <code>fn(event, NULL)</code> as a listener that stays until the board restarts: a module's own, made in its constructor. One that cannot be added ends the boot (<code>err_boot</code>).</p>
 <h5>Parameters</h5>
 <div class="table">

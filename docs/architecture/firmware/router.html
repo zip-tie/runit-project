@@ -501,7 +501,7 @@ ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
 </section>
 <section class="api" id="router_route">
 <h4>router_route</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> router_route(cmd_in_t in, cmd_out_t* out)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> router_route(<a href="#cmd_in_t">cmd_in_t</a> in, <a href="#cmd_out_t">cmd_out_t</a>* out)</code></pre>
 <p>Routes one command (<code>in</code> starts at the root key) on the calling task: the router tasks, a lane's, and the replay of stored frames (actions, project). Urgent and normal commands run at the same time, so module routers must be thread-safe.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -533,6 +533,89 @@ ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
 </tbody>
 </table>
 </div>
+</section>
+<!-- /api -->
+<!-- api core/utils/cmd_types.h: cmd_in_t cmd_out_t cmd_req_t -->
+<section class="api" id="cmd_in_t">
+<h4>cmd_in_t</h4>
+<pre><code>struct cmd_in_t {
+  const uint8_t* data;
+  uint32_t len;
+};</code></pre>
+<p>A handler's input: the payload only (an op's args). The router strips [dir][code], the device registry the op; a module router (a root entry) gets its whole command, its key first.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>data</code></td><td>The payload, may be NULL when len is 0</td></tr>
+<tr><td><code>len</code></td><td>Bytes in data</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="cmd_out_t">
+<h4>cmd_out_t</h4>
+<pre><code>struct cmd_out_t {
+  uint8_t* data;
+  uint32_t cap;
+  uint32_t len;
+};</code></pre>
+<p>A handler's answer buffer.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>data</code></td><td>The answer's bytes</td></tr>
+<tr><td><code>cap</code></td><td>What the answer may hold: what <a href="#cmd_reply"><code>cmd_reply()</code></a> fills at most; longer data is paged by its command (router.md "The handler")</td></tr>
+<tr><td><code>len</code></td><td>Written by the handler; 0 = empty answer</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="cmd_req_t">
+<h4>cmd_req_t</h4>
+<pre><code>struct cmd_req_t {
+  const uint8_t* req;
+  uint32_t req_len;
+  uint16_t seq;
+  uint8_t src;
+  uint8_t flags;
+};</code></pre>
+<p>A command as it came in: its request [key][dir][code][args] and its origin. Whoever submits it to the router fills it (the session from a frame's header, a watch, the board's own code); an error the command raises names it (<code>err_record_cmd</code>, <code>err_report_ex</code>).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>req</code></td><td>The request, may be NULL when <code>req_len</code> is 0</td></tr>
+<tr><td><code>req_len</code></td><td>Bytes in req</td></tr>
+<tr><td><code>seq</code></td><td>The sender's counter, in every answer</td></tr>
+<tr><td><code>src</code></td><td>Who sent it (cmd.h <code>CMD_SRC_*</code>): a board or client id; <code>CMD_SRC_SELF</code> for the board's own commands, <code>CMD_SRC_NONE</code> when nobody said</td></tr>
+<tr><td><code>flags</code></td><td><code>ROUTER_FLAG_*</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<!-- api core/router_queue/router_queue.h: router_done_f -->
+<section class="api" id="router_done_f">
+<h4>router_done_f</h4>
+<pre><code>typedef <a href="errors.html#err_h">err_h</a> (*router_done_f)(void* ctx, const <a href="#cmd_req_t">cmd_req_t</a>* cmd, uint8_t status,
+                               const uint8_t* data, uint32_t len)</code></pre>
+<p>Where a command's answer goes when it came from C (a module that wants the answer, a call). On the task that ran the command (a router task, a lane's); never for a NOREPLY one. It may wait for room on the way back, at most its own bound.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ctx</code></td><td>The submitter's.</td></tr>
+<tr><td><code>cmd</code></td><td>The command answered (its src, seq, flags, request).</td></tr>
+<tr><td><code>status</code></td><td><code>router_status_e</code>.</td></tr>
+<tr><td><code>data</code></td><td>The answer (OK) or the error record (ERROR), in the task's own buffer, valid for the call only: a callback that frames it copies it with its header into the flat frame it sends out of its stream port.</td></tr>
+<tr><td><code>len</code></td><td>Bytes in <code>data</code>, at most <code>CMD_DATA_MAX</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h5>Returns</h5>
+<p>NULL; else an error the router reports with the command (the answer is lost: a reader retries).</p>
 </section>
 <!-- /api -->
 <!-- api core/cmd/cmd.h: cmd_hdr_t cmd_kind_e cmd_dir_e cmd_f cmd_reply -->
@@ -597,7 +680,7 @@ ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
 </section>
 <section class="api" id="cmd_f">
 <h4>cmd_f</h4>
-<pre><code>typedef <a href="errors.html#err_h">err_h</a> (*cmd_f)(void* ctx, cmd_in_t in, cmd_out_t* out)</code></pre>
+<pre><code>typedef <a href="errors.html#err_h">err_h</a> (*cmd_f)(void* ctx, <a href="#cmd_in_t">cmd_in_t</a> in, <a href="#cmd_out_t">cmd_out_t</a>* out)</code></pre>
 <p>A command handler, the same for the router's modules and the devices' ops.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -614,7 +697,7 @@ ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
 </section>
 <section class="api" id="cmd_reply">
 <h4>cmd_reply</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> cmd_reply(cmd_out_t* out, const void* data, uint32_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> cmd_reply(<a href="#cmd_out_t">cmd_out_t</a>* out, const void* data, uint32_t len)</code></pre>
 <p>Writes the whole answer.</p>
 <h5>Parameters</h5>
 <div class="table">

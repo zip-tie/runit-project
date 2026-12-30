@@ -114,8 +114,24 @@
 </section>
 <section class="api" id="sys_hbridge_fault_reason_e">
 <h4>sys_hbridge_fault_reason_e</h4>
-<pre><code>typedef enum sys_hbridge_fault_reason_e sys_hbridge_fault_reason_e</code></pre>
+<pre><code>enum sys_hbridge_fault_reason_e {
+  SYS_HBRIDGE_FAULT_NONE = 0,
+  SYS_HBRIDGE_FAULT_OVERCURRENT = 1,
+  SYS_HBRIDGE_FAULT_THERMAL_OR_UVLO = 2,
+  SYS_HBRIDGE_FAULT_EXTERNAL = 3,
+};</code></pre>
 <p>Why a channel faulted: none, or the condition that tripped it.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_HBRIDGE_FAULT_NONE</code></td><td>No fault</td></tr>
+<tr><td><code>SYS_HBRIDGE_FAULT_OVERCURRENT</code></td><td>Overcurrent condition on channel</td></tr>
+<tr><td><code>SYS_HBRIDGE_FAULT_THERMAL_OR_UVLO</code></td><td>Thermal shutdown or undervoltage lockout</td></tr>
+<tr><td><code>SYS_HBRIDGE_FAULT_EXTERNAL</code></td><td>External fault input tripped</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <!-- /api -->
 </details>

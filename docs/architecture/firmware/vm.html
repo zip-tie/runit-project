@@ -227,20 +227,98 @@
 </details>
 <details class="ref">
 <summary>Blocks in C</summary>
-<!-- api vm/vm_core/block/vm_block.h: vm_block_data_t vm_block_type_t vm_block_is_enabled vm_block_set_eno -->
+<!-- api vm/vm_core/block/vm_block.h: vm_block_data_t vm_block_type_t vm_block_verify_fn vm_block_fn vm_block_h vm_block_is_enabled vm_block_set_eno -->
 <section class="api" id="vm_block_data_t">
 <h4>vm_block_data_t</h4>
-<pre><code>typedef struct vm_block_data_t vm_block_data_t</code></pre>
+<pre><code>struct vm_block_data_t {
+  struct {
+    uint16_t block_idx;
+    uint8_t block_type;
+    uint8_t in_cnt;
+    uint8_t q_cnt;
+    uint8_t en_cnt;
+    uint8_t en_mode;
+    uint8_t on_error;
+    uint16_t custom_len;
+    uint8_t rt;
+    uint8_t err_key;
+    <a href="vm-objects.html#vm_obj_h">vm_obj_h</a> eno;
+  } cfg;
+  uint8_t data[];
+};</code></pre>
 <p>Block descriptor header (16 bytes) followed by flexible trailing arrays.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>block_idx</code></td><td>[0..1] Visual block identifier</td></tr>
+<tr><td><code>block_type</code></td><td>[2] Palette type index</td></tr>
+<tr><td><code>in_cnt</code></td><td>[3] Input count</td></tr>
+<tr><td><code>q_cnt</code></td><td>[4] Output count</td></tr>
+<tr><td><code>en_cnt</code></td><td>[5] Enable count (0 = root, always enabled)</td></tr>
+<tr><td><code>en_mode</code></td><td>[6] <code>VM_BLK_EN_ANY</code> / _ALL</td></tr>
+<tr><td><code>on_error</code></td><td>[7] <code>VM_BLK_ERR_STOP</code> / _CONTINUE</td></tr>
+<tr><td><code>custom_len</code></td><td>[8..9] Private <code>custom_data</code> byte length</td></tr>
+<tr><td><code>rt</code></td><td>[10] Runtime status bits (<code>VM_BLK_RT_*</code>)</td></tr>
+<tr><td><code>err_key</code></td><td>[11] Runtime: the root tag of the error last reported, folded to a byte</td></tr>
+<tr><td><code>eno</code></td><td>[12..15] Output ENO object (NULL if none); [16..23] on a 64-bit PC</td></tr>
+<tr><td><code>cfg</code></td><td>Block descriptor header</td></tr>
+<tr><td><code>data</code></td><td>Trailing arrays: input accessors, output objects, enable accessors, custom data</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <section class="api" id="vm_block_type_t">
 <h4>vm_block_type_t</h4>
-<pre><code>typedef struct vm_block_type_t vm_block_type_t</code></pre>
+<pre><code>struct vm_block_type_t {
+  uint8_t id;
+  bool events;
+  uint8_t max_in;
+  uint8_t min_q;
+  uint8_t max_q;
+  uint8_t min_en;
+  uint16_t required_in;
+  uint16_t state_len;
+  <a href="#vm_block_fn">vm_block_fn</a> run;
+  <a href="#vm_block_verify_fn">vm_block_verify_fn</a> check;
+};</code></pre>
 <p>One palette entry: everything the VM knows about a block type. Each block file defines its own with <a href="#VM_BLOCK_TYPE_DEFINE"><code>VM_BLOCK_TYPE_DEFINE</code></a> (<code>vm_blocks.h</code>): its number, the body and check, the pin shape (counts, required inputs) and the size of its state struct. A built block is checked against it once at load (<code>vm_block_create</code>), so bodies never re-check their own shape.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The type's number (<code>VM_BLK_*</code>)</td></tr>
+<tr><td><code>events</code></td><td>Reads the board's events: a program with one has them queued (<code>vm_event_listen</code>)</td></tr>
+<tr><td><code>max_in</code></td><td><code>in_cnt</code> &lt;= <code>max_in</code></td></tr>
+<tr><td><code>min_q</code></td><td><code>q_cnt</code> &gt;= <code>min_q</code></td></tr>
+<tr><td><code>max_q</code></td><td><code>q_cnt</code> &lt;= <code>max_q</code></td></tr>
+<tr><td><code>min_en</code></td><td><code>en_cnt</code> &gt;= <code>min_en</code> (1: at least one enable source)</td></tr>
+<tr><td><code>required_in</code></td><td>Bit n: input n must be wired (so <code>in_cnt</code> &gt; n)</td></tr>
+<tr><td><code>state_len</code></td><td><code>custom_len</code> &gt;= <code>state_len</code></td></tr>
+<tr><td><code>run</code></td><td>Body, called every pass</td></tr>
+<tr><td><code>check</code></td><td>Extra private-state check at load; NULL = none</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="vm_block_verify_fn">
+<h4>vm_block_verify_fn</h4>
+<pre><code>typedef bool (*vm_block_verify_fn)(<a href="#vm_block_h">vm_block_h</a>)</code></pre>
+<p>Extra load-time check of a block's private state (enum ranges, cross-field rules). The shape itself is checked from <a href="#vm_block_type_t"><code>vm_block_type_t</code></a>.</p>
+</section>
+<section class="api" id="vm_block_fn">
+<h4>vm_block_fn</h4>
+<pre><code>typedef void (*vm_block_fn)(<a href="#vm_block_h">vm_block_h</a>)</code></pre>
+<p>Block execution handler signature (the run member of a <a href="#vm_block_type_t"><code>vm_block_type_t</code></a>).</p>
+</section>
+<section class="api" id="vm_block_h">
+<h4>vm_block_h</h4>
+<pre><code>typedef <a href="#vm_block_data_t">vm_block_data_t</a>* vm_block_h</code></pre>
+<p>Handle of a block: a pointer into the program arena.</p>
 </section>
 <section class="api" id="vm_block_is_enabled">
 <h4>vm_block_is_enabled</h4>
-<pre><code>bool vm_block_is_enabled(vm_block_h b)</code></pre>
+<pre><code>bool vm_block_is_enabled(<a href="#vm_block_h">vm_block_h</a> b)</code></pre>
 <p>Evaluates block enable status across <code>en_cnt</code> sources (0 = always enabled). <code>VM_BLK_EN_ANY</code>: enabled while one source is on. <code>VM_BLK_EN_ALL</code>: enabled while every source is on. A source that cannot be read counts as off and is reported against <code>b</code>.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -255,7 +333,7 @@
 </section>
 <section class="api" id="vm_block_set_eno">
 <h4>vm_block_set_eno</h4>
-<pre><code>void vm_block_set_eno(vm_block_h b, bool state)</code></pre>
+<pre><code>void vm_block_set_eno(<a href="#vm_block_h">vm_block_h</a> b, bool state)</code></pre>
 <p>Writes the block's ENO object (when it has one). Only a change is written and touched.</p>
 <h5>Parameters</h5>
 <div class="table">

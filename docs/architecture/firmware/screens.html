@@ -165,7 +165,7 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Screens and widgets</h3>
-<!-- api sys/display/sys_screen/sys_screen.h: sys_screen_add sys_screen_set sys_screen_remove sys_screen_show sys_screen_shown -->
+<!-- api sys/display/sys_screen/sys_screen.h: sys_screen_add sys_screen_set sys_screen_remove sys_screen_show sys_screen_id_t sys_screen_shown -->
 <section class="api" id="sys_screen_add">
 <h4>sys_screen_add</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_screen_add(uint8_t id, uint8_t type, uint8_t parent)</code></pre>
@@ -231,9 +231,24 @@
 <h5>Returns</h5>
 <p><code>ERR_SCREEN_ID_OUT_OF_RANGE</code>{id, max}, <code>ERR_SCREEN_NO_OBJECT</code>{id}, <code>ERR_SCREEN_NOT_A_SCREEN</code>{id}, or NULL</p>
 </section>
+<section class="api" id="sys_screen_id_t">
+<h4>sys_screen_id_t</h4>
+<pre><code>struct sys_screen_id_t {
+  uint8_t id;
+};</code></pre>
+<p><code>SCREEN_OP_REMOVE</code> and <code>SCREEN_OP_SHOW</code> args, <code>SCREEN_OP_SHOWN</code>'s answer: an object's ID.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>1 .. <code>CONFIG_SYS_SCREEN_OBJECTS_MAX</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_screen_shown">
 <h4>sys_screen_shown</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_shown(sys_screen_id_t* out)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_shown(<a href="#sys_screen_id_t">sys_screen_id_t</a>* out)</code></pre>
 <p>The screen on the display: the last one shown while it exists, else <code>SYS_SCREEN_ID_NONE</code> (none shown yet, or the one shown removed: the display's own blank screen is back).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -251,20 +266,117 @@
 <!-- api sys/display/sys_screen/sys_screen.h: sys_screen_type_e sys_screen_prop_e -->
 <section class="api" id="sys_screen_type_e">
 <h4>sys_screen_type_e</h4>
-<pre><code>typedef enum sys_screen_type_e sys_screen_type_e</code></pre>
+<pre><code>enum sys_screen_type_e {
+  SYS_SCREEN_TYPE_SCREEN = 0,
+  SYS_SCREEN_TYPE_CONTAINER = 1,
+  SYS_SCREEN_TYPE_LABEL = 2,
+  SYS_SCREEN_TYPE_BAR = 3,
+  SYS_SCREEN_TYPE_ARC = 4,
+  SYS_SCREEN_TYPE_LED = 5,
+  SYS_SCREEN_TYPE_CHART = 6,
+};</code></pre>
 <p>A widget's type. Wire format: never renumber.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_SCREEN_TYPE_SCREEN</code></td><td>A screen: a top object with no parent, shown by SHOW</td></tr>
+<tr><td><code>SYS_SCREEN_TYPE_CONTAINER</code></td><td>A plain object that holds others</td></tr>
+<tr><td><code>SYS_SCREEN_TYPE_LABEL</code></td><td>A text</td></tr>
+<tr><td><code>SYS_SCREEN_TYPE_BAR</code></td><td>A value in its range shown as a filled bar</td></tr>
+<tr><td><code>SYS_SCREEN_TYPE_ARC</code></td><td>A value in its range shown as a filled arc, a gauge</td></tr>
+<tr><td><code>SYS_SCREEN_TYPE_LED</code></td><td>A light of a colour and a brightness</td></tr>
+<tr><td><code>SYS_SCREEN_TYPE_CHART</code></td><td>The last values as a line, each value the next point</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <section class="api" id="sys_screen_prop_e">
 <h4>sys_screen_prop_e</h4>
-<pre><code>typedef enum sys_screen_prop_e sys_screen_prop_e</code></pre>
+<pre><code>enum sys_screen_prop_e {
+  SYS_SCREEN_PROP_X = 1,
+  SYS_SCREEN_PROP_Y = 2,
+  SYS_SCREEN_PROP_WIDTH = 3,
+  SYS_SCREEN_PROP_HEIGHT = 4,
+  SYS_SCREEN_PROP_TEXT = 5,
+  SYS_SCREEN_PROP_VALUE = 6,
+  SYS_SCREEN_PROP_TEXT_COLOR = 7,
+  SYS_SCREEN_PROP_BG_COLOR = 8,
+  SYS_SCREEN_PROP_BORDER_COLOR = 9,
+  SYS_SCREEN_PROP_INDICATOR_COLOR = 10,
+  SYS_SCREEN_PROP_FONT = 11,
+  SYS_SCREEN_PROP_RANGE = 12,
+  SYS_SCREEN_PROP_POINTS = 13,
+  SYS_SCREEN_PROP_RADIUS = 14,
+  SYS_SCREEN_PROP_BORDER_WIDTH = 15,
+  SYS_SCREEN_PROP_VISIBLE = 16,
+  SYS_SCREEN_PROP_SAMPLE = 17,
+  SYS_SCREEN_PROP_SPAN = 18,
+  SYS_SCREEN_PROP_FIT = 19,
+  SYS_SCREEN_PROP_AXES = 20,
+  SYS_SCREEN_PROP_SAMPLE_2 = 21,
+  SYS_SCREEN_PROP_INDICATOR_COLOR_2 = 22,
+  SYS_SCREEN_PROP_ONE_SCALE = 23,
+};</code></pre>
 <p>An object's property (<code>SCREEN_OP_SET</code>): its value is the bytes after the head, packed, little-endian. A colour is a u32 0xRRGGBB. Width, height, colours, font, radius and border width take 0 bytes to reset back to the engine's default (or inherited). Wire format: never renumber.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_SCREEN_PROP_X</code></td><td>i16 x: in its parent, px; every widget</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_Y</code></td><td>i16 y: in its parent, px; every widget</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_WIDTH</code></td><td>i16 w (or empty to reset): px; every widget</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_HEIGHT</code></td><td>i16 h (or empty to reset): px; every widget</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_TEXT</code></td><td>UTF-8 bytes, no NUL, up to <code>CONFIG_SYS_SCREEN_TEXT_MAX</code>; a label</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_VALUE</code></td><td>i32: a bar's and an arc's in their range (the engine clamps), a LED's brightness 0..255 (the engine clamps to its dimmest)</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_TEXT_COLOR</code></td><td>u32 0xRRGGBB (or empty to reset), inherited; a screen, a container, a label</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_BG_COLOR</code></td><td>u32 0xRRGGBB (or empty to reset), opaque; a screen, a container, a label, a chart, a bar's and an arc's track</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_BORDER_COLOR</code></td><td>u32 0xRRGGBB (or empty to reset); a container, a chart</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_INDICATOR_COLOR</code></td><td>u32 0xRRGGBB (or empty to reset): a bar's and an arc's filled part, a LED's light, a chart's line</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_FONT</code></td><td>u8 <code>sys_screen_font_e</code> (or empty to reset), inherited; a screen, a container, a label</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_RANGE</code></td><td>i32 min, i32 max: a bar's and an arc's value, a chart's height while its scale does not fit the values; 0..100 until set</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_POINTS</code></td><td>u16, the points a chart shows (0 is 1); 10 until set; each takes 8 bytes of the pool for each line</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_RADIUS</code></td><td>i16 px of the corners (or empty to reset), 0 .. <code>SYS_SCREEN_RADIUS_ROUND</code>; a container</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_BORDER_WIDTH</code></td><td>i16 px (or empty to reset), not negative; a container</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_VISIBLE</code></td><td>u8: 1 shown (until set), 0 hidden with everything inside it; every widget</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_SAMPLE</code></td><td>f32: a chart's value now, its next point; with a time shown the chart takes its points itself, and the value holds until the next</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_SPAN</code></td><td>u16 s: the time a chart shows, its points as far apart in time; 0 (until set): a point for each value</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_FIT</code></td><td>u8: 1 a chart's scale fits the values it shows, in round numbers; 0 (until set) it is its range</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_AXES</code></td><td>u8: 1 a chart has its values at the left and, with a time shown, the time below; 0 (until set) lines alone</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_SAMPLE_2</code></td><td>f32: a chart's second value now, as SAMPLE; its line is there from the first one on</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_INDICATOR_COLOR_2</code></td><td>u32 0xRRGGBB (or empty to reset): a chart's second line</td></tr>
+<tr><td><code>SYS_SCREEN_PROP_ONE_SCALE</code></td><td>u8: 1 a chart's lines share the scale that fits them; 0 (until set) the second has its own, its values at the right</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <!-- /api -->
 <h3>Drawing</h3>
-<!-- api sys/display/sys_render/sys_render.h: sys_render_install sys_render_start sys_render_stop sys_render_reset sys_render_lock sys_render_unlock -->
+<!-- api sys/display/sys_render/sys_render.h: sys_render_install_t sys_render_install sys_render_start sys_render_stop sys_render_reset sys_render_lock sys_render_unlock -->
+<section class="api" id="sys_render_install_t">
+<h4>sys_render_install_t</h4>
+<pre><code>struct sys_render_install_t {
+  uint8_t display;
+  uint8_t touch;
+  uint32_t heap_bytes;
+  uint8_t refresh_hz;
+};</code></pre>
+<p>The args of <a href="#sys_render_install"><code>sys_render_install</code></a>, and the answer of <code>sys_render_get_install</code>.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>display</code></td><td>Display device (contract DISPLAY)</td></tr>
+<tr><td><code>touch</code></td><td>Touch device (contract TOUCH)</td></tr>
+<tr><td><code>heap_bytes</code></td><td>The engine's one pool (objects, styles, caches): <code>CONFIG_SYS_RENDER_HEAP_BYTES_MIN</code> .. _MAX</td></tr>
+<tr><td><code>refresh_hz</code></td><td>Frames a second at most: <code>CONFIG_SYS_RENDER_REFRESH_HZ_MIN</code> .. _MAX</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_render_install">
 <h4>sys_render_install</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_render_install(const sys_render_install_t* install)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_render_install(const <a href="#sys_render_install_t">sys_render_install_t</a>* install)</code></pre>
 <p>Installs the render on a display: reads its GEOMETRY and ORIENTATION, takes the pool and the draw buffers, starts the engine and listens to the display's events. The state becomes STOPPED. A failure frees everything it made and leaves the adapter EMPTY.</p>
 <h5>Parameters</h5>
 <div class="table">

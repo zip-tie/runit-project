@@ -93,7 +93,7 @@
 <!-- api sys/sys_watch/sys_watch.h: sys_watch_read sys_watch_stale -->
 <section class="api" id="sys_watch_read">
 <h4>sys_watch_read</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_watch_read(uint8_t board, cmd_in_t read, void* buf, uint32_t cap, uint32_t* len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_watch_read(uint8_t board, <a href="router.html#cmd_in_t">cmd_in_t</a> read, void* buf, uint32_t cap, uint32_t* len)</code></pre>
 <p>Reads a remote value from the local watch cache (<code>sys_watch.md</code> "Cached reads"). Never blocks on the wire: First call for <code>(board, read)</code> claims a client slot and asynchronously sends WATCH ADD (<code>ON_CHANGE</code>, period <code>CONFIG_SYS_WATCH_READ_PERIOD_MS</code>, <code>max_silence</code> 2x), returning <code>ERR_WATCH_NO_VALUE</code>. Before the first PUSH entry after that ADD's OK, returns <code>ERR_WATCH_NO_VALUE</code>. After a write (<a href="#sys_watch_stale"><code>sys_watch_stale()</code></a>) it returns the value from before the write until the first entry read after it arrives. Nothing newer than 3 * <code>CONFIG_SYS_WATCH_READ_PERIOD_MS</code> (no entry since ADD's OK, or the last one that old): the watch is added again and this read returns <code>ERR_WATCH_STALE</code> (it had an entry) or <code>ERR_WATCH_NO_VALUE</code>. An answer longer than <code>SYS_WATCH_COPY_MAX</code> returns <code>ERR_CMD_OUT_FULL</code>. If the latest entry was an error record from <code>board</code>, returns that chain wrapped in <code>ERR_REMOTE</code>{board, 0}. A read not read for <code>CONFIG_SYS_WATCH_IDLE_MS</code> is REMOVEd from <code>board</code> and its slot freed.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -112,7 +112,7 @@
 </section>
 <section class="api" id="sys_watch_stale">
 <h4>sys_watch_stale</h4>
-<pre><code>void sys_watch_stale(uint8_t board, cmd_in_t write, uint32_t target_len)</code></pre>
+<pre><code>void sys_watch_stale(uint8_t board, <a href="router.html#cmd_in_t">cmd_in_t</a> write, uint32_t target_len)</code></pre>
 <p>Reads anew every cached read on <code>board</code> whose command shares <code>write.data[0]</code> (router key) and <code>write.data[2 .. 2 + target_len - 1]</code>: its watch is added again. The entries taken after that ADD's OK were read after the write, and the first comes at once. The value held is served until then, an error held is dropped. Call when a write's answer arrives from <code>board</code>.</p>
 <h5>Parameters</h5>
 <div class="table">

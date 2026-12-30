@@ -75,10 +75,31 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Settings and history</h3>
+<!-- api sys/sys_log/router/sys_log_router.h: sys_log_cfg_t -->
+<section class="api" id="sys_log_cfg_t">
+<h4>sys_log_cfg_t</h4>
+<pre><code>struct sys_log_cfg_t {
+  uint8_t level;
+  uint8_t mirror_serial;
+  uint8_t trace_errors;
+};</code></pre>
+<p>CONFIG args and answer. Stored record <code>SYS_ACTIONS_ID_LOG</code> holds [<code>MODULE_ID_LOG</code>][<code>CMD_DIR_WRITE</code>][<code>OP_CONFIG</code>][<code>sys_log_cfg_t</code>].</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>level</code></td><td>Log level (0=None, 1=Error, 2=Warn, 3=Info, 4=Debug, 5=Verbose)</td></tr>
+<tr><td><code>mirror_serial</code></td><td>1 = mirror to console UART, 0 = disabled</td></tr>
+<tr><td><code>trace_errors</code></td><td>1 = print error chains as log lines, 0 = disabled</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
 <!-- api sys/sys_log/sys_log.h: sys_log_set sys_log_get sys_log_report sys_log_error_get -->
 <section class="api" id="sys_log_set">
 <h4>sys_log_set</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_log_set(const sys_log_cfg_t* cfg)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_log_set(const <a href="#sys_log_cfg_t">sys_log_cfg_t</a>* cfg)</code></pre>
 <p>Applies the options at once (not stored: the app saves the CONFIG write frame as a record).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -93,7 +114,7 @@
 </section>
 <section class="api" id="sys_log_get">
 <h4>sys_log_get</h4>
-<pre><code>void sys_log_get(sys_log_cfg_t* out)</code></pre>
+<pre><code>void sys_log_get(<a href="#sys_log_cfg_t">sys_log_cfg_t</a>* out)</code></pre>
 <p>The options in force.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -106,7 +127,7 @@
 </section>
 <section class="api" id="sys_log_report">
 <h4>sys_log_report</h4>
-<pre><code>void sys_log_report(<a href="errors.html#err_h">err_h</a> chain, const cmd_req_t* cmd)</code></pre>
+<pre><code>void sys_log_report(<a href="errors.html#err_h">err_h</a> chain, const <a href="router.html#cmd_req_t">cmd_req_t</a>* cmd)</code></pre>
 <p>A reported error chain as a record (<code>err_record_cmd</code>, <code>cmd</code> the command it came from, or NULL, cut to <code>ERR_RECORD_MAX</code>): kept in the history read by <code>OP_ERRORS</code> (the latest <code>CONFIG_SYS_LOG_ERRORS_KEPT</code>, the oldest dropped) and sent out of ERRORS. The error sink's call. Any task; never reports.</p>
 <h5>Parameters</h5>
 <div class="table">

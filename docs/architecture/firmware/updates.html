@@ -93,7 +93,7 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Update</h3>
-<!-- api sys/sys_update/sys_update.h: sys_update_begin sys_update_write sys_update_end sys_update_abort sys_update_confirm sys_update_info -->
+<!-- api sys/sys_update/sys_update.h: sys_update_begin sys_update_write sys_update_end sys_update_abort sys_update_confirm sys_update_info_t sys_update_info -->
 <section class="api" id="sys_update_begin">
 <h4>sys_update_begin</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_update_begin(uint32_t size, uint32_t packed)</code></pre>
@@ -142,9 +142,32 @@
 <pre><code><a href="errors.html#err_h">err_h</a> sys_update_confirm(void)</code></pre>
 <p>Keeps the firmware that runs: a client reached it after the update.</p>
 </section>
+<section class="api" id="sys_update_info_t">
+<h4>sys_update_info_t</h4>
+<pre><code>struct sys_update_info_t {
+  uint8_t state;
+  uint8_t confirmed;
+  uint32_t room;
+  uint32_t taken;
+  uint32_t build;
+};</code></pre>
+<p>The answer of INFO.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>state</code></td><td><a href="#sys_update_state_e"><code>sys_update_state_e</code></a></td></tr>
+<tr><td><code>confirmed</code></td><td>1: the firmware that runs is kept; 0: it is new, and a restart now brings the one before back</td></tr>
+<tr><td><code>room</code></td><td>The largest firmware this board takes; 0: its flash has one slot only, so USB alone updates it</td></tr>
+<tr><td><code>taken</code></td><td>Bytes taken of the packed firmware that comes in</td></tr>
+<tr><td><code>build</code></td><td>Which firmware runs: the first 4 bytes of its SHA-256</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_update_info">
 <h4>sys_update_info</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_update_info(sys_update_info_t* info)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_update_info(<a href="#sys_update_info_t">sys_update_info_t</a>* info)</code></pre>
 <p>Where the update is and what runs.</p>
 </section>
 <!-- /api -->

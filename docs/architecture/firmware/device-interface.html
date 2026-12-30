@@ -150,7 +150,7 @@ SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code><
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>What a driver is</h3>
-<!-- api sys/sys_device/sys_device_driver.h: sys_device_type_t SYS_DEVICE_TYPE_DECLARE SYS_DEVICE_TYPE_DEFINE sys_device_op_t -->
+<!-- api sys/sys_device/sys_device_driver.h: sys_device_type_t SYS_DEVICE_TYPE_DECLARE SYS_DEVICE_TYPE_DEFINE sys_device_type_entry_t sys_device_op_t -->
 <section class="api" id="sys_device_type_t">
 <h4>sys_device_type_t</h4>
 <pre><code>struct sys_device_type_t {
@@ -193,6 +193,23 @@ SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code><
 <p>Defines the type of the driver with prefix NAME and adds it under <code>NAME_TYPE</code> to the linker set <code>sys_device_types</code> (<code>linker_set.h</code>; nothing runs before <code>app_main</code>): the last line of the driver's source. The sizes come from the types (<code>cfg_t</code>, <code>SYS_DEVICE_CTX</code>), the op count from the table. The hooks are the driver's, typed: <a href="errors.html#err_h"><code>err_h</code></a> create(<code>uint8_t</code> id, <code>SYS_DEVICE_CTX*</code> c, const <code>cfg_t*</code> cfg) builds the device (<a href="#sys_device_type_t"><code>sys_device_type_t</code></a>.create); <code>cfg</code> is the frame's bytes, read in place <a href="errors.html#err_h"><code>err_h</code></a> suspend(<code>SYS_DEVICE_CTX*</code> c) the safe state, and the device's last state <a href="errors.html#err_h"><code>err_h</code></a> resume(<code>SYS_DEVICE_CTX*</code> c) back to work All three are required. The component must be linked as <code>WHOLE_ARCHIVE</code>: nothing references it, and the linker would leave its entry out.</p>
 <h5>Example</h5>
 <pre><code>SYS_DEVICE_TYPE_DEFINE(PCA9685, pca9685_cfg_t, create, suspend, resume, k_ops)</code></pre>
+</section>
+<section class="api" id="sys_device_type_entry_t">
+<h4>sys_device_type_entry_t</h4>
+<pre><code>struct sys_device_type_entry_t {
+  uint16_t id;
+  const <a href="#sys_device_type_t">sys_device_type_t</a>* type;
+};</code></pre>
+<p>A type and its ID (CREATE, INFO) in the linker set <code>sys_device_types</code> (<code>linker_set.h</code>): <a href="#SYS_DEVICE_TYPE_DEFINE"><code>SYS_DEVICE_TYPE_DEFINE</code></a> adds one; the registry walks the set.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>The type ID, as its driver declared it</td></tr>
+<tr><td><code>type</code></td><td>The type it names</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <section class="api" id="sys_device_op_t">
 <h4>sys_device_op_t</h4>
@@ -240,10 +257,36 @@ SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code><
 </section>
 <!-- /api -->
 <h3>What it takes</h3>
-<!-- api sys/sys_device/sys_device_driver.h: sys_device_res_add sys_device_require_op -->
+<!-- api sys/sys_device/sys_device_driver.h: sys_device_res_f sys_device_res_t sys_device_res_add sys_device_require_op -->
+<section class="api" id="sys_device_res_f">
+<h4>sys_device_res_f</h4>
+<pre><code>typedef <a href="errors.html#err_h">err_h</a> (*sys_device_res_f)(void* arg)</code></pre>
+<p>Gives back one resource of a device: <code>arg</code> is what it was added with. It releases only what was taken (a resource is added before it is taken, so the function is guarded by the resource's own state).</p>
+<h5>Returns</h5>
+<p>The error of the release; the other resources are still released</p>
+</section>
+<section class="api" id="sys_device_res_t">
+<h4>sys_device_res_t</h4>
+<pre><code>struct sys_device_res_t {
+  struct sys_device_res_s* next;
+  <a href="#sys_device_res_f">sys_device_res_f</a> release;
+  void* arg;
+};</code></pre>
+<p>A resource of a device, in the driver's struct (zeroed: not added). Its fields are the registry's.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>next</code></td><td>The next resource of the device, the last added first</td></tr>
+<tr><td><code>release</code></td><td>NULL: not added</td></tr>
+<tr><td><code>arg</code></td><td>Passed to <code>release</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_device_res_add">
 <h4>sys_device_res_add</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_device_res_add(uint8_t owner, sys_device_res_t* res, sys_device_res_f release, void* arg)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_res_add(uint8_t owner, <a href="#sys_device_res_t">sys_device_res_t</a>* res, <a href="#sys_device_res_f">sys_device_res_f</a> release, void* arg)</code></pre>
 <p>Makes <code>res</code> a resource of device <code>owner</code>: the registry calls <code>release(arg)</code> when the device is removed and when its create() fails, the last added first, with the lock of <code>owner</code> held and the driver's struct still there. Called from the owner's create() (or an op of it), before the resource is taken; a driver has no teardown of its own.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -324,14 +367,31 @@ SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code><
 <h5>Returns</h5>
 <p>As <a href="device-registry.html#SYS_DEVICE_GET"><code>SYS_DEVICE_GET</code></a></p>
 <h5>Example</h5>
-<pre><code>io_voltage_args_t v; <a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_IO_READ(pin, OP_VOLTAGE, &amp;v));</code></pre>
+<pre><code><a href="contract-io.html#io_voltage_args_t">io_voltage_args_t</a> v; <a href="errors.html#ERR_TRY">ERR_TRY</a>(SYS_IO_READ(pin, OP_VOLTAGE, &amp;v));</code></pre>
 </section>
 <!-- /api -->
 <h3>Timers</h3>
-<!-- api sys/sys_device_timer/sys_device_timer.h: sys_device_timer_init -->
+<!-- api sys/sys_device_timer/sys_device_timer.h: sys_device_timer_t sys_device_timer_init -->
+<section class="api" id="sys_device_timer_t">
+<h4>sys_device_timer_t</h4>
+<pre><code>struct sys_device_timer_t {
+  <a href="#sys_device_res_t">sys_device_res_t</a> res;
+  <a href="core-tools.html#board_timer_t">board_timer_t</a> timer;
+};</code></pre>
+<p>A device's timer: a board timer (<code>board_timer.h</code>) whose expiry is a step of its owner (<code>sys_device_step</code>), and a resource of it. The timers' task writes the op (no args) to the owner by its ID and generation, under the device's lock, only when the device takes it now: a step is skipped, with no error, when the device is busy (another task holds its lock), suspended, refused by the safe-state sweep, or gone (a device created later under its ID included). So a busy device never holds up the other timers for its own slot lock (nested ops on dependencies inside the step still wait up to <code>CONFIG_SYS_DEVICE_LOCK_TIMEOUT_MS</code>), and the step's handler runs only on a working device: it needs no flag of its own for the safe state. The registry stops the timer when the owner is removed or its create() fails, before it frees the struct the timer is in: a driver never does. The op is the driver's own and <code>SYS_DEVICE_OP_LOCAL</code> (not a command). Use <code>sys_device_timer_start()</code> (periodic): since skipped steps drop a tick cleanly, a one-shot timer would lose a missed step permanently; the handler stops the timer on completion or failure. A device's timer, in the driver's struct (zeroed: not set up).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>res</code></td><td>The timer as a resource of its owner: the registry's</td></tr>
+<tr><td><code>timer</code></td><td>Underlying board timer</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_device_timer_init">
 <h4>sys_device_timer_init</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_device_timer_init(uint8_t owner, sys_device_timer_t* t, uint16_t op)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_timer_init(uint8_t owner, <a href="#sys_device_timer_t">sys_device_timer_t</a>* t, uint16_t op)</code></pre>
 <p>Sets up a stopped timer of device <code>owner</code> whose expiry is the step <code>op</code> of it. Called from the owner's create(), which already has the device's generation (<code>sys_device_gen</code>).</p>
 <h5>Parameters</h5>
 <div class="table">

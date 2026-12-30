@@ -81,7 +81,7 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Panel</h3>
-<!-- api sys/devices_contracts/sys_display_contract/sys_display_contract.h: sys_display_set_backlight sys_display_set_orientation sys_display_flush sys_display_health_e -->
+<!-- api sys/devices_contracts/sys_display_contract/sys_display_contract.h: sys_display_set_backlight sys_display_set_orientation display_flush_done_f display_window_t sys_display_flush sys_display_health_e -->
 <section class="api" id="sys_display_set_backlight">
 <h4>sys_display_set_backlight</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_display_set_backlight(uint8_t device, uint16_t brightness_duty)</code></pre>
@@ -114,10 +114,44 @@
 <h5>Returns</h5>
 <p><code>ERR_RANGE</code> for an orientation past 270 deg, or the error of the device write</p>
 </section>
+<section class="api" id="display_flush_done_f">
+<h4>display_flush_done_f</h4>
+<pre><code>typedef void (*display_flush_done_f)(void* ctx)</code></pre>
+<p>End of an accepted FLUSH: once, from the transfer-done ISR (give a semaphore, nothing else). Never for a refused FLUSH, never after RESET returns. No error: nothing is known after a transfer was accepted.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ctx</code></td><td>The FLUSH's <code>done_ctx</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="display_window_t">
+<h4>display_window_t</h4>
+<pre><code>struct display_window_t {
+  uint16_t x1;
+  uint16_t y1;
+  uint16_t x2;
+  uint16_t y2;
+};</code></pre>
+<p>A rectangle of the panel, both corners included.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>x1</code></td><td>Left column</td></tr>
+<tr><td><code>y1</code></td><td>Top row</td></tr>
+<tr><td><code>x2</code></td><td>Right column</td></tr>
+<tr><td><code>y2</code></td><td>Bottom row</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_display_flush">
 <h4>sys_display_flush</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_display_flush(uint8_t device, const void* pixels, uint32_t len,
-                        const display_window_t* window, display_flush_done_f done, void* done_ctx)</code></pre>
+                        const <a href="#display_window_t">display_window_t</a>* window, <a href="#display_flush_done_f">display_flush_done_f</a> done, void* done_ctx)</code></pre>
 <p>Draws a window of pixels on the panel (op FLUSH). It returns once the driver has queued the transfer; <code>done</code> is called from its interrupt when it ends, and the pixels stay untouched until then.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -137,8 +171,24 @@
 </section>
 <section class="api" id="sys_display_health_e">
 <h4>sys_display_health_e</h4>
-<pre><code>typedef enum sys_display_health_e sys_display_health_e</code></pre>
+<pre><code>enum sys_display_health_e {
+  SYS_DISPLAY_HEALTH_UNKNOWN = 0,
+  SYS_DISPLAY_HEALTH_OK = 1,
+  SYS_DISPLAY_HEALTH_NO_ANSWER = 2,
+  SYS_DISPLAY_HEALTH_RESTARTED = 3,
+};</code></pre>
 <p>What HEALTH answers.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_DISPLAY_HEALTH_UNKNOWN</code></td><td>The module cannot be read (SDO not wired): not checked</td></tr>
+<tr><td><code>SYS_DISPLAY_HEALTH_OK</code></td><td>The panel answers and runs as the driver set it</td></tr>
+<tr><td><code>SYS_DISPLAY_HEALTH_NO_ANSWER</code></td><td>Nothing answers: the cable or the module's power is off</td></tr>
+<tr><td><code>SYS_DISPLAY_HEALTH_RESTARTED</code></td><td>The panel answers but runs no more: it lost its power and needs a RESET</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <!-- /api -->
 </details>

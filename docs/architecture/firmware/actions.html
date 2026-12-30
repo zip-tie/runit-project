@@ -241,7 +241,7 @@
 </section>
 <!-- /api -->
 <h3>Read</h3>
-<!-- api sys/sys_actions/sys_actions.h: sys_actions_list sys_actions_info sys_actions_read -->
+<!-- api sys/sys_actions/sys_actions.h: sys_actions_list sys_actions_info_t sys_actions_info sys_actions_read -->
 <section class="api" id="sys_actions_list">
 <h4>sys_actions_list</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_actions_list(uint32_t start, uint32_t* ids, uint16_t cap, uint16_t* count,
@@ -262,9 +262,30 @@
 <h5>Returns</h5>
 <p>The error of the read</p>
 </section>
+<section class="api" id="sys_actions_info_t">
+<h4>sys_actions_info_t</h4>
+<pre><code>struct sys_actions_info_t {
+  uint16_t bytes;
+  uint16_t count;
+  uint32_t crc32;
+  uint8_t runs;
+};</code></pre>
+<p>What INFO answers: a stored record (packed, little-endian).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>bytes</code></td><td>Image size in bytes</td></tr>
+<tr><td><code>count</code></td><td>Frame count</td></tr>
+<tr><td><code>crc32</code></td><td>CRC-32 of image</td></tr>
+<tr><td><code>runs</code></td><td>1: this firmware runs it; 0: another version stored it (<code>ERR_ACTION_FIRMWARE</code>)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_actions_info">
 <h4>sys_actions_info</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_info(uint32_t id, sys_actions_info_t* out)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_actions_info(uint32_t id, <a href="#sys_actions_info_t">sys_actions_info_t</a>* out)</code></pre>
 <p>Reads size, frame count and CRC of a stored record, and whether this firmware runs it.</p>
 <h5>Parameters</h5>
 <div class="table">

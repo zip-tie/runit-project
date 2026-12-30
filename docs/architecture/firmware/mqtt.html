@@ -174,10 +174,15 @@
 </section>
 <!-- /api -->
 <h3>Channels</h3>
-<!-- api sys/sys_mqtt/sys_mqtt_link.h: sys_mqtt_link_open sys_mqtt_link_close sys_mqtt_link_send sys_mqtt_link_publish -->
+<!-- api sys/sys_mqtt/sys_mqtt_link.h: sys_mqtt_link_rx_t sys_mqtt_link_open sys_mqtt_link_close sys_mqtt_link_send sys_mqtt_link_publish -->
+<section class="api" id="sys_mqtt_link_rx_t">
+<h4>sys_mqtt_link_rx_t</h4>
+<pre><code>typedef void (*sys_mqtt_link_rx_t)(void* ctx, const uint8_t* data, uint32_t len)</code></pre>
+<p>A channel's reader, on the worker task: one message in (<code>data</code>, <code>len</code>), or with <code>data</code> NULL the link's state (<code>len</code> != 0: online).</p>
+</section>
 <section class="api" id="sys_mqtt_link_open">
 <h4>sys_mqtt_link_open</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_open(uint8_t id, const char* pub, const char* sub, sys_mqtt_link_rx_t rx,
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_open(uint8_t id, const char* pub, const char* sub, <a href="#sys_mqtt_link_rx_t">sys_mqtt_link_rx_t</a> rx,
                          void* ctx)</code></pre>
 <p>Opens channel <code>id</code>: <code>pub</code> the topic it publishes on, <code>sub</code> the filter it hears ("" = none; not both). <code>sub</code> is a filter ("+" a level, "#" the rest; <code>sys_mqtt_topic.h</code>); every channel it matches gets a message, a filter shared by channels is subscribed once and kept while one hears it. <code>pub</code> has no wildcard but for a last level "+", filled when a message is sent with the level the last "+" of <code>sub</code> took from the last message in. <code>id</code> is not open already (the registry's ids are unique); the calls below on it come only while it is open.</p>
 <h5>Parameters</h5>
@@ -210,7 +215,7 @@
 </section>
 <section class="api" id="sys_mqtt_link_send">
 <h4>sys_mqtt_link_send</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_send(uint8_t id, cmd_in_t head, cmd_in_t body, uint8_t flags, uint32_t wait_ms)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_send(uint8_t id, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body, uint8_t flags, uint32_t wait_ms)</code></pre>
 <p>Queues a message on channel <code>id</code>'s publish topic (<code>CMD_SEND_URGENT</code>: before the others). No room: it waits up to <code>wait_ms</code> (<code>CMD_SEND_NOWAIT</code>: not at all), then <code>ERR_BUSY</code>. <code>CMD_SEND_SPARE</code>: <code>ERR_BUSY</code> at once when it would take the queue past half. Before the link is first online: <code>ERR_MQTT_NOT_CONNECTED</code>. A "/+" channel with no peer yet drops the message and returns NULL.</p>
 <h5>Parameters</h5>
 <div class="table">

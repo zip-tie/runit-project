@@ -88,20 +88,100 @@
 <h2 id="reference">Reference</h2>
 <details class="ref">
 <summary>Accessors in C</summary>
-<!-- api vm/vm_core/obj/vm_obj_access_core.h: vm_index_kind_e vm_obj_payload_t vm_acc_resolve -->
+<!-- api vm/vm_core/obj/vm_obj_access_core.h: vm_index_kind_e vm_obj_payload_t vm_accessor_t vm_index_t vm_acc_resolve -->
 <section class="api" id="vm_index_kind_e">
 <h4>vm_index_kind_e</h4>
-<pre><code>typedef enum vm_index_kind_e vm_index_kind_e</code></pre>
+<pre><code>enum vm_index_kind_e {
+  VM_IDX_LITERAL = 0,
+  VM_IDX_REF = 1,
+  VM_IDX_NAME = 2,
+};</code></pre>
 <p>Kind of index step inside an accessor path.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>VM_IDX_LITERAL</code></td><td>Literal index: a fixed array position</td></tr>
+<tr><td><code>VM_IDX_REF</code></td><td>Accessor reference: read another accessor to obtain the index</td></tr>
+<tr><td><code>VM_IDX_NAME</code></td><td>Child name: find a child object by its tag</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <section class="api" id="vm_obj_payload_t">
 <h4>vm_obj_payload_t</h4>
-<pre><code>typedef struct vm_obj_payload_t vm_obj_payload_t</code></pre>
+<pre><code>struct vm_obj_payload_t {
+  void* ptr;
+  <a href="vm-objects.html#vm_obj_h">vm_obj_h</a> owner;
+  uint16_t count;
+  uint8_t type;
+  uint8_t _pad;
+};</code></pre>
 <p>Where a value lives: address in arena, owning object, element count, type (12 bytes).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ptr</code></td><td>Data address, or NULL when unresolved</td></tr>
+<tr><td><code>owner</code></td><td>Object the payload's bytes belong to</td></tr>
+<tr><td><code>count</code></td><td>Number of <code>type</code> elements available at ptr</td></tr>
+<tr><td><code>type</code></td><td><a href="vm-objects.html#vm_obj_t_e"><code>vm_obj_t_e</code></a></td></tr>
+<tr><td><code>_pad</code></td><td>Padding to 12 bytes</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="vm_accessor_t">
+<h4>vm_accessor_t</h4>
+<pre><code>struct vm_accessor_t {
+  uint16_t id;
+  uint8_t count;
+  uint8_t flags;
+  const <a href="#vm_index_t">vm_index_t</a>* indices;
+  <a href="#vm_obj_payload_t">vm_obj_payload_t</a> c_payload;
+};</code></pre>
+<p>An accessor, in memory. Its wire form is <code>vm_wire_acc_t</code> (<code>vm_wire.h</code>).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>id</code></td><td>Root object ID</td></tr>
+<tr><td><code>count</code></td><td>Number of index steps</td></tr>
+<tr><td><code>flags</code></td><td><code>VM_ACC_F_*</code></td></tr>
+<tr><td><code>indices</code></td><td><code>count</code> steps, right after the accessor in the arena</td></tr>
+<tr><td><code>c_payload</code></td><td><code>VM_ACC_F_CACHED</code>: fixed path resolved at load (arena objects never move)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="vm_index_t">
+<h4>vm_index_t</h4>
+<pre><code>struct vm_index_t {
+  uint8_t kind;
+  uint8_t name_len;
+  union {
+    uint32_t value;
+    const <a href="#vm_accessor_t">vm_accessor_t</a>* ref;
+    const char* name;
+  };
+};</code></pre>
+<p>One resolved path step, in memory. Its wire form is <code>vm_wire_idx_*</code>_t (<code>vm_wire.h</code>); this layout only feeds the arena size.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>kind</code></td><td><a href="#vm_index_kind_e"><code>vm_index_kind_e</code></a></td></tr>
+<tr><td><code>name_len</code></td><td><code>VM_IDX_NAME</code>: length of name</td></tr>
+<tr><td><code>value</code></td><td>Step operand selected by <code>kind</code> <code>VM_IDX_LITERAL</code>: fixed index</td></tr>
+<tr><td><code>ref</code></td><td><code>VM_IDX_REF</code>: resolved at load</td></tr>
+<tr><td><code>name</code></td><td><code>VM_IDX_NAME</code>: NUL-terminated copy in the arena</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <section class="api" id="vm_acc_resolve">
 <h4>vm_acc_resolve</h4>
-<pre><code>__always_inline <a href="errors.html#err_h">err_h</a> vm_acc_resolve(const vm_accessor_t* acc, <a href="#vm_obj_payload_t">vm_obj_payload_t</a>* out)</code></pre>
+<pre><code>__always_inline <a href="errors.html#err_h">err_h</a> vm_acc_resolve(const <a href="#vm_accessor_t">vm_accessor_t</a>* acc, <a href="#vm_obj_payload_t">vm_obj_payload_t</a>* out)</code></pre>
 <p>Resolves where an accessor points. Fixed paths (no steps, or one literal step on root) were cached at load (<code>VM_ACC_F_CACHED</code>, <code>vm_accessor_bind</code>) and copy in one step; all others are walked.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -129,7 +209,7 @@
 </section>
 <section class="api" id="vm_obj_get_obj">
 <h4>vm_obj_get_obj</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_get_obj(vm_obj_h* target, const vm_accessor_t* source)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_get_obj(<a href="vm-objects.html#vm_obj_h">vm_obj_h</a>* target, const <a href="#vm_accessor_t">vm_accessor_t</a>* source)</code></pre>
 <p>The object an accessor names; a path ending on a PTR element names the object in that cell.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -145,7 +225,7 @@
 </section>
 <section class="api" id="vm_obj_link_direct">
 <h4>vm_obj_link_direct</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_link_direct(vm_obj_h cell, uint16_t index, vm_obj_h child)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> vm_obj_link_direct(<a href="vm-objects.html#vm_obj_h">vm_obj_h</a> cell, uint16_t index, <a href="vm-objects.html#vm_obj_h">vm_obj_h</a> child)</code></pre>
 <p>Links <code>child</code> directly into slot <code>index</code> of pointer object <code>cell</code>.</p>
 <h5>Parameters</h5>
 <div class="table">

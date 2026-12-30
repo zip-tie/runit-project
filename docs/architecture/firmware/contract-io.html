@@ -163,7 +163,7 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>A pin</h3>
-<!-- api sys/devices_contracts/sys_io_contract/sys_io_contract.h: sys_io_pin_t sys_io_mode_e sys_io_get_level sys_io_get_voltage -->
+<!-- api sys/devices_contracts/sys_io_contract/sys_io_contract.h: sys_io_pin_t sys_io_mode_e sys_io_get_level sys_io_get_voltage io_voltage_args_t -->
 <section class="api" id="sys_io_pin_t">
 <h4>sys_io_pin_t</h4>
 <pre><code>struct sys_io_pin_t {
@@ -183,8 +183,34 @@
 </section>
 <section class="api" id="sys_io_mode_e">
 <h4>sys_io_mode_e</h4>
-<pre><code>typedef enum sys_io_mode_e sys_io_mode_e</code></pre>
+<pre><code>enum sys_io_mode_e {
+  SYS_IO_MODE_INPUT = 0,
+  SYS_IO_MODE_INPUT_PULLUP = 1,
+  SYS_IO_MODE_INPUT_PULLDOWN = 2,
+  SYS_IO_MODE_OUTPUT_PUSH_PULL = 3,
+  SYS_IO_MODE_OUTPUT_OPEN_DRAIN = 4,
+  SYS_IO_MODE_OUTPUT_OPEN_DRAIN_PULLUP = 5,
+  SYS_IO_MODE_PWM = 6,
+  SYS_IO_MODE_ADC = 7,
+  SYS_IO_MODE_DAC = 8,
+};</code></pre>
 <p>Mode of an IO pin (<code>sys_io_mode_e</code>), set by the MODE op.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_IO_MODE_INPUT</code></td><td>Digital input</td></tr>
+<tr><td><code>SYS_IO_MODE_INPUT_PULLUP</code></td><td>Digital input with pull-up resistor</td></tr>
+<tr><td><code>SYS_IO_MODE_INPUT_PULLDOWN</code></td><td>Digital input with pull-down resistor</td></tr>
+<tr><td><code>SYS_IO_MODE_OUTPUT_PUSH_PULL</code></td><td>Digital output push-pull</td></tr>
+<tr><td><code>SYS_IO_MODE_OUTPUT_OPEN_DRAIN</code></td><td>Digital output open-drain</td></tr>
+<tr><td><code>SYS_IO_MODE_OUTPUT_OPEN_DRAIN_PULLUP</code></td><td>Digital output open-drain with pull-up</td></tr>
+<tr><td><code>SYS_IO_MODE_PWM</code></td><td>PWM output</td></tr>
+<tr><td><code>SYS_IO_MODE_ADC</code></td><td>Analog ADC input</td></tr>
+<tr><td><code>SYS_IO_MODE_DAC</code></td><td>Analog DAC output</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <section class="api" id="sys_io_get_level">
 <h4>sys_io_get_level</h4>
@@ -218,20 +244,57 @@
 <h5>Returns</h5>
 <p><code>ERR_BAD_ARG</code> for a NULL <code>out_mV</code>, or the error of the device read</p>
 </section>
+<section class="api" id="io_voltage_args_t">
+<h4>io_voltage_args_t</h4>
+<pre><code>struct io_voltage_args_t {
+  uint8_t pin;
+  int32_t voltage_mV;
+};</code></pre>
+<p>VOLTAGE args and answer; a row of VOLTAGES' answer.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>pin</code></td><td>Device pin index</td></tr>
+<tr><td><code>voltage_mV</code></td><td>Voltage in mV</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <!-- /api -->
 <h3>Events of a pin</h3>
-<!-- api sys/devices_contracts/sys_io_contract/sys_io_contract.h: sys_io_intr_mode_e sys_io_intr_cfg_t -->
+<!-- api sys/devices_contracts/sys_io_contract/sys_io_contract.h: sys_io_intr_mode_e sys_io_intr_cfg_t sys_io_adc_window_t -->
 <section class="api" id="sys_io_intr_mode_e">
 <h4>sys_io_intr_mode_e</h4>
-<pre><code>typedef enum sys_io_intr_mode_e sys_io_intr_mode_e</code></pre>
+<pre><code>enum sys_io_intr_mode_e {
+  SYS_IO_INTR_DISABLE = 0,
+  SYS_IO_INTR_MODE_RISING_EDGE = 1,
+  SYS_IO_INTR_MODE_FALLING_EDGE = 2,
+  SYS_IO_INTR_MODE_BOTH_EDGES = 3,
+  SYS_IO_INTR_ADC_WINDOW_OUTSIDE = 4,
+  SYS_IO_INTR_ADC_WINDOW_INSIDE = 5,
+};</code></pre>
 <p>What an armed pin interrupt fires on (<code>sys_io_intr_mode_e</code>).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_IO_INTR_DISABLE</code></td><td>Interrupt disabled</td></tr>
+<tr><td><code>SYS_IO_INTR_MODE_RISING_EDGE</code></td><td>Trigger on rising edge</td></tr>
+<tr><td><code>SYS_IO_INTR_MODE_FALLING_EDGE</code></td><td>Trigger on falling edge</td></tr>
+<tr><td><code>SYS_IO_INTR_MODE_BOTH_EDGES</code></td><td>Trigger on both rising and falling edges</td></tr>
+<tr><td><code>SYS_IO_INTR_ADC_WINDOW_OUTSIDE</code></td><td>Trigger when ADC leaves window</td></tr>
+<tr><td><code>SYS_IO_INTR_ADC_WINDOW_INSIDE</code></td><td>Trigger when ADC enters window</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <section class="api" id="sys_io_intr_cfg_t">
 <h4>sys_io_intr_cfg_t</h4>
 <pre><code>struct sys_io_intr_cfg_t {
   uint8_t mode;
   uint8_t debounce;
-  sys_io_adc_window_t adc;
+  <a href="#sys_io_adc_window_t">sys_io_adc_window_t</a> adc;
 };</code></pre>
 <p>Interrupt config of one pin. It only arms the source; who gets the pin's events is not in the contract.</p>
 <h5>Fields</h5>
@@ -241,6 +304,27 @@
 <tr><td><code>mode</code></td><td><a href="#sys_io_intr_mode_e"><code>sys_io_intr_mode_e</code></a></td></tr>
 <tr><td><code>debounce</code></td><td>1 = debounce enabled, 0 = disabled</td></tr>
 <tr><td><code>adc</code></td><td>ADC window configuration</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_io_adc_window_t">
+<h4>sys_io_adc_window_t</h4>
+<pre><code>struct sys_io_adc_window_t {
+  uint16_t threshold_up_mV;
+  uint16_t threshold_down_mV;
+  uint16_t hysteresis_mV;
+  uint16_t event_counter_threshold;
+};</code></pre>
+<p>ADC window of the <code>SYS_IO_INTR_ADC_WINDOW_*</code> modes.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>threshold_up_mV</code></td><td>Upper threshold in mV</td></tr>
+<tr><td><code>threshold_down_mV</code></td><td>Lower threshold in mV</td></tr>
+<tr><td><code>hysteresis_mV</code></td><td>Hysteresis in mV</td></tr>
+<tr><td><code>event_counter_threshold</code></td><td>Samples past threshold before event</td></tr>
 </tbody>
 </table>
 </div>

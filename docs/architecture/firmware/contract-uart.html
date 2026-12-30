@@ -102,7 +102,7 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Port</h3>
-<!-- api sys/devices_contracts/sys_uart_contract/sys_uart_contract.h: sys_uart_mode_e sys_uart_info_t sys_uart_port_subscribe -->
+<!-- api sys/devices_contracts/sys_uart_contract/sys_uart_contract.h: sys_uart_mode_e sys_uart_info_t sys_uart_port_t sys_uart_port_subscribe -->
 <section class="api" id="sys_uart_mode_e">
 <h4>sys_uart_mode_e</h4>
 <pre><code>enum sys_uart_mode_e {
@@ -143,9 +143,28 @@
 </table>
 </div>
 </section>
+<section class="api" id="sys_uart_port_t">
+<h4>sys_uart_port_t</h4>
+<pre><code>struct sys_uart_port_t {
+  <a href="device-interface.html#sys_device_res_t">sys_device_res_t</a> res;
+  uint8_t port;
+  uint8_t subscribed;
+};</code></pre>
+<p>A driver's subscription to a port, embedded in its struct. Zeroed: none.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>res</code></td><td>The subscription as a resource of its device: the registry's</td></tr>
+<tr><td><code>port</code></td><td>The port's device ID</td></tr>
+<tr><td><code>subscribed</code></td><td>1 after <a href="#sys_uart_port_subscribe"><code>sys_uart_port_subscribe()</code></a></td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_uart_port_subscribe">
 <h4>sys_uart_port_subscribe</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_uart_port_subscribe(uint8_t owner, sys_uart_port_t* sub, uint8_t port, uint16_t op)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_uart_port_subscribe(uint8_t owner, <a href="#sys_uart_port_t">sys_uart_port_t</a>* sub, uint8_t port, uint16_t op)</code></pre>
 <p>Makes the owner the reader of port <code>port</code>: declares the use (the port has SUBSCRIBE, else <code>ERR_DEV_UNKNOWN_OP</code>), then SUBSCRIBE to the owner's own op <code>op</code>. Called from the owner's create(). The subscription is a resource of the owner: the registry lets it go when the owner is removed or its create() fails.</p>
 <h5>Parameters</h5>
 <div class="table">

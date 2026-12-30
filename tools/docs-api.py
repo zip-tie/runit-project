@@ -8,8 +8,9 @@ A page of docs/architecture/ says what it wants with a marker, the header from r
     <!-- /api -->
 
 A symbol is a function, a macro, a typedef, a struct or an enum; `PREFIX_*` is the group of #defines with that prefix. Each
-is described in one place, and every mention of it in the reference links there. Everything around the markers is written
-by hand and stays as it is.
+is described in one place, and every mention of it in the reference links there. A type of the firmware that a described
+declaration names has to be described too, on any page: this tool stops on one that is not. Everything around the markers is
+written by hand and stays as it is.
 
 `<!-- modules -->` ... `<!-- /modules -->` is the list of the modules that have commands or errors, with both, from the
 descriptors (contract_*.json, errors.json). `<!-- commands MQTT -->` ... `<!-- /commands -->` puts those of one module on its
@@ -99,6 +100,8 @@ FIELD_BYTES = 6
 # As many zeros one after another are shown as their number.
 ZEROS = 6
 OPENING = re.compile(r"<!-- api ")
+# A type a header defines: `} name;`, `typedef ... (*name)(` or `typedef ... name;`.
+TYPE = re.compile(r"^(?:\}[^;{}\n]*?\b(\w+);|typedef\b[^;{}]*?\(\*(\w+)\)\(|typedef\b[^;{}()]*?\b(\w+);)", re.M)
 # An identifier of the code within a text: it has an underscore, and may be a file or a group (CMD_SEND_*).
 IDENTIFIER = re.compile(r"\b[A-Za-z]\w*_(?:\w+\b(?:\*|\.(?:h|md)\b)?|\*)(?:\(\))?")
 WRAP = 100
@@ -151,9 +154,13 @@ def run_doxygen(headers):
                 file = Path(compound.find("location").get("file")).as_posix()
                 header = next(h for h in headers if file.endswith(h))
                 for member in compound.iter("memberdef"):
-                    members[header, member.findtext("name")] = member
+                    # `typedef enum name {...} name;` is here twice: the enum has the values.
+                    if member.get("kind") != "typedef" or (header, member.findtext("name")) not in members:
+                        members[header, member.findtext("name")] = member
                 for ref in compound.iter("innerclass"):
-                    members.setdefault((header, ref.text), ref)
+                    # `typedef struct name name;` with the struct below it: the struct says more.
+                    if (known := members.get((header, ref.text))) is None or known.find("type/ref") is None:
+                        members[header, ref.text] = ref
         return members, structs
 
 
@@ -163,6 +170,9 @@ class Writer:
     def __init__(self, members, structs, places):
         self.members, self.structs, self.places = members, structs, places
         self.page = self.current = None
+        self.types = {next(filter(None, found.groups())): path.relative_to(COMPONENTS).as_posix()
+                      for path in sorted(COMPONENTS.rglob("*.h")) for found in TYPE.finditer(path.read_text(encoding="utf-8"))}
+        self.nowhere = {}
 
     def link(self, name, shown):
         """`shown` as a link to where the symbol, or the group it is in, is described; not from its own description."""
@@ -176,6 +186,13 @@ class Writer:
 
     def code(self, text):
         return re.sub(r"[A-Za-z_]\w*", lambda m: self.link(m[0], m[0]), html.escape(text, quote=False))
+
+    def declared(self, text):
+        """The code of a declaration: a type of the firmware in it that no page describes is kept in `nowhere`."""
+        for name in re.findall(r"[A-Za-z_]\w*", text):
+            if name in self.types and name not in self.places:
+                self.nowhere.setdefault(name, f"{name} ({self.types[name]}), named by {self.current} in {self.page.name}")
+        return self.code(text)
 
     def text(self, text):
         """A comment's text: what is an identifier shown as code, and linked when it is described."""
@@ -263,17 +280,34 @@ class Writer:
             out += ["<h5>Returns</h5>", f"<p>{text}</p>"]
         return out + self.usage(header, member)
 
-    def struct(self, name, compound):
+    def struct(self, header, name, compound):
         if not self.about(compound):
             raise DocsError(f"struct {name} has no comment")
-        lines, fields = [], []
-        for field in compound.iter("memberdef"):
-            kind = plain(field.find("type"))
-            what = self.pointer(field) if kind.endswith("(*") else \
-                c_code(f"{kind} {field.findtext('name')}") + field.findtext("argsstring")
-            lines.append("  " + what.replace("\n", "\n  ") + ";\n")
-            fields.append((self.escaped(field.findtext("name")), self.about(field)))
-        return [f"<pre><code>{self.code(f'struct {name} {{' + chr(10) + ''.join(lines) + '};')}</code></pre>",
+        lines, fields, opened = [], [], {}
+        # A struct or union inside this one: Doxygen lists its fields among the others and then the whole, under a made-up type.
+        # Its location is the closing line, the header has the opening one.
+        for field in (members := list(compound.iter("memberdef"))):
+            if "::@" in plain(field.find("type")):
+                source, end = source_of(header), int(field.find("location").get("line"))
+                start = next(i for i in range(end - 1, 0, -1) if re.match(r"\s*(?:struct|union)\b[^;]*\{", source[i - 1]))
+                opened[next(m.findtext("name") for m in members if int(m.find("location").get("line")) > start)] = \
+                    plain(field.find("type")).split()[0]
+        indent = "  "
+        for field in members:
+            kind, name_of = plain(field.find("type")), field.findtext("name")
+            if name_of in opened:
+                lines.append(f"  {opened[name_of]} {{\n")
+                indent = "    "
+            if "::@" in kind:
+                indent = "  "
+                lines.append("  }" + ("" if name_of.startswith("@") else f" {name_of}") + ";\n")
+            else:
+                what = self.pointer(field) if kind.endswith("(*") else c_code(f"{kind} {name_of}") + field.findtext("argsstring")
+                lines.append(indent + what.replace("\n", "\n" + indent) + ";\n")
+            if not name_of.startswith("@"):
+                # A comment behind `union {` comes with the first field, its `<` still on it.
+                fields.append((self.escaped(name_of), self.about(field).removeprefix("&lt; ")))
+        return [f"<pre><code>{self.declared(f'struct {name} {{' + chr(10) + ''.join(lines) + '};')}</code></pre>",
                 f"<p>{self.about(compound)}</p>", *self.rows("Fields", fields)]
 
     def constants(self, header, pattern):
@@ -298,11 +332,14 @@ class Writer:
         if member is None:
             raise DocsError(f"{header}: no {name}")
         if member.tag == "innerclass":
-            return self.struct(name, self.structs[member.get("refid")])
+            return self.struct(header, name, self.structs[member.get("refid")])
         kind = member.get("kind")
         type_ref = member.find("type/ref")
-        if kind == "typedef" and type_ref is not None and type_ref.get("refid") in self.structs:
-            return self.struct(name, self.structs[type_ref.get("refid")])
+        if kind == "typedef" and type_ref is not None and plain(member.find("type")).startswith("enum "):
+            member = next(m for m in self.members.values() if m.get("id") == type_ref.get("refid"))
+            kind = "enum"
+        if kind == "typedef" and type_ref is not None and type_ref.get("refid") in self.structs and "*" not in plain(member.find("type")):
+            return self.struct(header, name, self.structs[type_ref.get("refid")])
         if not self.about(member):
             raise DocsError(f"{header}: {name} has no comment")
         if kind == "define":
@@ -323,7 +360,7 @@ class Writer:
                     f"<p>{self.about(member)}</p>", *self.rows("Values", self.constants(header, rf"\s*({values})\b"))]
         else:
             raise DocsError(f"{header}: {name} is a {kind}, which the docs cannot show")
-        return [f"<pre><code>{self.code(shown)}</code></pre>", *self.described(header, member)]
+        return [f"<pre><code>{self.declared(shown)}</code></pre>", *self.described(header, member)]
 
     def block(self, page, header, symbols):
         self.page = page
@@ -1087,6 +1124,8 @@ def main(arguments):
             pages[page] = made
             if not arguments:
                 page.write_text(made, encoding="utf-8", newline="\n")
+    if writer and writer.nowhere:
+        raise DocsError("\n  ".join(["types no page describes, add each to an api marker:", *sorted(writer.nowhere.values())]))
     problems = list(layout_problems(pages))
     if problems:
         raise DocsError("\n  ".join(["pages that are not laid out as the others:", *problems]))

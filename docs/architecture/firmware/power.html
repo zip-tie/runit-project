@@ -122,10 +122,43 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Set up</h3>
-<!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_manager_set_layout sys_power_manager_add_rail sys_power_manager_remove_rail sys_power_manager_stop -->
+<!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_layout_t sys_power_manager_set_layout sys_power_rail_t sys_power_manager_add_rail sys_power_rail_ref_t sys_power_manager_remove_rail sys_power_manager_stop -->
+<section class="api" id="sys_power_layout_t">
+<h4>sys_power_layout_t</h4>
+<pre><code>struct sys_power_layout_t {
+  uint32_t max_mV;
+  uint32_t max_mA;
+  uint32_t reserve_mW;
+  uint32_t unknown_source_mA;
+  uint8_t vreg_efficiency_pct;
+  uint8_t input_device;
+  uint8_t input_channel;
+  uint8_t usb_pd;
+  <a href="contract-io.html#sys_io_pin_t">sys_io_pin_t</a> usb_ok;
+  <a href="contract-io.html#sys_io_pin_t">sys_io_pin_t</a> ext_ok;
+};</code></pre>
+<p>LAYOUT: board limits, input monitor, USB-PD sink, and eFuse source pins (<code>SYS_DEVICE_ID_NONE</code> / <code>SYS_IO_PIN_NONE</code> = none).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>max_mV</code></td><td>Maximum allowed input voltage (mV)</td></tr>
+<tr><td><code>max_mA</code></td><td>Maximum allowed input current (mA)</td></tr>
+<tr><td><code>reserve_mW</code></td><td>Reserved system baseline power (mW)</td></tr>
+<tr><td><code>unknown_source_mA</code></td><td>Fallback current limit when source is unknown (mA)</td></tr>
+<tr><td><code>vreg_efficiency_pct</code></td><td>Assumed regulator efficiency (1..100%)</td></tr>
+<tr><td><code>input_device</code></td><td>Input power monitor device ID, or <code>SYS_DEVICE_ID_NONE</code></td></tr>
+<tr><td><code>input_channel</code></td><td>Input monitor channel</td></tr>
+<tr><td><code>usb_pd</code></td><td>USB-PD sink device ID, or <code>SYS_DEVICE_ID_NONE</code></td></tr>
+<tr><td><code>usb_ok</code></td><td>USB source-good pin, or <code>SYS_IO_PIN_NONE</code></td></tr>
+<tr><td><code>ext_ok</code></td><td>External PSU source-good pin, or <code>SYS_IO_PIN_NONE</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_power_manager_set_layout">
 <h4>sys_power_manager_set_layout</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_layout(const sys_power_layout_t* layout)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_layout(const <a href="#sys_power_layout_t">sys_power_layout_t</a>* layout)</code></pre>
 <p>Configures the board power layout and starts the power manager if stopped (on <code>board_timer</code>).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -138,9 +171,30 @@
 <h5>Returns</h5>
 <p>NULL on success, or validation/startup error.</p>
 </section>
+<section class="api" id="sys_power_rail_t">
+<h4>sys_power_rail_t</h4>
+<pre><code>struct sys_power_rail_t {
+  uint8_t vreg;
+  uint8_t monitor_device;
+  uint8_t monitor_channel;
+  uint32_t min_mA;
+};</code></pre>
+<p>RAIL: a regulator load added under the budget at runtime.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>vreg</code></td><td>Regulator device ID</td></tr>
+<tr><td><code>monitor_device</code></td><td>Optional output monitor device ID, or <code>SYS_DEVICE_ID_NONE</code></td></tr>
+<tr><td><code>monitor_channel</code></td><td>Monitor channel</td></tr>
+<tr><td><code>min_mA</code></td><td>Minimum current below which enabling/clamping fails (mA)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_power_manager_add_rail">
 <h4>sys_power_manager_add_rail</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_add_rail(const sys_power_rail_t* rail)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_add_rail(const <a href="#sys_power_rail_t">sys_power_rail_t</a>* rail)</code></pre>
 <p>Adds a regulator rail under the power manager's budget.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -153,9 +207,24 @@
 <h5>Returns</h5>
 <p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or registration error.</p>
 </section>
+<section class="api" id="sys_power_rail_ref_t">
+<h4>sys_power_rail_ref_t</h4>
+<pre><code>struct sys_power_rail_ref_t {
+  uint8_t vreg;
+};</code></pre>
+<p><code>RAIL_REMOVE</code>: removes a regulator load at runtime.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>vreg</code></td><td>Regulator device ID to remove</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_power_manager_remove_rail">
 <h4>sys_power_manager_remove_rail</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_remove_rail(const sys_power_rail_ref_t* ref)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_remove_rail(const <a href="#sys_power_rail_ref_t">sys_power_rail_ref_t</a>* ref)</code></pre>
 <p>Removes a regulator rail from the power manager's budget.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -177,10 +246,29 @@
 </section>
 <!-- /api -->
 <h3>Settings</h3>
-<!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_manager_set_config sys_power_manager_set_psu sys_power_manager_set_battery sys_power_manager_set_pd sys_power_manager_set_matrix sys_power_manager_get_status -->
+<!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_manager_cfg_t sys_power_manager_set_config sys_power_psu_t sys_power_manager_set_psu sys_power_battery_t sys_power_manager_set_battery sys_power_pd_t sys_power_manager_set_pd sys_power_response_row_t sys_power_manager_set_matrix sys_power_status_t sys_power_manager_get_status -->
+<section class="api" id="sys_power_manager_cfg_t">
+<h4>sys_power_manager_cfg_t</h4>
+<pre><code>struct sys_power_manager_cfg_t {
+  uint8_t mode;
+  uint8_t soft_margin_pct;
+  uint8_t source;
+};</code></pre>
+<p>CONFIG: budget mode, soft margin %, and fallback source (when no source pins).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>mode</code></td><td><a href="#sys_power_budget_mode_e"><code>sys_power_budget_mode_e</code></a></td></tr>
+<tr><td><code>soft_margin_pct</code></td><td>Margin above budget in MARGIN mode (0..100%)</td></tr>
+<tr><td><code>source</code></td><td><a href="#sys_power_source_e"><code>sys_power_source_e</code></a> when no source pins</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_power_manager_set_config">
 <h4>sys_power_manager_set_config</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_config(const sys_power_manager_cfg_t* cfg)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_config(const <a href="#sys_power_manager_cfg_t">sys_power_manager_cfg_t</a>* cfg)</code></pre>
 <p>Updates the budget enforcement mode, soft margin and fallback source.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -193,9 +281,26 @@
 <h5>Returns</h5>
 <p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation error.</p>
 </section>
+<section class="api" id="sys_power_psu_t">
+<h4>sys_power_psu_t</h4>
+<pre><code>struct sys_power_psu_t {
+  uint32_t max_mV;
+  uint32_t max_mA;
+};</code></pre>
+<p>PSU: external power supply limits (0 / 0 removes it).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>max_mV</code></td><td>Nominal/max PSU voltage (mV)</td></tr>
+<tr><td><code>max_mA</code></td><td>Maximum PSU current (mA)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_power_manager_set_psu">
 <h4>sys_power_manager_set_psu</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_psu(const sys_power_psu_t* psu)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_psu(const <a href="#sys_power_psu_t">sys_power_psu_t</a>* psu)</code></pre>
 <p>Configures the external PSU limits (0/0 removes the PSU configuration).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -208,9 +313,30 @@
 <h5>Returns</h5>
 <p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation error.</p>
 </section>
+<section class="api" id="sys_power_battery_t">
+<h4>sys_power_battery_t</h4>
+<pre><code>struct sys_power_battery_t {
+  uint8_t chemistry;
+  uint8_t cells;
+  uint8_t low_pct;
+  uint8_t critical_pct;
+};</code></pre>
+<p>BATTERY: battery chemistry, series cell count, and alert thresholds.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>chemistry</code></td><td><code>sys_power_battery_e</code></td></tr>
+<tr><td><code>cells</code></td><td>Series cell count</td></tr>
+<tr><td><code>low_pct</code></td><td>Low threshold %</td></tr>
+<tr><td><code>critical_pct</code></td><td>Critical threshold %</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_power_manager_set_battery">
 <h4>sys_power_manager_set_battery</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_battery(const sys_power_battery_t* battery)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_battery(const <a href="#sys_power_battery_t">sys_power_battery_t</a>* battery)</code></pre>
 <p>Configures battery chemistry, cell count and low/critical thresholds.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -223,9 +349,26 @@
 <h5>Returns</h5>
 <p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation error.</p>
 </section>
+<section class="api" id="sys_power_pd_t">
+<h4>sys_power_pd_t</h4>
+<pre><code>struct sys_power_pd_t {
+  uint8_t mode;
+  uint32_t voltage_mV;
+};</code></pre>
+<p>PD: what to ask the USB-PD charger for.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>mode</code></td><td><code>sys_power_pd_mode_e</code></td></tr>
+<tr><td><code>voltage_mV</code></td><td>Requested voltage in <code>SYS_POWER_PD_VOLTAGE</code> mode</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_power_manager_set_pd">
 <h4>sys_power_manager_set_pd</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_pd(const sys_power_pd_t* pd)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_pd(const <a href="#sys_power_pd_t">sys_power_pd_t</a>* pd)</code></pre>
 <p>Sets the USB-PD sink negotiation policy and applies it if a USB-PD device is configured.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -238,9 +381,26 @@
 <h5>Returns</h5>
 <p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation/device error.</p>
 </section>
+<section class="api" id="sys_power_response_row_t">
+<h4>sys_power_response_row_t</h4>
+<pre><code>struct sys_power_response_row_t {
+  uint8_t target;
+  uint8_t responses[SYS_POWER_KIND_COUNT];
+};</code></pre>
+<p>MATRIX row: target (<code>SYS_POWER_TARGET_BOARD</code> or rail ID) + response per <code>sys_power_kind_e</code>.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>target</code></td><td><code>SYS_POWER_TARGET_BOARD</code> or rail device ID</td></tr>
+<tr><td><code>responses</code></td><td><a href="#sys_power_response_e"><code>sys_power_response_e</code></a> per <code>sys_power_kind_e</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_power_manager_set_matrix">
 <h4>sys_power_manager_set_matrix</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_matrix(const sys_power_response_row_t* rows, uint8_t count)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_set_matrix(const <a href="#sys_power_response_row_t">sys_power_response_row_t</a>* rows, uint8_t count)</code></pre>
 <p>Replaces the fault response matrix for the board and rails.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -254,9 +414,48 @@
 <h5>Returns</h5>
 <p>NULL on success, <code>ERR_PWRM_NOT_READY</code> when stopped, or validation error.</p>
 </section>
+<section class="api" id="sys_power_status_t">
+<h4>sys_power_status_t</h4>
+<pre><code>struct sys_power_status_t {
+  uint8_t source;
+  int32_t input_mV;
+  int32_t input_mA;
+  uint32_t source_mV;
+  uint32_t source_mA;
+  uint32_t budget_mW;
+  uint32_t limit_mW;
+  uint32_t allocated_mW;
+  uint8_t battery_pct;
+  uint8_t flags;
+  uint32_t pd_mV;
+  uint32_t pd_mA;
+  uint8_t pd_type;
+};</code></pre>
+<p>STATUS answer (40 B).</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>source</code></td><td>Detected <a href="#sys_power_source_e"><code>sys_power_source_e</code></a></td></tr>
+<tr><td><code>input_mV</code></td><td>Measured input voltage (mV)</td></tr>
+<tr><td><code>input_mA</code></td><td>Measured input current (mA)</td></tr>
+<tr><td><code>source_mV</code></td><td>Effective source voltage limit (mV)</td></tr>
+<tr><td><code>source_mA</code></td><td>Effective source current limit (mA)</td></tr>
+<tr><td><code>budget_mW</code></td><td>Total power budget (mW)</td></tr>
+<tr><td><code>limit_mW</code></td><td>Enforced power limit including margin (mW)</td></tr>
+<tr><td><code>allocated_mW</code></td><td>Sum of power currently allocated to rails (mW)</td></tr>
+<tr><td><code>battery_pct</code></td><td>Estimated state of charge %, or <code>SYS_POWER_PCT_UNKNOWN</code></td></tr>
+<tr><td><code>flags</code></td><td><code>SYS_POWER_FLAG_*</code></td></tr>
+<tr><td><code>pd_mV</code></td><td>Negotiated USB-PD voltage (mV)</td></tr>
+<tr><td><code>pd_mA</code></td><td>Negotiated USB-PD current (mA)</td></tr>
+<tr><td><code>pd_type</code></td><td><code>sys_power_usb_pd_option_type_e</code> or <code>SYS_POWER_PD_TYPE_NONE</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_power_manager_get_status">
 <h4>sys_power_manager_get_status</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_get_status(sys_power_status_t* out)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_power_manager_get_status(<a href="#sys_power_status_t">sys_power_status_t</a>* out)</code></pre>
 <p>Reads a snapshot of the live power manager status.</p>
 <h5>Parameters</h5>
 <div class="table">

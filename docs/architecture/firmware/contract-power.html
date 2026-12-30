@@ -151,8 +151,20 @@
 <!-- api sys/devices_contracts/sys_power_contract/contracts/sys_power_monitor_contract.h: sys_power_alert_e pmon_alert_args_t -->
 <section class="api" id="sys_power_alert_e">
 <h4>sys_power_alert_e</h4>
-<pre><code>typedef enum sys_power_alert_e sys_power_alert_e</code></pre>
+<pre><code>enum sys_power_alert_e {
+  SYS_POWER_ALERT_OCP_WARNING = 0,
+  SYS_POWER_ALERT_OCP_CRITICAL = 1,
+};</code></pre>
 <p>A monitor channel's current alert (<code>sys_power_alert_e</code>): the warning or the critical threshold.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_POWER_ALERT_OCP_WARNING</code></td><td>OCP warning threshold</td></tr>
+<tr><td><code>SYS_POWER_ALERT_OCP_CRITICAL</code></td><td>OCP critical threshold</td></tr>
+</tbody>
+</table>
+</div>
 </section>
 <section class="api" id="pmon_alert_args_t">
 <h4>pmon_alert_args_t</h4>

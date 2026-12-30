@@ -132,10 +132,31 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>I2C</h3>
-<!-- api sys/devices_contracts/sys_i2c_contract/sys_i2c_contract.h: sys_i2c_dev_attach sys_i2c_write sys_i2c_read sys_i2c_reg_read sys_i2c_reg_write sys_i2c_reg_update -->
+<!-- api sys/devices_contracts/sys_i2c_contract/sys_i2c_contract.h: sys_i2c_dev_t sys_i2c_dev_attach sys_i2c_write sys_i2c_read sys_i2c_reg_read sys_i2c_reg_write sys_i2c_reg_update -->
+<section class="api" id="sys_i2c_dev_t">
+<h4>sys_i2c_dev_t</h4>
+<pre><code>struct sys_i2c_dev_t {
+  <a href="device-interface.html#sys_device_res_t">sys_device_res_t</a> res;
+  uint8_t bus;
+  uint8_t addr;
+  uint8_t attached;
+};</code></pre>
+<p>A chip on a bus, embedded in its owner's struct. Zeroed: not attached.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>res</code></td><td>The address as a resource of its owner: the registry's</td></tr>
+<tr><td><code>bus</code></td><td>The bus's device ID</td></tr>
+<tr><td><code>addr</code></td><td>7-bit address</td></tr>
+<tr><td><code>attached</code></td><td>1 after <a href="#sys_i2c_dev_attach"><code>sys_i2c_dev_attach()</code></a></td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_i2c_dev_attach">
 <h4>sys_i2c_dev_attach</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_dev_attach(uint8_t owner, sys_i2c_dev_t* dev, uint8_t bus, uint8_t addr,
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_dev_attach(uint8_t owner, <a href="#sys_i2c_dev_t">sys_i2c_dev_t</a>* dev, uint8_t bus, uint8_t addr,
                          uint32_t speed_Hz)</code></pre>
 <p>Puts the owner's chip on bus <code>bus</code>: declares the use (the bus has the XFER op, else <code>ERR_DEV_UNKNOWN_OP</code>), then ATTACH (address claimed, probed). Called from the owner's create(). The address is a resource of the owner: the registry lets it go (DETACH) when the owner is removed or its create() fails.</p>
 <h5>Parameters</h5>
@@ -155,7 +176,7 @@
 </section>
 <section class="api" id="sys_i2c_write">
 <h4>sys_i2c_write</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_write(const sys_i2c_dev_t* dev, const uint8_t* data, size_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_write(const <a href="#sys_i2c_dev_t">sys_i2c_dev_t</a>* dev, const uint8_t* data, size_t len)</code></pre>
 <p>Writes <code>len</code> bytes to the chip, as one transfer.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -172,7 +193,7 @@
 </section>
 <section class="api" id="sys_i2c_read">
 <h4>sys_i2c_read</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_read(const sys_i2c_dev_t* dev, uint8_t* data, size_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_read(const <a href="#sys_i2c_dev_t">sys_i2c_dev_t</a>* dev, uint8_t* data, size_t len)</code></pre>
 <p>Reads <code>len</code> bytes from the chip, as one transfer.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -189,7 +210,7 @@
 </section>
 <section class="api" id="sys_i2c_reg_read">
 <h4>sys_i2c_reg_read</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_reg_read(const sys_i2c_dev_t* dev, uint8_t reg, uint8_t* data, size_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_reg_read(const <a href="#sys_i2c_dev_t">sys_i2c_dev_t</a>* dev, uint8_t reg, uint8_t* data, size_t len)</code></pre>
 <p>The register byte, repeated start, then <code>len</code> bytes read.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -207,7 +228,7 @@
 </section>
 <section class="api" id="sys_i2c_reg_write">
 <h4>sys_i2c_reg_write</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_reg_write(const sys_i2c_dev_t* dev, uint8_t reg, const uint8_t* data, size_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_reg_write(const <a href="#sys_i2c_dev_t">sys_i2c_dev_t</a>* dev, uint8_t reg, const uint8_t* data, size_t len)</code></pre>
 <p>The register byte and <code>len</code> bytes of data, as one transfer from two buffers (no copy).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -225,7 +246,7 @@
 </section>
 <section class="api" id="sys_i2c_reg_update">
 <h4>sys_i2c_reg_update</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_reg_update(const sys_i2c_dev_t* dev, uint8_t reg, uint8_t mask, uint8_t val)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_i2c_reg_update(const <a href="#sys_i2c_dev_t">sys_i2c_dev_t</a>* dev, uint8_t reg, uint8_t mask, uint8_t val)</code></pre>
 <p>Read, (r &amp; ~mask) | (val &amp; mask), write: two transfers.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -243,11 +264,53 @@
 </section>
 <!-- /api -->
 <h3>SPI</h3>
-<!-- api sys/devices_contracts/sys_spi_contract/sys_spi_contract.h: sys_spi_dev_attach sys_spi_write sys_spi_read sys_spi_transfer sys_spi_queue -->
+<!-- api sys/devices_contracts/sys_spi_contract/sys_spi_contract.h: spi_attach_args_t sys_spi_dev_t sys_spi_dev_attach sys_spi_write sys_spi_read sys_spi_transfer spi_xfer_t sys_spi_cb_f sys_spi_queue -->
+<section class="api" id="spi_attach_args_t">
+<h4>spi_attach_args_t</h4>
+<pre><code>struct spi_attach_args_t {
+  uint8_t cs;
+  uint8_t mode;
+  uint8_t queue_depth;
+  uint32_t clock_Hz;
+};</code></pre>
+<p>ATTACH args.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>cs</code></td><td>Chip select GPIO, or <code>SYS_SPI_CS_NONE</code></td></tr>
+<tr><td><code>mode</code></td><td><code>sys_spi_mode_e</code></td></tr>
+<tr><td><code>queue_depth</code></td><td>Transfers QUEUE may hold at once, at least 1</td></tr>
+<tr><td><code>clock_Hz</code></td><td>SCLK for this chip, at most the bus's maximum</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_spi_dev_t">
+<h4>sys_spi_dev_t</h4>
+<pre><code>struct sys_spi_dev_t {
+  <a href="device-interface.html#sys_device_res_t">sys_device_res_t</a> res;
+  uint8_t bus;
+  uint8_t cs;
+  uint8_t attached;
+};</code></pre>
+<p>A chip on a bus, embedded in its owner's struct. Zeroed: not attached.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>res</code></td><td>The chip select as a resource of its owner: the registry's</td></tr>
+<tr><td><code>bus</code></td><td>The bus's device ID</td></tr>
+<tr><td><code>cs</code></td><td>Chip select GPIO, or <code>SYS_SPI_CS_NONE</code></td></tr>
+<tr><td><code>attached</code></td><td>1 after <a href="#sys_spi_dev_attach"><code>sys_spi_dev_attach()</code></a></td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_spi_dev_attach">
 <h4>sys_spi_dev_attach</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_dev_attach(uint8_t owner, sys_spi_dev_t* dev, uint8_t bus,
-                         const spi_attach_args_t* args)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_dev_attach(uint8_t owner, <a href="#sys_spi_dev_t">sys_spi_dev_t</a>* dev, uint8_t bus,
+                         const <a href="#spi_attach_args_t">spi_attach_args_t</a>* args)</code></pre>
 <p>Puts the owner's chip on bus <code>bus</code>: declares the use (the bus has the XFER op, else <code>ERR_DEV_UNKNOWN_OP</code>), then ATTACH (chip select claimed). Called from the owner's create(). The chip select is a resource of the owner: the registry lets it go (DETACH, which waits for the queue) when the owner is removed or its create() fails.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -265,7 +328,7 @@
 </section>
 <section class="api" id="sys_spi_write">
 <h4>sys_spi_write</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_write(const sys_spi_dev_t* dev, const uint8_t* data, size_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_write(const <a href="#sys_spi_dev_t">sys_spi_dev_t</a>* dev, const uint8_t* data, size_t len)</code></pre>
 <p>Writes <code>len</code> bytes (what comes back is dropped).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -282,7 +345,7 @@
 </section>
 <section class="api" id="sys_spi_read">
 <h4>sys_spi_read</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_read(const sys_spi_dev_t* dev, uint8_t* data, size_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_read(const <a href="#sys_spi_dev_t">sys_spi_dev_t</a>* dev, uint8_t* data, size_t len)</code></pre>
 <p>Reads <code>len</code> bytes (0xFF sent).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -299,7 +362,7 @@
 </section>
 <section class="api" id="sys_spi_transfer">
 <h4>sys_spi_transfer</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_transfer(const sys_spi_dev_t* dev, const uint8_t* tx, uint8_t* rx, size_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_transfer(const <a href="#sys_spi_dev_t">sys_spi_dev_t</a>* dev, const uint8_t* tx, uint8_t* rx, size_t len)</code></pre>
 <p>Full duplex (<code>SYS_SPI_XFER_DUPLEX</code>): sends <code>tx</code> and receives into <code>rx</code> at once, <code>len</code> bytes each.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -315,9 +378,55 @@
 <h5>Returns</h5>
 <p>NULL, <code>ERR_BAD_ARG</code> for a NULL buffer or a length of 0, <code>ERR_SPI_DEV_NOT_ADDED</code>, or the transfer's error</p>
 </section>
+<section class="api" id="spi_xfer_t">
+<h4>spi_xfer_t</h4>
+<pre><code>struct spi_xfer_t {
+  uint8_t cs;
+  uint8_t flags;
+  const uint8_t* tx;
+  size_t tx_len;
+  uint8_t* rx;
+  size_t rx_len;
+  <a href="#sys_spi_cb_f">sys_spi_cb_f</a> pre;
+  void* pre_ctx;
+  <a href="#sys_spi_cb_f">sys_spi_cb_f</a> done;
+  void* ctx;
+};</code></pre>
+<p>XFER and QUEUE args: one transfer, tx, rx or both. QUEUE copies this struct: the buffers and ctx stay valid until <code>done</code>.</p>
+<h5>Fields</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>cs</code></td><td>An attached chip select (the client sets it)</td></tr>
+<tr><td><code>flags</code></td><td><code>SYS_SPI_XFER_*</code></td></tr>
+<tr><td><code>tx</code></td><td>Data sent first, NULL: none</td></tr>
+<tr><td><code>tx_len</code></td><td>Bytes of tx</td></tr>
+<tr><td><code>rx</code></td><td>Data read after tx (with <code>SYS_SPI_XFER_DUPLEX</code>: during it), NULL: none</td></tr>
+<tr><td><code>rx_len</code></td><td>Bytes of rx</td></tr>
+<tr><td><code>pre</code></td><td>ISR, before the transfer starts (a D/C pin); NULL: none</td></tr>
+<tr><td><code>pre_ctx</code></td><td>Passed to pre</td></tr>
+<tr><td><code>done</code></td><td>ISR, after the transfer ended; NULL: none</td></tr>
+<tr><td><code>ctx</code></td><td>Passed to done</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_spi_cb_f">
+<h4>sys_spi_cb_f</h4>
+<pre><code>typedef void (*sys_spi_cb_f)(void* ctx)</code></pre>
+<p>From a transfer's ISR: set a GPIO (a display's D/C pin), give a semaphore, nothing else.</p>
+<h5>Parameters</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ctx</code></td><td>The transfer's ctx</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_spi_queue">
 <h4>sys_spi_queue</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_queue(const sys_spi_dev_t* dev, const spi_xfer_t* xfer)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_spi_queue(const <a href="#sys_spi_dev_t">sys_spi_dev_t</a>* dev, const <a href="#spi_xfer_t">spi_xfer_t</a>* xfer)</code></pre>
 <p>Queues one transfer and returns at once (a display's FLUSH): <code>xfer-&gt;pre</code> runs from the ISR before it starts, <code>xfer-&gt;done</code> from the ISR after it ends. The bus copies <code>*xfer</code>; its buffers and ctx stay valid until done.</p>
 <h5>Parameters</h5>
 <div class="table">
