@@ -215,7 +215,8 @@
 </section>
 <section class="api" id="sys_mqtt_link_send">
 <h4>sys_mqtt_link_send</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_send(uint8_t id, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body, uint8_t flags, uint32_t wait_ms)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_send(uint8_t id, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body, <a href="router.html#cmd_send_flag_e">cmd_send_flag_e</a> flags,
+                         uint32_t wait_ms)</code></pre>
 <p>Queues a message on channel <code>id</code>'s publish topic (<code>CMD_SEND_URGENT</code>: before the others). No room: it waits up to <code>wait_ms</code> (<code>CMD_SEND_NOWAIT</code>: not at all), then <code>ERR_BUSY</code>. <code>CMD_SEND_SPARE</code>: <code>ERR_BUSY</code> at once when it would take the queue past half. Before the link is first online: <code>ERR_MQTT_NOT_CONNECTED</code>. A "/+" channel with no peer yet drops the message and returns NULL.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -234,8 +235,8 @@
 </section>
 <section class="api" id="sys_mqtt_link_publish">
 <h4>sys_mqtt_link_publish</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_publish(const char* topic, const uint8_t* data, uint32_t len, uint8_t flags,
-                            uint32_t wait_ms)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_mqtt_link_publish(const char* topic, const uint8_t* data, uint32_t len,
+                            <a href="router.html#cmd_send_flag_e">cmd_send_flag_e</a> flags, uint32_t wait_ms)</code></pre>
 <p>Queues a message on <code>topic</code>, no channel needed: as <a href="#sys_mqtt_link_send"><code>sys_mqtt_link_send</code></a>. Nothing comes in this way: receiving needs a channel.</p>
 <h5>Parameters</h5>
 <div class="table">

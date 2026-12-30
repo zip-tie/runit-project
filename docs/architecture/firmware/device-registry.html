@@ -143,7 +143,30 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Using a device</h3>
-<!-- api sys/sys_device/sys_device.h: SYS_DEVICE_SET SYS_DEVICE_GET sys_device_info_t sys_device_call sys_device_list -->
+<!-- api sys/sys_device/sys_device.h: sys_device_op_flag_e SYS_DEVICE_SET SYS_DEVICE_GET sys_device_info_t sys_device_call sys_device_list -->
+<section class="api" id="sys_device_op_flag_e">
+<h4>sys_device_op_flag_e</h4>
+<pre><code>enum sys_device_op_flag_e : uint8_t {
+  SYS_DEVICE_OP_ALWAYS = 1u &lt;&lt; 0,
+  SYS_DEVICE_OP_LOCAL = 1u &lt;&lt; 1,
+  SYS_DEVICE_OP_NOLOCK = 1u &lt;&lt; 2,
+  SYS_DEVICE_OP_TAIL = 1u &lt;&lt; 3,
+  SYS_DEVICE_OP_DIRECT = 1u &lt;&lt; 4,
+};</code></pre>
+<p>What is special about an op, a bit each (<a href="device-interface.html#sys_device_op_t"><code>sys_device_op_t</code></a>.flags, see the block above).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_DEVICE_OP_ALWAYS</code></td><td>The write also runs while the device is suspended.</td></tr>
+<tr><td><code>SYS_DEVICE_OP_LOCAL</code></td><td>A C-only op whose args carry a pointer; refused to commands and to remote devices.</td></tr>
+<tr><td><code>SYS_DEVICE_OP_NOLOCK</code></td><td>The handler runs without the device's slot lock, counted in flight.</td></tr>
+<tr><td><code>SYS_DEVICE_OP_TAIL</code></td><td>The write's payload is its <code>value_t</code> head followed by a tail of any length.</td></tr>
+<tr><td><code>SYS_DEVICE_OP_DIRECT</code></td><td>A read that takes something or costs; a wireless remote device sends it and never serves a copy.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="SYS_DEVICE_SET">
 <h4>SYS_DEVICE_SET</h4>
 <pre><code>SYS_DEVICE_SET(id, P, name, ...)</code></pre>
@@ -179,7 +202,7 @@
 </section>
 <section class="api" id="sys_device_call">
 <h4>sys_device_call</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_device_call(uint8_t id, uint8_t dir, uint16_t op, <a href="router.html#cmd_in_t">cmd_in_t</a> in, <a href="router.html#cmd_out_t">cmd_out_t</a>* out)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_call(uint8_t id, <a href="router.html#cmd_dir_e">cmd_dir_e</a> dir, uint16_t op, <a href="router.html#cmd_in_t">cmd_in_t</a> in, <a href="router.html#cmd_out_t">cmd_out_t</a>* out)</code></pre>
 <p>Runs side <code>dir</code> (<a href="router.html#cmd_dir_e"><code>cmd_dir_e</code></a>) of op <code>op</code> of device <code>id</code> without a transport: device-to-device calls, the contract wrappers, event listeners, timers, the board creating its devices (op CREATE, a write, args [type u16][flags u8][create struct]). <code>in</code> and <code>out</code> are the op's wire payload and answer, the same types a handler gets (any size: the payload is used in place).</p>
 <h5>Parameters</h5>
 <div class="table">

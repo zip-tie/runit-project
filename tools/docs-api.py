@@ -356,8 +356,11 @@ class Writer:
             values = "|".join(re.escape(v.findtext("name")) for v in member.iterfind("enumvalue"))
             lines = "".join(f"  {v.findtext('name')} {v.findtext('initializer', '')}".rstrip() + ",\n"
                             for v in member.iterfind("enumvalue"))
-            return [f"<pre><code>{self.code(f'enum {name} {{' + chr(10) + lines + '};')}</code></pre>",
-                    f"<p>{self.about(member)}</p>", *self.rows("Values", self.constants(header, rf"\s*({values})\b"))]
+            size = f" : {plain(member.find('type'))}" if plain(member.find("type")) else ""
+            return [f"<pre><code>{self.code(f'enum {name}{size} {{' + chr(10) + lines + '};')}</code></pre>",
+                    f"<p>{self.about(member)}</p>", *self.rows("Values", [
+                        (name, about or self.about(value)) for (name, about), value in
+                        zip(self.constants(header, rf"\s*({values})\b"), member.iterfind("enumvalue"))])]
         else:
             raise DocsError(f"{header}: {name} is a {kind}, which the docs cannot show")
         return [f"<pre><code>{self.declared(shown)}</code></pre>", *self.described(header, member)]
@@ -756,6 +759,7 @@ class Wire:
         self.code = "\n".join(path.read_text(encoding="utf-8") for path in sorted(COMPONENTS.rglob("*.[ch]"))
                               if "host_test" not in path.parts)
         self.known = {}
+        self.enums = {name: kind for kind, name in re.findall(r"typedef enum \w+ : (\w+) \{[^{}]*\} (\w+);", self.code)}
 
     def find(self, pattern, what):
         found = re.search(pattern, self.code, re.M | re.S)
@@ -824,7 +828,7 @@ class Wire:
     def fields(self, body):
         """The fields of a struct's body: its name -> its type, how many of it (None: no array)."""
         body = re.sub(r"/\*.*?\*/|//[^\n]*", "", body, flags=re.S)
-        return {name: (kind, count and self.value(count))
+        return {name: (self.enums.get(kind, kind), count and self.value(count))
                 for kind, name, count in re.findall(r"(\w+)\s+(\w+)(?:\[(\w*)\])?\s*;", body)}
 
     @staticmethod

@@ -227,7 +227,7 @@
 </details>
 <details class="ref">
 <summary>Blocks in C</summary>
-<!-- api vm/vm_core/block/vm_block.h: vm_block_data_t vm_block_type_t vm_block_verify_fn vm_block_fn vm_block_h vm_block_is_enabled vm_block_set_eno -->
+<!-- api vm/vm_core/block/vm_block.h: vm_block_data_t vm_blk_rt_flag_e vm_blk_on_error_e vm_blk_en_mode_e vm_block_type_t vm_block_verify_fn vm_block_fn vm_block_h vm_block_is_enabled vm_block_set_eno -->
 <section class="api" id="vm_block_data_t">
 <h4>vm_block_data_t</h4>
 <pre><code>struct vm_block_data_t {
@@ -237,10 +237,10 @@
     uint8_t in_cnt;
     uint8_t q_cnt;
     uint8_t en_cnt;
-    uint8_t en_mode;
-    uint8_t on_error;
+    <a href="#vm_blk_en_mode_e">vm_blk_en_mode_e</a> en_mode;
+    <a href="#vm_blk_on_error_e">vm_blk_on_error_e</a> on_error;
     uint16_t custom_len;
-    uint8_t rt;
+    <a href="#vm_blk_rt_flag_e">vm_blk_rt_flag_e</a> rt;
     uint8_t err_key;
     <a href="vm-objects.html#vm_obj_h">vm_obj_h</a> eno;
   } cfg;
@@ -256,14 +256,71 @@
 <tr><td><code>in_cnt</code></td><td>[3] Input count</td></tr>
 <tr><td><code>q_cnt</code></td><td>[4] Output count</td></tr>
 <tr><td><code>en_cnt</code></td><td>[5] Enable count (0 = root, always enabled)</td></tr>
-<tr><td><code>en_mode</code></td><td>[6] <code>VM_BLK_EN_ANY</code> / _ALL</td></tr>
-<tr><td><code>on_error</code></td><td>[7] <code>VM_BLK_ERR_STOP</code> / _CONTINUE</td></tr>
+<tr><td><code>en_mode</code></td><td>[6] Any or all of the enable sources</td></tr>
+<tr><td><code>on_error</code></td><td>[7] What a failing call does</td></tr>
 <tr><td><code>custom_len</code></td><td>[8..9] Private <code>custom_data</code> byte length</td></tr>
-<tr><td><code>rt</code></td><td>[10] Runtime status bits (<code>VM_BLK_RT_*</code>)</td></tr>
+<tr><td><code>rt</code></td><td>[10] Runtime status bits</td></tr>
 <tr><td><code>err_key</code></td><td>[11] Runtime: the root tag of the error last reported, folded to a byte</td></tr>
 <tr><td><code>eno</code></td><td>[12..15] Output ENO object (NULL if none); [16..23] on a 64-bit PC</td></tr>
 <tr><td><code>cfg</code></td><td>Block descriptor header</td></tr>
 <tr><td><code>data</code></td><td>Trailing arrays: input accessors, output objects, enable accessors, custom data</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="vm_blk_rt_flag_e">
+<h4>vm_blk_rt_flag_e</h4>
+<pre><code>enum vm_blk_rt_flag_e : uint8_t {
+  VM_BLK_RT_SPAN = 1u &lt;&lt; 1,
+  VM_BLK_RT_FAULT = 1u &lt;&lt; 2,
+  VM_BLK_RT_REPORTED = 1u &lt;&lt; 3,
+  VM_BLK_RT_RAN = 1u &lt;&lt; 4,
+  VM_BLK_RT_SPAN_BAD = 1u &lt;&lt; 7,
+};</code></pre>
+<p>The status of a block at run time, a bit each: per call, or sticky across the load.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>VM_BLK_RT_SPAN</code></td><td>Per call: the block claimed an execution range (<code>vm_block_claim_span</code>).</td></tr>
+<tr><td><code>VM_BLK_RT_FAULT</code></td><td>Per call: this call failed (<code>vm_block_report_error</code> or <code>vm_block_mark_failed</code>); read by the <code>on_error</code> policy.</td></tr>
+<tr><td><code>VM_BLK_RT_REPORTED</code></td><td>Sticky: an error was reported (cfg.<code>err_key</code>) and no call has passed since.</td></tr>
+<tr><td><code>VM_BLK_RT_RAN</code></td><td>Sticky: the block ran since the program was started; cleared by the next start from the beginning.</td></tr>
+<tr><td><code>VM_BLK_RT_SPAN_BAD</code></td><td>Sticky: a malformed span was reported, once per load.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="vm_blk_on_error_e">
+<h4>vm_blk_on_error_e</h4>
+<pre><code>enum vm_blk_on_error_e : uint8_t {
+  VM_BLK_ERR_STOP = 0,
+  VM_BLK_ERR_CONTINUE = 1,
+};</code></pre>
+<p>Error policy on body failure.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>VM_BLK_ERR_STOP</code></td><td>A failing call drops ENO, so the blocks that depend on it skip</td></tr>
+<tr><td><code>VM_BLK_ERR_CONTINUE</code></td><td>A failing call is reported and ENO is left as the block set it</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="vm_blk_en_mode_e">
+<h4>vm_blk_en_mode_e</h4>
+<pre><code>enum vm_blk_en_mode_e : uint8_t {
+  VM_BLK_EN_ANY = 0,
+  VM_BLK_EN_ALL = 1,
+};</code></pre>
+<p>Enable evaluation mode across <code>en_cnt</code> sources.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>VM_BLK_EN_ANY</code></td><td>The block runs while at least one of its enable sources is on</td></tr>
+<tr><td><code>VM_BLK_EN_ALL</code></td><td>The block runs only while every enable source is on</td></tr>
 </tbody>
 </table>
 </div>

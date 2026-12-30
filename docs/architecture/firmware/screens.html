@@ -168,7 +168,7 @@
 <!-- api sys/display/sys_screen/sys_screen.h: sys_screen_add sys_screen_set sys_screen_remove sys_screen_show sys_screen_id_t sys_screen_shown -->
 <section class="api" id="sys_screen_add">
 <h4>sys_screen_add</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_add(uint8_t id, uint8_t type, uint8_t parent)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_add(uint8_t id, <a href="#sys_screen_type_e">sys_screen_type_e</a> type, uint8_t parent)</code></pre>
 <p>Makes object <code>id</code> of <code>type</code> and puts it in the table: an empty screen (<code>SYS_SCREEN_TYPE_SCREEN</code>, no parent) or a widget inside <code>parent</code> (a screen or a widget).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -185,7 +185,7 @@
 </section>
 <section class="api" id="sys_screen_set">
 <h4>sys_screen_set</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_set(uint8_t id, uint8_t prop, const void* data, uint32_t len)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_screen_set(uint8_t id, <a href="#sys_screen_prop_e">sys_screen_prop_e</a> prop, const void* data, uint32_t len)</code></pre>
 <p>Sets property <code>prop</code> of object <code>id</code> (a screen or a widget) to <code>data</code> (the property's value, <a href="#sys_screen_prop_e"><code>sys_screen_prop_e</code></a>). Through the router: the app's layout, look and fixed texts, the program's values (<code>vm_screen_adapter</code>).</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -266,7 +266,7 @@
 <!-- api sys/display/sys_screen/sys_screen.h: sys_screen_type_e sys_screen_prop_e -->
 <section class="api" id="sys_screen_type_e">
 <h4>sys_screen_type_e</h4>
-<pre><code>enum sys_screen_type_e {
+<pre><code>enum sys_screen_type_e : uint8_t {
   SYS_SCREEN_TYPE_SCREEN = 0,
   SYS_SCREEN_TYPE_CONTAINER = 1,
   SYS_SCREEN_TYPE_LABEL = 2,
@@ -293,7 +293,7 @@
 </section>
 <section class="api" id="sys_screen_prop_e">
 <h4>sys_screen_prop_e</h4>
-<pre><code>enum sys_screen_prop_e {
+<pre><code>enum sys_screen_prop_e : uint8_t {
   SYS_SCREEN_PROP_X = 1,
   SYS_SCREEN_PROP_Y = 2,
   SYS_SCREEN_PROP_WIDTH = 3,

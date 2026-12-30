@@ -535,7 +535,26 @@ ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
 </div>
 </section>
 <!-- /api -->
-<!-- api core/utils/cmd_types.h: cmd_in_t cmd_out_t cmd_req_t -->
+<!-- api core/utils/cmd_types.h: cmd_send_flag_e cmd_in_t cmd_out_t cmd_req_t -->
+<section class="api" id="cmd_send_flag_e">
+<h4>cmd_send_flag_e</h4>
+<pre><code>enum cmd_send_flag_e : uint8_t {
+  CMD_SEND_URGENT = 1u &lt;&lt; 0,
+  CMD_SEND_SPARE = 1u &lt;&lt; 1,
+  CMD_SEND_NOWAIT = 1u &lt;&lt; 2,
+};</code></pre>
+<p>How a frame or a packet is sent (0: the normal queue, waiting for room): a stream port's packet carries them (<code>data_matrix.h</code>), a provider's line and a UART's queue honour them.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>CMD_SEND_URGENT</code></td><td>Priority queue, sent before normal frames (matches <code>ROUTER_FLAG_URGENT</code>)</td></tr>
+<tr><td><code>CMD_SEND_SPARE</code></td><td>Keep half of the queue free for replies and control frames</td></tr>
+<tr><td><code>CMD_SEND_NOWAIT</code></td><td>Fail immediately when TX queue is full instead of waiting</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="cmd_in_t">
 <h4>cmd_in_t</h4>
 <pre><code>struct cmd_in_t {
@@ -596,10 +615,44 @@ ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
 </div>
 </section>
 <!-- /api -->
-<!-- api core/router_queue/router_queue.h: router_done_f -->
+<!-- api core/router_queue/router_queue.h: router_flag_e router_status_e router_done_f -->
+<section class="api" id="router_flag_e">
+<h4>router_flag_e</h4>
+<pre><code>enum router_flag_e : uint8_t {
+  ROUTER_FLAG_URGENT = 1u &lt;&lt; 0,
+  ROUTER_FLAG_NOREPLY = 1u &lt;&lt; 1,
+};</code></pre>
+<p>A command's flags (<a href="#cmd_req_t"><code>cmd_req_t</code></a>.flags), the one definition of them. The header's type byte carries them at the bits of <code>CMD_TYPE_FLAGS</code> (cmd.h).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ROUTER_FLAG_URGENT</code></td><td>Runs on the urgent task, next to normal commands</td></tr>
+<tr><td><code>ROUTER_FLAG_NOREPLY</code></td><td>No answer; a failure goes to the errors stream</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="router_status_e">
+<h4>router_status_e</h4>
+<pre><code>enum router_status_e : uint8_t {
+  ROUTER_STATUS_OK = 0,
+  ROUTER_STATUS_ERROR = 1,
+};</code></pre>
+<p>What an answer is: the header's type byte carries it (cmd.h, <code>CMD_TYPE_STATUS</code>).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ROUTER_STATUS_OK</code></td><td>The command succeeded; the answer's data follows</td></tr>
+<tr><td><code>ROUTER_STATUS_ERROR</code></td><td>The command failed; the answer's data is the error record</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="router_done_f">
 <h4>router_done_f</h4>
-<pre><code>typedef <a href="errors.html#err_h">err_h</a> (*router_done_f)(void* ctx, const <a href="#cmd_req_t">cmd_req_t</a>* cmd, uint8_t status,
+<pre><code>typedef <a href="errors.html#err_h">err_h</a> (*router_done_f)(void* ctx, const <a href="#cmd_req_t">cmd_req_t</a>* cmd, <a href="#router_status_e">router_status_e</a> status,
                                const uint8_t* data, uint32_t len)</code></pre>
 <p>Where a command's answer goes when it came from C (a module that wants the answer, a call). On the task that ran the command (a router task, a lane's); never for a NOREPLY one. It may wait for room on the way back, at most its own bound.</p>
 <h5>Parameters</h5>
@@ -608,7 +661,7 @@ ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
 <tbody>
 <tr><td><code>ctx</code></td><td>The submitter's.</td></tr>
 <tr><td><code>cmd</code></td><td>The command answered (its src, seq, flags, request).</td></tr>
-<tr><td><code>status</code></td><td><code>router_status_e</code>.</td></tr>
+<tr><td><code>status</code></td><td><a href="#router_status_e"><code>router_status_e</code></a>.</td></tr>
 <tr><td><code>data</code></td><td>The answer (OK) or the error record (ERROR), in the task's own buffer, valid for the call only: a callback that frames it copies it with its header into the flat frame it sends out of its stream port.</td></tr>
 <tr><td><code>len</code></td><td>Bytes in <code>data</code>, at most <code>CMD_DATA_MAX</code>.</td></tr>
 </tbody>
@@ -642,7 +695,7 @@ ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
 </section>
 <section class="api" id="cmd_kind_e">
 <h4>cmd_kind_e</h4>
-<pre><code>enum cmd_kind_e {
+<pre><code>enum cmd_kind_e : uint8_t {
   CMD_REQUEST = 0,
   CMD_ANSWER = 1,
   CMD_PUSH = 2,
@@ -663,7 +716,7 @@ ROUTER_MODULE_REGISTER(MODULE_ID_MY, my_router)</code></pre>
 </section>
 <section class="api" id="cmd_dir_e">
 <h4>cmd_dir_e</h4>
-<pre><code>enum cmd_dir_e {
+<pre><code>enum cmd_dir_e : uint8_t {
   CMD_DIR_READ = 0,
   CMD_DIR_WRITE = 1,
 };</code></pre>

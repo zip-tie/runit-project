@@ -164,17 +164,32 @@ session knows who sent them and what kind they are.</p>
 </details>
 <details class="ref">
 <summary>Functions in C</summary>
-<!-- api sys/sys_session/sys_session.h: sys_session_attach sys_session_detach SYS_SESSION_PORT sys_session_port sys_session_request sys_session_deadman_set sys_session_leave sys_session_control_e sys_session_hello_t -->
+<!-- api sys/sys_session/sys_session.h: sys_session_flag_e sys_session_attach sys_session_detach SYS_SESSION_PORT sys_session_port sys_session_request sys_session_deadman_set sys_session_leave sys_session_control_e sys_session_hello_t -->
+<section class="api" id="sys_session_flag_e">
+<h4>sys_session_flag_e</h4>
+<pre><code>enum sys_session_flag_e : uint8_t {
+  SYS_SESSION_SAFETY = 1u &lt;&lt; 0,
+};</code></pre>
+<p>ATTACH's flag: the end of the session is a safety event (<code>sys_system</code> enters the safe state).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_SESSION_SAFETY</code></td><td>The end of the session enters the safe state</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_session_attach">
 <h4>sys_session_attach</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_session_attach(uint8_t provider, uint32_t deadman_ms, uint8_t flags,
+<pre><code><a href="errors.html#err_h">err_h</a> sys_session_attach(uint8_t provider, uint32_t deadman_ms, <a href="#sys_session_flag_e">sys_session_flag_e</a> flags,
                          const uint8_t* modules, uint32_t n)</code></pre>
 <p>Makes a provider's peer a session: registers its port and its sub-ports and links its port with the provider both ways; when the provider is up, sends the hello. Until each side has the other's hello, only hellos pass. Who the peer is, its hello says: a client has the sub-ports of <code>modules</code>, a board those of <code>sys_session_set_boards</code>, already linked. Attaching the same way again does nothing, so a stored record can run at every start.</p>
 <h5>Parameters</h5>
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>provider</code></td><td>A framed provider (<a href="provider-interface.html#SYS_DATA_PROVIDER_STATE_"><code>SYS_DATA_PROVIDER_STATE_FRAMED</code></a>), id below 0x80.</td></tr>
+<tr><td><code>provider</code></td><td>A framed provider (<code>SYS_DATA_PROVIDER_STATE_FRAMED</code>), id below 0x80.</td></tr>
 <tr><td><code>deadman_ms</code></td><td>0: no dead-man, the session never ends by silence; else its time, <code>SYS_SESSION_DEADMAN_MIN_MS</code>..<code>SYS_SESSION_DEADMAN_MAX_MS</code>, and the keepalive a third of it.</td></tr>
 <tr><td><code>flags</code></td><td><code>SYS_SESSION_SAFETY</code>: the end of the session is a safety event (GONE's <code>safety</code>), or 0.</td></tr>
 <tr><td><code>modules</code></td><td>The modules of a client's sub-ports (<code>MODULE_ID_ROUTER</code> for the commands); NULL with none: a client can only say hello.</td></tr>
@@ -224,7 +239,7 @@ session knows who sent them and what kind they are.</p>
 </section>
 <section class="api" id="sys_session_request">
 <h4>sys_session_request</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_session_request(uint8_t peer, <a href="router.html#cmd_in_t">cmd_in_t</a> req, uint8_t flags, uint32_t timeout_ms,
+<pre><code><a href="errors.html#err_h">err_h</a> sys_session_request(uint8_t peer, <a href="router.html#cmd_in_t">cmd_in_t</a> req, <a href="router.html#router_flag_e">router_flag_e</a> flags, uint32_t timeout_ms,
                           <a href="router.html#router_done_f">router_done_f</a> cb, void* ctx)</code></pre>
 <p>A call of this board to <code>peer</code>: <code>router_request</code> to its session's command sub-port (<a href="#sys_session_port"><code>sys_session_port</code></a> of <code>MODULE_ID_ROUTER</code>). Never blocks.</p>
 <h5>Parameters</h5>

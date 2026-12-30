@@ -151,7 +151,7 @@
 <!-- api sys/devices_contracts/sys_power_contract/contracts/sys_power_monitor_contract.h: sys_power_alert_e pmon_alert_args_t -->
 <section class="api" id="sys_power_alert_e">
 <h4>sys_power_alert_e</h4>
-<pre><code>enum sys_power_alert_e {
+<pre><code>enum sys_power_alert_e : uint8_t {
   SYS_POWER_ALERT_OCP_WARNING = 0,
   SYS_POWER_ALERT_OCP_CRITICAL = 1,
 };</code></pre>
@@ -170,7 +170,7 @@
 <h4>pmon_alert_args_t</h4>
 <pre><code>struct pmon_alert_args_t {
   uint8_t channel;
-  uint8_t alert;
+  <a href="#sys_power_alert_e">sys_power_alert_e</a> alert;
   int32_t threshold_mA;
 };</code></pre>
 <p>ALERT args.</p>
@@ -179,7 +179,7 @@
 <table>
 <tbody>
 <tr><td><code>channel</code></td><td>Measured channel index</td></tr>
-<tr><td><code>alert</code></td><td><a href="#sys_power_alert_e"><code>sys_power_alert_e</code></a></td></tr>
+<tr><td><code>alert</code></td><td></td></tr>
 <tr><td><code>threshold_mA</code></td><td>Current threshold in mA</td></tr>
 </tbody>
 </table>
@@ -187,12 +187,12 @@
 </section>
 <!-- /api -->
 <h3>USB-C power</h3>
-<!-- api sys/devices_contracts/sys_power_contract/contracts/sys_power_usb_pd_contract.h: sys_power_usb_pd_option_t sys_power_usb_pd_list_options -->
+<!-- api sys/devices_contracts/sys_power_contract/contracts/sys_power_usb_pd_contract.h: sys_power_usb_pd_option_t sys_power_usb_pd_option_type_e sys_power_usb_pd_list_options -->
 <section class="api" id="sys_power_usb_pd_option_t">
 <h4>sys_power_usb_pd_option_t</h4>
 <pre><code>struct sys_power_usb_pd_option_t {
   uint8_t slot;
-  uint8_t type;
+  <a href="#sys_power_usb_pd_option_type_e">sys_power_usb_pd_option_type_e</a> type;
   uint16_t min_mV;
   uint16_t max_mV;
   uint16_t max_mA;
@@ -203,10 +203,29 @@
 <table>
 <tbody>
 <tr><td><code>slot</code></td><td>1-based offer index from source</td></tr>
-<tr><td><code>type</code></td><td><code>sys_power_usb_pd_option_type_e</code></td></tr>
+<tr><td><code>type</code></td><td></td></tr>
 <tr><td><code>min_mV</code></td><td>Minimum output voltage in mV</td></tr>
 <tr><td><code>max_mV</code></td><td>Maximum output voltage in mV</td></tr>
 <tr><td><code>max_mA</code></td><td>Maximum current in mA</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_power_usb_pd_option_type_e">
+<h4>sys_power_usb_pd_option_type_e</h4>
+<pre><code>enum sys_power_usb_pd_option_type_e : uint8_t {
+  SYS_POWER_USB_PD_OPTION_FIXED = 0,
+  SYS_POWER_USB_PD_OPTION_PPS = 1,
+  SYS_POWER_USB_PD_OPTION_AVS = 2,
+};</code></pre>
+<p>The kind of a power option (<code>sys_power_usb_pd_option_type_e</code>): fixed, PPS or AVS.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_POWER_USB_PD_OPTION_FIXED</code></td><td>Fixed voltage supply PDO</td></tr>
+<tr><td><code>SYS_POWER_USB_PD_OPTION_PPS</code></td><td>Programmable Power Supply PDO</td></tr>
+<tr><td><code>SYS_POWER_USB_PD_OPTION_AVS</code></td><td>Adjustable Voltage Supply PDO</td></tr>
 </tbody>
 </table>
 </div>
@@ -235,7 +254,7 @@
 <!-- api sys/devices_contracts/sys_power_contract/contracts/sys_power_supply_contract.h: sys_power_supply_source_e -->
 <section class="api" id="sys_power_supply_source_e">
 <h4>sys_power_supply_source_e</h4>
-<pre><code>enum sys_power_supply_source_e {
+<pre><code>enum sys_power_supply_source_e : uint8_t {
   SYS_POWER_SUPPLY_OFF = 0,
   SYS_POWER_SUPPLY_A = 1,
   SYS_POWER_SUPPLY_B = 2,

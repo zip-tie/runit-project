@@ -142,13 +142,13 @@
 </details>
 <details class="ref">
 <summary>Image and the interface in C</summary>
-<!-- api core/package/package.h: package_header_t package_use_t package_role_e package_fix_e package_interface_t package_set_t PACKAGE_INTERFACE_DEFINE -->
+<!-- api core/package/package.h: package_header_t package_chip_e package_use_t package_role_e package_fix_e package_interface_t package_set_t PACKAGE_INTERFACE_DEFINE -->
 <section class="api" id="package_header_t">
 <h4>package_header_t</h4>
 <pre><code>struct package_header_t {
   uint32_t magic;
   uint8_t format;
-  uint8_t chip;
+  <a href="#package_chip_e">package_chip_e</a> chip;
   uint8_t uses;
   uint8_t options;
   uint32_t code_size;
@@ -156,7 +156,7 @@
   uint32_t fixes;
   char name[PACKAGE_NAME_SIZE];
   uint16_t version[3];
-  uint8_t role;
+  <a href="#package_role_e">package_role_e</a> role;
   uint8_t reserved;
   uint32_t crc;
 };</code></pre>
@@ -167,7 +167,7 @@
 <tbody>
 <tr><td><code>magic</code></td><td><code>PACKAGE_MAGIC</code></td></tr>
 <tr><td><code>format</code></td><td><code>PACKAGE_FORMAT</code></td></tr>
-<tr><td><code>chip</code></td><td><code>package_chip_e</code></td></tr>
+<tr><td><code>chip</code></td><td></td></tr>
 <tr><td><code>uses</code></td><td>Number of <a href="#package_use_t"><code>package_use_t</code></a> after the header</td></tr>
 <tr><td><code>options</code></td><td><code>PACKAGE_OPTIONS</code> of the firmware it was built for</td></tr>
 <tr><td><code>code_size</code></td><td>Bytes of code; a multiple of 4</td></tr>
@@ -175,9 +175,26 @@
 <tr><td><code>fixes</code></td><td>Number of fixes</td></tr>
 <tr><td><code>name</code></td><td>"author/name", its rest zeros: what LIST tells</td></tr>
 <tr><td><code>version</code></td><td>Major, minor, patch</td></tr>
-<tr><td><code>role</code></td><td><a href="#package_role_e"><code>package_role_e</code></a></td></tr>
+<tr><td><code>role</code></td><td></td></tr>
 <tr><td><code>reserved</code></td><td>0</td></tr>
 <tr><td><code>crc</code></td><td><a href="core-tools.html#crc32_ieee"><code>crc32_ieee</code></a> of the whole image, with this field 0</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="package_chip_e">
+<h4>package_chip_e</h4>
+<pre><code>enum package_chip_e : uint8_t {
+  PACKAGE_CHIP_ESP32 = 1,
+  PACKAGE_CHIP_ESP32S3 = 2,
+};</code></pre>
+<p>The chip an image is for.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>PACKAGE_CHIP_ESP32</code></td><td></td></tr>
+<tr><td><code>PACKAGE_CHIP_ESP32S3</code></td><td></td></tr>
 </tbody>
 </table>
 </div>
@@ -207,7 +224,7 @@
 </section>
 <section class="api" id="package_role_e">
 <h4>package_role_e</h4>
-<pre><code>enum package_role_e {
+<pre><code>enum package_role_e : uint8_t {
   PACKAGE_ROLE_DRIVER = 0,
   PACKAGE_ROLE_SIMULATION = 1,
 };</code></pre>
@@ -234,9 +251,9 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>PACKAGE_FIX_CODE</code></td><td></td></tr>
-<tr><td><code>PACKAGE_FIX_CONST</code></td><td></td></tr>
-<tr><td><code>PACKAGE_FIX_ROW</code></td><td></td></tr>
+<tr><td><code>PACKAGE_FIX_CODE</code></td><td>Where the code is: the word is an offset in it</td></tr>
+<tr><td><code>PACKAGE_FIX_CONST</code></td><td>Where the constants are: the word is an offset in them</td></tr>
+<tr><td><code>PACKAGE_FIX_ROW</code></td><td>The address in a row: the word is an offset from it</td></tr>
 </tbody>
 </table>
 </div>

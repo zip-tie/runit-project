@@ -182,7 +182,32 @@ return NULL;                        // no error: success</code></pre>
 </section>
 <!-- /api -->
 <h3>Reading and ending it</h3>
-<!-- api core/errors/errors.h: err_h err_report err_free err_find err_drop err_chain_sev err_sev_e -->
+<!-- api core/errors/err_macros.h: err_sev_e -->
+<section class="api" id="err_sev_e">
+<h4>err_sev_e</h4>
+<pre><code>enum err_sev_e : uint8_t {
+  ERR_SEV_NONE = 0,
+  ERR_SEV_LOW = 1,
+  ERR_SEV_MEDIUM = 2,
+  ERR_SEV_HIGH = 3,
+  ERR_SEV_CRITICAL = 4,
+};</code></pre>
+<p>Severity: each tag has one, in its module's map. How a device reacts to it is decided by its error policy (<code>sys_device.md</code>).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>ERR_SEV_NONE</code></td><td>No severity: context only (a route, a request)</td></tr>
+<tr><td><code>ERR_SEV_LOW</code></td><td>Noteworthy; nothing needs to stop</td></tr>
+<tr><td><code>ERR_SEV_MEDIUM</code></td><td>Something failed and a feature may not work</td></tr>
+<tr><td><code>ERR_SEV_HIGH</code></td><td>A significant failure; the board may need attention</td></tr>
+<tr><td><code>ERR_SEV_CRITICAL</code></td><td>The board must be made safe</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- /api -->
+<!-- api core/errors/errors.h: err_h err_report err_free err_find err_drop err_chain_sev -->
 <section class="api" id="err_h">
 <h4>err_h</h4>
 <pre><code>typedef struct err* err_h</code></pre>
@@ -255,7 +280,7 @@ if (err_drop(&amp;err, ERR_I2C_DEV_NOT_FOUND)) { continue; } <a href="#ERR_TRY">
 </section>
 <section class="api" id="err_chain_sev">
 <h4>err_chain_sev</h4>
-<pre><code>uint8_t err_chain_sev(<a href="#err_h">err_h</a> chain)</code></pre>
+<pre><code><a href="#err_sev_e">err_sev_e</a> err_chain_sev(<a href="#err_h">err_h</a> chain)</code></pre>
 <p>The severity of a whole chain: the highest of its nodes.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -266,30 +291,7 @@ if (err_drop(&amp;err, ERR_I2C_DEV_NOT_FOUND)) { continue; } <a href="#ERR_TRY">
 </table>
 </div>
 <h5>Returns</h5>
-<p>An <a href="#err_sev_e"><code>err_sev_e</code></a>; <code>ERR_SEV_NONE</code> for NULL.</p>
-</section>
-<section class="api" id="err_sev_e">
-<h4>err_sev_e</h4>
-<pre><code>enum err_sev_e {
-  ERR_SEV_NONE = 0,
-  ERR_SEV_LOW = 1,
-  ERR_SEV_MEDIUM = 2,
-  ERR_SEV_HIGH = 3,
-  ERR_SEV_CRITICAL = 4,
-};</code></pre>
-<p>Severity: each tag has one, in its module's map. How a device reacts to it is decided by its error policy (<code>sys_device.md</code>).</p>
-<h5>Values</h5>
-<div class="table">
-<table>
-<tbody>
-<tr><td><code>ERR_SEV_NONE</code></td><td>No severity: context only (a route, a request)</td></tr>
-<tr><td><code>ERR_SEV_LOW</code></td><td>Noteworthy; nothing needs to stop</td></tr>
-<tr><td><code>ERR_SEV_MEDIUM</code></td><td>Something failed and a feature may not work</td></tr>
-<tr><td><code>ERR_SEV_HIGH</code></td><td>A significant failure; the board may need attention</td></tr>
-<tr><td><code>ERR_SEV_CRITICAL</code></td><td>The board must be made safe</td></tr>
-</tbody>
-</table>
-</div>
+<p><code>ERR_SEV_NONE</code> for NULL.</p>
 </section>
 <!-- /api -->
 <h3>The list of a module</h3>

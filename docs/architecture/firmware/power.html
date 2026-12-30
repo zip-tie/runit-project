@@ -246,22 +246,22 @@
 </section>
 <!-- /api -->
 <h3>Settings</h3>
-<!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_manager_cfg_t sys_power_manager_set_config sys_power_psu_t sys_power_manager_set_psu sys_power_battery_t sys_power_manager_set_battery sys_power_pd_t sys_power_manager_set_pd sys_power_response_row_t sys_power_manager_set_matrix sys_power_status_t sys_power_manager_get_status -->
+<!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_manager_cfg_t sys_power_manager_set_config sys_power_psu_t sys_power_manager_set_psu sys_power_battery_t sys_power_battery_e sys_power_manager_set_battery sys_power_pd_t sys_power_pd_mode_e sys_power_manager_set_pd sys_power_response_row_t sys_power_manager_set_matrix sys_power_status_t sys_power_flag_e sys_power_manager_get_status -->
 <section class="api" id="sys_power_manager_cfg_t">
 <h4>sys_power_manager_cfg_t</h4>
 <pre><code>struct sys_power_manager_cfg_t {
-  uint8_t mode;
+  <a href="#sys_power_budget_mode_e">sys_power_budget_mode_e</a> mode;
   uint8_t soft_margin_pct;
-  uint8_t source;
+  <a href="#sys_power_source_e">sys_power_source_e</a> source;
 };</code></pre>
 <p>CONFIG: budget mode, soft margin %, and fallback source (when no source pins).</p>
 <h5>Fields</h5>
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>mode</code></td><td><a href="#sys_power_budget_mode_e"><code>sys_power_budget_mode_e</code></a></td></tr>
+<tr><td><code>mode</code></td><td></td></tr>
 <tr><td><code>soft_margin_pct</code></td><td>Margin above budget in MARGIN mode (0..100%)</td></tr>
-<tr><td><code>source</code></td><td><a href="#sys_power_source_e"><code>sys_power_source_e</code></a> when no source pins</td></tr>
+<tr><td><code>source</code></td><td>The source when there are no source pins</td></tr>
 </tbody>
 </table>
 </div>
@@ -316,7 +316,7 @@
 <section class="api" id="sys_power_battery_t">
 <h4>sys_power_battery_t</h4>
 <pre><code>struct sys_power_battery_t {
-  uint8_t chemistry;
+  <a href="#sys_power_battery_e">sys_power_battery_e</a> chemistry;
   uint8_t cells;
   uint8_t low_pct;
   uint8_t critical_pct;
@@ -326,10 +326,27 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>chemistry</code></td><td><code>sys_power_battery_e</code></td></tr>
+<tr><td><code>chemistry</code></td><td></td></tr>
 <tr><td><code>cells</code></td><td>Series cell count</td></tr>
 <tr><td><code>low_pct</code></td><td>Low threshold %</td></tr>
 <tr><td><code>critical_pct</code></td><td>Critical threshold %</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_power_battery_e">
+<h4>sys_power_battery_e</h4>
+<pre><code>enum sys_power_battery_e : uint8_t {
+  SYS_POWER_BATTERY_NONE = 0,
+  SYS_POWER_BATTERY_LIPO = 1,
+};</code></pre>
+<p>Configured battery chemistry.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_POWER_BATTERY_NONE</code></td><td>No battery configured</td></tr>
+<tr><td><code>SYS_POWER_BATTERY_LIPO</code></td><td>Lithium polymer, 4.2V/cell</td></tr>
 </tbody>
 </table>
 </div>
@@ -352,7 +369,7 @@
 <section class="api" id="sys_power_pd_t">
 <h4>sys_power_pd_t</h4>
 <pre><code>struct sys_power_pd_t {
-  uint8_t mode;
+  <a href="#sys_power_pd_mode_e">sys_power_pd_mode_e</a> mode;
   uint32_t voltage_mV;
 };</code></pre>
 <p>PD: what to ask the USB-PD charger for.</p>
@@ -360,8 +377,27 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>mode</code></td><td><code>sys_power_pd_mode_e</code></td></tr>
+<tr><td><code>mode</code></td><td></td></tr>
 <tr><td><code>voltage_mV</code></td><td>Requested voltage in <code>SYS_POWER_PD_VOLTAGE</code> mode</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_power_pd_mode_e">
+<h4>sys_power_pd_mode_e</h4>
+<pre><code>enum sys_power_pd_mode_e : uint8_t {
+  SYS_POWER_PD_OFF = 0,
+  SYS_POWER_PD_MAX = 1,
+  SYS_POWER_PD_VOLTAGE = 2,
+};</code></pre>
+<p>USB-PD sink negotiation policy.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_POWER_PD_OFF</code></td><td>Nothing asked: the charger's default 5 V</td></tr>
+<tr><td><code>SYS_POWER_PD_MAX</code></td><td>The highest voltage offered, at the most current there</td></tr>
+<tr><td><code>SYS_POWER_PD_VOLTAGE</code></td><td>The set voltage, at the most current offered there</td></tr>
 </tbody>
 </table>
 </div>
@@ -385,7 +421,7 @@
 <h4>sys_power_response_row_t</h4>
 <pre><code>struct sys_power_response_row_t {
   uint8_t target;
-  uint8_t responses[SYS_POWER_KIND_COUNT];
+  <a href="#sys_power_response_e">sys_power_response_e</a> responses[SYS_POWER_KIND_COUNT];
 };</code></pre>
 <p>MATRIX row: target (<code>SYS_POWER_TARGET_BOARD</code> or rail ID) + response per <code>sys_power_kind_e</code>.</p>
 <h5>Fields</h5>
@@ -393,7 +429,7 @@
 <table>
 <tbody>
 <tr><td><code>target</code></td><td><code>SYS_POWER_TARGET_BOARD</code> or rail device ID</td></tr>
-<tr><td><code>responses</code></td><td><a href="#sys_power_response_e"><code>sys_power_response_e</code></a> per <code>sys_power_kind_e</code></td></tr>
+<tr><td><code>responses</code></td><td>One per <code>sys_power_kind_e</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -417,7 +453,7 @@
 <section class="api" id="sys_power_status_t">
 <h4>sys_power_status_t</h4>
 <pre><code>struct sys_power_status_t {
-  uint8_t source;
+  <a href="#sys_power_source_e">sys_power_source_e</a> source;
   int32_t input_mV;
   int32_t input_mA;
   uint32_t source_mV;
@@ -426,7 +462,7 @@
   uint32_t limit_mW;
   uint32_t allocated_mW;
   uint8_t battery_pct;
-  uint8_t flags;
+  <a href="#sys_power_flag_e">sys_power_flag_e</a> flags;
   uint32_t pd_mV;
   uint32_t pd_mA;
   uint8_t pd_type;
@@ -436,7 +472,7 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>source</code></td><td>Detected <a href="#sys_power_source_e"><code>sys_power_source_e</code></a></td></tr>
+<tr><td><code>source</code></td><td>The detected one</td></tr>
 <tr><td><code>input_mV</code></td><td>Measured input voltage (mV)</td></tr>
 <tr><td><code>input_mA</code></td><td>Measured input current (mA)</td></tr>
 <tr><td><code>source_mV</code></td><td>Effective source voltage limit (mV)</td></tr>
@@ -445,10 +481,31 @@
 <tr><td><code>limit_mW</code></td><td>Enforced power limit including margin (mW)</td></tr>
 <tr><td><code>allocated_mW</code></td><td>Sum of power currently allocated to rails (mW)</td></tr>
 <tr><td><code>battery_pct</code></td><td>Estimated state of charge %, or <code>SYS_POWER_PCT_UNKNOWN</code></td></tr>
-<tr><td><code>flags</code></td><td><code>SYS_POWER_FLAG_*</code></td></tr>
+<tr><td><code>flags</code></td><td></td></tr>
 <tr><td><code>pd_mV</code></td><td>Negotiated USB-PD voltage (mV)</td></tr>
 <tr><td><code>pd_mA</code></td><td>Negotiated USB-PD current (mA)</td></tr>
-<tr><td><code>pd_type</code></td><td><code>sys_power_usb_pd_option_type_e</code> or <code>SYS_POWER_PD_TYPE_NONE</code></td></tr>
+<tr><td><code>pd_type</code></td><td><a href="contract-power.html#sys_power_usb_pd_option_type_e"><code>sys_power_usb_pd_option_type_e</code></a> or <code>SYS_POWER_PD_TYPE_NONE</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_power_flag_e">
+<h4>sys_power_flag_e</h4>
+<pre><code>enum sys_power_flag_e : uint8_t {
+  SYS_POWER_FLAG_ENABLED = 0x01u,
+  SYS_POWER_FLAG_STRICT = 0x02u,
+  SYS_POWER_FLAG_OVER_BUDGET = 0x04u,
+  SYS_POWER_FLAG_INPUT_SEEN = 0x08u,
+};</code></pre>
+<p>Status flags reported in <a href="#sys_power_status_t"><code>sys_power_status_t</code></a>::flags.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_POWER_FLAG_ENABLED</code></td><td>Manager is running</td></tr>
+<tr><td><code>SYS_POWER_FLAG_STRICT</code></td><td>Budget mode is STRICT</td></tr>
+<tr><td><code>SYS_POWER_FLAG_OVER_BUDGET</code></td><td>Total draw exceeds budget</td></tr>
+<tr><td><code>SYS_POWER_FLAG_INPUT_SEEN</code></td><td>Input monitor has produced a reading</td></tr>
 </tbody>
 </table>
 </div>
@@ -473,7 +530,7 @@
 <!-- api sys/sys_power_manager/sys_power_manager.h: sys_power_source_e sys_power_budget_mode_e sys_power_response_e -->
 <section class="api" id="sys_power_source_e">
 <h4>sys_power_source_e</h4>
-<pre><code>enum sys_power_source_e {
+<pre><code>enum sys_power_source_e : uint8_t {
   SYS_POWER_SOURCE_UNKNOWN = 0,
   SYS_POWER_SOURCE_USB = 1,
   SYS_POWER_SOURCE_PSU = 2,
@@ -494,7 +551,7 @@
 </section>
 <section class="api" id="sys_power_budget_mode_e">
 <h4>sys_power_budget_mode_e</h4>
-<pre><code>enum sys_power_budget_mode_e {
+<pre><code>enum sys_power_budget_mode_e : uint8_t {
   SYS_POWER_BUDGET_DISABLED = 0,
   SYS_POWER_BUDGET_STRICT = 1,
   SYS_POWER_BUDGET_MARGIN = 2,
@@ -513,7 +570,7 @@
 </section>
 <section class="api" id="sys_power_response_e">
 <h4>sys_power_response_e</h4>
-<pre><code>enum sys_power_response_e {
+<pre><code>enum sys_power_response_e : uint8_t {
   SYS_POWER_RESPONSE_NOTIFY = 0,
   SYS_POWER_RESPONSE_DISABLE = 1,
   SYS_POWER_RESPONSE_RESET = 2,

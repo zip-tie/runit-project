@@ -235,8 +235,8 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>SYS_EVENT_RUN_INLINE</code></td><td></td></tr>
-<tr><td><code>SYS_EVENT_RUN_FIRST</code></td><td></td></tr>
+<tr><td><code>SYS_EVENT_RUN_INLINE</code></td><td>In the publisher's task before publish returns, so a chain of listeners (a pin of the ESP -&gt; an expander -&gt; a regulator) runs in one call. It may block on I/O (I2C), never on a delay, and it must not take a lock a publisher may hold: no lock is recursive. A publisher picks inline or <code>SYS_EVENT_DEFER</code> by what its task can bear. A task that publishes with a lock a listener may take holds its events (<code>sys_event_hold</code>) and lets them go after the lock: the device registry does it around every call, so an event published inside a device op reaches its inline listeners in the same task once the task's outermost <a href="device-registry.html#sys_device_call"><code>sys_device_call</code></a> is over, not while the op runs.</td></tr>
+<tr><td><code>SYS_EVENT_RUN_FIRST</code></td><td>Inline, before every other listener: the table's first slot, kept for one. The one that sends the events to the app (<code>SYS_EVENT_ANY_NOTIFY</code>), so an action stopping the board can't hide its cause, whatever subscribed before it.</td></tr>
 </tbody>
 </table>
 </div>

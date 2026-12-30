@@ -88,10 +88,10 @@
 <h2 id="reference">Reference</h2>
 <details class="ref">
 <summary>Accessors in C</summary>
-<!-- api vm/vm_core/obj/vm_obj_access_core.h: vm_index_kind_e vm_obj_payload_t vm_accessor_t vm_index_t vm_acc_resolve -->
+<!-- api vm/vm_core/obj/vm_obj_access_core.h: vm_index_kind_e vm_obj_payload_t vm_accessor_t vm_acc_flag_e vm_index_t vm_acc_resolve -->
 <section class="api" id="vm_index_kind_e">
 <h4>vm_index_kind_e</h4>
-<pre><code>enum vm_index_kind_e {
+<pre><code>enum vm_index_kind_e : uint8_t {
   VM_IDX_LITERAL = 0,
   VM_IDX_REF = 1,
   VM_IDX_NAME = 2,
@@ -114,7 +114,7 @@
   void* ptr;
   <a href="vm-objects.html#vm_obj_h">vm_obj_h</a> owner;
   uint16_t count;
-  uint8_t type;
+  <a href="vm-objects.html#vm_obj_t_e">vm_obj_t_e</a> type;
   uint8_t _pad;
 };</code></pre>
 <p>Where a value lives: address in arena, owning object, element count, type (12 bytes).</p>
@@ -125,7 +125,7 @@
 <tr><td><code>ptr</code></td><td>Data address, or NULL when unresolved</td></tr>
 <tr><td><code>owner</code></td><td>Object the payload's bytes belong to</td></tr>
 <tr><td><code>count</code></td><td>Number of <code>type</code> elements available at ptr</td></tr>
-<tr><td><code>type</code></td><td><a href="vm-objects.html#vm_obj_t_e"><code>vm_obj_t_e</code></a></td></tr>
+<tr><td><code>type</code></td><td></td></tr>
 <tr><td><code>_pad</code></td><td>Padding to 12 bytes</td></tr>
 </tbody>
 </table>
@@ -136,7 +136,7 @@
 <pre><code>struct vm_accessor_t {
   uint16_t id;
   uint8_t count;
-  uint8_t flags;
+  <a href="#vm_acc_flag_e">vm_acc_flag_e</a> flags;
   const <a href="#vm_index_t">vm_index_t</a>* indices;
   <a href="#vm_obj_payload_t">vm_obj_payload_t</a> c_payload;
 };</code></pre>
@@ -147,9 +147,26 @@
 <tbody>
 <tr><td><code>id</code></td><td>Root object ID</td></tr>
 <tr><td><code>count</code></td><td>Number of index steps</td></tr>
-<tr><td><code>flags</code></td><td><code>VM_ACC_F_*</code></td></tr>
+<tr><td><code>flags</code></td><td></td></tr>
 <tr><td><code>indices</code></td><td><code>count</code> steps, right after the accessor in the arena</td></tr>
 <tr><td><code>c_payload</code></td><td><code>VM_ACC_F_CACHED</code>: fixed path resolved at load (arena objects never move)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="vm_acc_flag_e">
+<h4>vm_acc_flag_e</h4>
+<pre><code>enum vm_acc_flag_e : uint8_t {
+  VM_ACC_F_CACHED = 0x01u,
+  VM_ACC_F_SCALAR = 0x02u,
+};</code></pre>
+<p>What is known of an accessor since the load, a bit each (<a href="#vm_accessor_t"><code>vm_accessor_t</code></a>.flags).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>VM_ACC_F_CACHED</code></td><td>A resolved payload is cached in <code>c_payload</code>.</td></tr>
+<tr><td><code>VM_ACC_F_SCALAR</code></td><td>The cached payload is a scalar, so a read of its value has nothing left to check.</td></tr>
 </tbody>
 </table>
 </div>
@@ -157,7 +174,7 @@
 <section class="api" id="vm_index_t">
 <h4>vm_index_t</h4>
 <pre><code>struct vm_index_t {
-  uint8_t kind;
+  <a href="#vm_index_kind_e">vm_index_kind_e</a> kind;
   uint8_t name_len;
   union {
     uint32_t value;
@@ -170,7 +187,7 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>kind</code></td><td><a href="#vm_index_kind_e"><code>vm_index_kind_e</code></a></td></tr>
+<tr><td><code>kind</code></td><td></td></tr>
 <tr><td><code>name_len</code></td><td><code>VM_IDX_NAME</code>: length of name</td></tr>
 <tr><td><code>value</code></td><td>Step operand selected by <code>kind</code> <code>VM_IDX_LITERAL</code>: fixed index</td></tr>
 <tr><td><code>ref</code></td><td><code>VM_IDX_REF</code>: resolved at load</td></tr>

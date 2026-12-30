@@ -145,7 +145,7 @@
 <section class="api" id="sys_update_info_t">
 <h4>sys_update_info_t</h4>
 <pre><code>struct sys_update_info_t {
-  uint8_t state;
+  <a href="#sys_update_state_e">sys_update_state_e</a> state;
   uint8_t confirmed;
   uint32_t room;
   uint32_t taken;
@@ -156,7 +156,7 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>state</code></td><td><a href="#sys_update_state_e"><code>sys_update_state_e</code></a></td></tr>
+<tr><td><code>state</code></td><td></td></tr>
 <tr><td><code>confirmed</code></td><td>1: the firmware that runs is kept; 0: it is new, and a restart now brings the one before back</td></tr>
 <tr><td><code>room</code></td><td>The largest firmware this board takes; 0: its flash has one slot only, so USB alone updates it</td></tr>
 <tr><td><code>taken</code></td><td>Bytes taken of the packed firmware that comes in</td></tr>
@@ -175,7 +175,7 @@
 <!-- api sys/sys_update/sys_update.h: sys_update_state_e -->
 <section class="api" id="sys_update_state_e">
 <h4>sys_update_state_e</h4>
-<pre><code>enum sys_update_state_e {
+<pre><code>enum sys_update_state_e : uint8_t {
   SYS_UPDATE_IDLE = 0,
   SYS_UPDATE_WRITING = 1,
   SYS_UPDATE_READY = 2,

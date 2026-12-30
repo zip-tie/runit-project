@@ -114,7 +114,7 @@ data_matrix_send_except(&amp;s_port, from, flags, head, body);   // to all but o
 <section class="api" id="data_matrix_in_f">
 <h4>data_matrix_in_f</h4>
 <pre><code>typedef void (*data_matrix_in_f)(<a href="#data_matrix_port_t">data_matrix_port_t</a>* self, <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> from,
-                                 uint8_t flags, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body)</code></pre>
+                                 <a href="router.html#cmd_send_flag_e">cmd_send_flag_e</a> flags, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body)</code></pre>
 <p>A port's input: bytes for its owner. On the sender's task: short, never blocks (a provider: at most its bound, without <code>CMD_SEND_NOWAIT</code>), copies what it keeps.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -268,7 +268,7 @@ DATA_MATRIX_PORT(DATA_MATRIX_PORT_SESSION | provider, MODULE_ID_ROUTER)   // a s
 <!-- api core/data_matrix/data_matrix.h: data_matrix_send data_matrix_send_to data_matrix_send_except data_matrix_push data_matrix_push_to -->
 <section class="api" id="data_matrix_send">
 <h4>data_matrix_send</h4>
-<pre><code>void data_matrix_send(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, uint8_t flags, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body)</code></pre>
+<pre><code>void data_matrix_send(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, <a href="router.html#cmd_send_flag_e">cmd_send_flag_e</a> flags, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body)</code></pre>
 <p>Sends a packet out of a port: to every port linked from it, unchanged, at once. Nothing when the port is not registered or has no link. From a task only.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -284,7 +284,7 @@ DATA_MATRIX_PORT(DATA_MATRIX_PORT_SESSION | provider, MODULE_ID_ROUTER)   // a s
 </section>
 <section class="api" id="data_matrix_send_to">
 <h4>data_matrix_send_to</h4>
-<pre><code>bool data_matrix_send_to(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> to, uint8_t flags,
+<pre><code>bool data_matrix_send_to(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> to, <a href="router.html#cmd_send_flag_e">cmd_send_flag_e</a> flags,
                          <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body)</code></pre>
 <p>Sends a packet out of a port to one registered port by its name, with no link: an answer to <code>from</code>, a call to the port its caller names.</p>
 <h5>Parameters</h5>
@@ -304,8 +304,8 @@ DATA_MATRIX_PORT(DATA_MATRIX_PORT_SESSION | provider, MODULE_ID_ROUTER)   // a s
 </section>
 <section class="api" id="data_matrix_send_except">
 <h4>data_matrix_send_except</h4>
-<pre><code>void data_matrix_send_except(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> except, uint8_t flags,
-                             <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body)</code></pre>
+<pre><code>void data_matrix_send_except(<a href="#data_matrix_port_t">data_matrix_port_t</a>* port, <a href="#data_matrix_port_id_t">data_matrix_port_id_t</a> except,
+                             <a href="router.html#cmd_send_flag_e">cmd_send_flag_e</a> flags, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body)</code></pre>
 <p>Sends a packet out of a port to every port linked from it but one: what a port passes on, never back to the port it came from.</p>
 <h5>Parameters</h5>
 <div class="table">

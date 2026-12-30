@@ -854,7 +854,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 </section>
 <section class="api" id="link_txq_push">
 <h4>link_txq_push</h4>
-<pre><code>bool link_txq_push(<a href="#link_txq_h">link_txq_h</a> q, const <a href="router.html#cmd_in_t">cmd_in_t</a>* parts, uint32_t count, uint8_t flags,
+<pre><code>bool link_txq_push(<a href="#link_txq_h">link_txq_h</a> q, const <a href="router.html#cmd_in_t">cmd_in_t</a>* parts, uint32_t count, <a href="router.html#cmd_send_flag_e">cmd_send_flag_e</a> flags,
                    uint32_t wait_ms)</code></pre>
 <p>Queues one frame, copied from its parts, and wakes the writer.</p>
 <h5>Parameters</h5>
@@ -940,7 +940,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <!-- api core/link_frame/link_frame.h: link_frame_e link_frame_tx_t link_frame_next link_frame_rx_t link_frame_rx_init link_frame_rx link_frame_got_e -->
 <section class="api" id="link_frame_e">
 <h4>link_frame_e</h4>
-<pre><code>enum link_frame_e {
+<pre><code>enum link_frame_e : uint8_t {
   LINK_FRAME_NONE = 0,
   LINK_FRAME_PACKET,
   LINK_FRAME_STREAM,
@@ -950,9 +950,9 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>LINK_FRAME_NONE</code></td><td></td></tr>
-<tr><td><code>LINK_FRAME_PACKET</code></td><td></td></tr>
-<tr><td><code>LINK_FRAME_STREAM</code></td><td></td></tr>
+<tr><td><code>LINK_FRAME_NONE</code></td><td>Whole frames, or none are needed: the bytes as they are. Only a way out has this kind</td></tr>
+<tr><td><code>LINK_FRAME_PACKET</code></td><td>Packets, whole and in order: a header byte in front of each (<code>LINK_PACKET_*</code>)</td></tr>
+<tr><td><code>LINK_FRAME_STREAM</code></td><td>Bytes, with noise and other text among them: 00 cobs([frame][crc16 LE]) 00</td></tr>
 </tbody>
 </table>
 </div>
@@ -962,7 +962,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <pre><code>struct link_frame_tx_t {
   <a href="router.html#cmd_in_t">cmd_in_t</a> frame;
   uint32_t done;
-  uint8_t kind;
+  <a href="#link_frame_e">link_frame_e</a> kind;
   uint8_t count;
 };</code></pre>
 <p>A frame on its way out: set <code>frame</code> and <code>kind</code>, the rest 0.</p>
@@ -972,7 +972,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <tbody>
 <tr><td><code>frame</code></td><td>The frame, 1..<code>CMD_FRAME_MAX</code> bytes; it stays where it is until the last piece is made</td></tr>
 <tr><td><code>done</code></td><td>Its bytes in the pieces made so far</td></tr>
-<tr><td><code>kind</code></td><td><a href="#link_frame_e"><code>link_frame_e</code></a></td></tr>
+<tr><td><code>kind</code></td><td></td></tr>
 <tr><td><code>count</code></td><td>The pieces made so far, modulo 256</td></tr>
 </tbody>
 </table>
@@ -1002,7 +1002,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
   uint32_t cap;
   uint32_t len;
   uint32_t fill;
-  uint8_t kind;
+  <a href="#link_frame_e">link_frame_e</a> kind;
   uint8_t expected;
   bool skip;
 };</code></pre>
@@ -1015,7 +1015,7 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <tr><td><code>cap</code></td><td>Its bytes</td></tr>
 <tr><td><code>len</code></td><td>A frame's bytes (<code>LINK_FRAME_READY</code>, <code>LINK_FRAME_TOO_LONG</code>)</td></tr>
 <tr><td><code>fill</code></td><td>The bytes joined so far</td></tr>
-<tr><td><code>kind</code></td><td><a href="#link_frame_e"><code>link_frame_e</code></a></td></tr>
+<tr><td><code>kind</code></td><td></td></tr>
 <tr><td><code>expected</code></td><td><code>LINK_FRAME_PACKET</code>: the counter of the next packet</td></tr>
 <tr><td><code>skip</code></td><td>What comes is dropped up to where a frame can start</td></tr>
 </tbody>
@@ -1067,10 +1067,10 @@ uint32_t pump_total(void) { return s_total; }</code></pre>
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>LINK_FRAME_MORE</code></td><td></td></tr>
-<tr><td><code>LINK_FRAME_READY</code></td><td></td></tr>
-<tr><td><code>LINK_FRAME_LOST</code></td><td></td></tr>
-<tr><td><code>LINK_FRAME_TOO_LONG</code></td><td></td></tr>
+<tr><td><code>LINK_FRAME_MORE</code></td><td>The bytes given are used up and no frame is whole yet</td></tr>
+<tr><td><code>LINK_FRAME_READY</code></td><td>A frame: <code>len</code> bytes at <code>buf</code>, until the next call</td></tr>
+<tr><td><code>LINK_FRAME_LOST</code></td><td><code>LINK_FRAME_PACKET</code>: not the packet <code>expected</code>; what comes up to the next first one is dropped</td></tr>
+<tr><td><code>LINK_FRAME_TOO_LONG</code></td><td><code>LINK_FRAME_PACKET</code>: a frame longer than <code>cap</code>, <code>len</code> bytes so far; dropped likewise</td></tr>
 </tbody>
 </table>
 </div>

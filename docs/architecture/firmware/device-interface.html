@@ -217,7 +217,7 @@ SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code><
   uint16_t op;
   <a href="router.html#cmd_f">cmd_f</a> read;
   <a href="router.html#cmd_f">cmd_f</a> write;
-  uint8_t flags;
+  <a href="device-registry.html#sys_device_op_flag_e">sys_device_op_flag_e</a> flags;
 };</code></pre>
 <p>One entry of a device's op table: the op and its two sides (NULL = the device has no such side). Each gets the driver's struct as ctx and the side's args only.</p>
 <h5>Fields</h5>
@@ -227,7 +227,7 @@ SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code><
 <tr><td><code>op</code></td><td>The op number, <code>SYS_DEVICE_OP</code>(contract, n)</td></tr>
 <tr><td><code>read</code></td><td>The read side's handler; NULL: the device has no read side for this op</td></tr>
 <tr><td><code>write</code></td><td>The write side's handler; NULL: the device has no write side for this op</td></tr>
-<tr><td><code>flags</code></td><td><code>SYS_DEVICE_OP_*</code> flags of the op</td></tr>
+<tr><td><code>flags</code></td><td>The flags of the op</td></tr>
 </tbody>
 </table>
 </div>
@@ -307,7 +307,7 @@ SYS_DEVICE_TYPE_DEFINE(LAMP, lamp_cfg_t, create, suspend, resume, k_ops)</code><
 </section>
 <section class="api" id="sys_device_require_op">
 <h4>sys_device_require_op</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_device_require_op(uint8_t user, uint8_t dep, uint16_t op, uint8_t dir)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_device_require_op(uint8_t user, uint8_t dep, uint16_t op, <a href="router.html#cmd_dir_e">cmd_dir_e</a> dir)</code></pre>
 <p>Declares that device <code>user</code> uses device <code>dep</code>, and checks that <code>dep</code> runs <code>op</code> on <code>dir</code> as wired, so a wrong pin reference fails in create() and not at the first write. Called by the driver's create() for every device it will call, before using it. The registry then refuses to REMOVE <code>dep</code> while <code>user</code> exists (<code>ERR_DEV_IN_USE</code>) and sweeps in an order where users come first. Declaring the same dep twice is fine.</p>
 <h5>Parameters</h5>
 <div class="table">

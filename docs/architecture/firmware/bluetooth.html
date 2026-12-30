@@ -114,7 +114,8 @@
 </section>
 <section class="api" id="sys_ble_send">
 <h4>sys_ble_send</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_ble_send(uint16_t uuid, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body, uint8_t flags, uint32_t wait_ms)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_ble_send(uint16_t uuid, <a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body, <a href="router.html#cmd_send_flag_e">cmd_send_flag_e</a> flags,
+                   uint32_t wait_ms)</code></pre>
 <p>Queues one item for the client: a frame on a framed characteristic (split into packets by the BLE task), else bytes sent as notifications of the MTU less 3. No client: dropped, NULL. <code>CMD_SEND_URGENT</code> goes before the other items of a framed characteristic, in turn on one that is not; <code>CMD_SEND_SPARE</code> is refused when it would take more than half of the buffer.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -172,7 +173,7 @@
 </section>
 <section class="api" id="sys_ble_central_send">
 <h4>sys_ble_central_send</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_ble_central_send(<a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body, uint8_t flags, uint32_t wait_ms)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_ble_central_send(<a href="router.html#cmd_in_t">cmd_in_t</a> head, <a href="router.html#cmd_in_t">cmd_in_t</a> body, <a href="router.html#cmd_send_flag_e">cmd_send_flag_e</a> flags, uint32_t wait_ms)</code></pre>
 <p>Queues one frame, <code>head</code> and then <code>body</code> ({0}: none), for the connected BLE central peer (split into ATT Write-Without-Response packets on the BLE task), its flags as on a framed characteristic of <a href="#sys_ble_send"><code>sys_ble_send</code></a>. Not connected / not subscribed: dropped, NULL.</p>
 <h5>Returns</h5>
 <p><code>ERR_BLE_TOO_LONG</code>, <code>ERR_BLE_TX_FULL</code></p>

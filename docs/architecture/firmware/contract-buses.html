@@ -264,12 +264,12 @@
 </section>
 <!-- /api -->
 <h3>SPI</h3>
-<!-- api sys/devices_contracts/sys_spi_contract/sys_spi_contract.h: spi_attach_args_t sys_spi_dev_t sys_spi_dev_attach sys_spi_write sys_spi_read sys_spi_transfer spi_xfer_t sys_spi_cb_f sys_spi_queue -->
+<!-- api sys/devices_contracts/sys_spi_contract/sys_spi_contract.h: spi_attach_args_t sys_spi_mode_e sys_spi_dev_t sys_spi_dev_attach sys_spi_write sys_spi_read sys_spi_transfer spi_xfer_t sys_spi_xfer_flag_e sys_spi_cb_f sys_spi_queue -->
 <section class="api" id="spi_attach_args_t">
 <h4>spi_attach_args_t</h4>
 <pre><code>struct spi_attach_args_t {
   uint8_t cs;
-  uint8_t mode;
+  <a href="#sys_spi_mode_e">sys_spi_mode_e</a> mode;
   uint8_t queue_depth;
   uint32_t clock_Hz;
 };</code></pre>
@@ -279,9 +279,30 @@
 <table>
 <tbody>
 <tr><td><code>cs</code></td><td>Chip select GPIO, or <code>SYS_SPI_CS_NONE</code></td></tr>
-<tr><td><code>mode</code></td><td><code>sys_spi_mode_e</code></td></tr>
+<tr><td><code>mode</code></td><td></td></tr>
 <tr><td><code>queue_depth</code></td><td>Transfers QUEUE may hold at once, at least 1</td></tr>
 <tr><td><code>clock_Hz</code></td><td>SCLK for this chip, at most the bus's maximum</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_spi_mode_e">
+<h4>sys_spi_mode_e</h4>
+<pre><code>enum sys_spi_mode_e : uint8_t {
+  SYS_SPI_MODE_0 = 0,
+  SYS_SPI_MODE_1 = 1,
+  SYS_SPI_MODE_2 = 2,
+  SYS_SPI_MODE_3 = 3,
+};</code></pre>
+<p>Clock polarity and phase of a chip (CPOL, CPHA).</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_SPI_MODE_0</code></td><td>CPOL 0, CPHA 0: idle low, sample on rising</td></tr>
+<tr><td><code>SYS_SPI_MODE_1</code></td><td>CPOL 0, CPHA 1: idle low, sample on falling</td></tr>
+<tr><td><code>SYS_SPI_MODE_2</code></td><td>CPOL 1, CPHA 0: idle high, sample on falling</td></tr>
+<tr><td><code>SYS_SPI_MODE_3</code></td><td>CPOL 1, CPHA 1: idle high, sample on rising</td></tr>
 </tbody>
 </table>
 </div>
@@ -382,7 +403,7 @@
 <h4>spi_xfer_t</h4>
 <pre><code>struct spi_xfer_t {
   uint8_t cs;
-  uint8_t flags;
+  <a href="#sys_spi_xfer_flag_e">sys_spi_xfer_flag_e</a> flags;
   const uint8_t* tx;
   size_t tx_len;
   uint8_t* rx;
@@ -398,7 +419,7 @@
 <table>
 <tbody>
 <tr><td><code>cs</code></td><td>An attached chip select (the client sets it)</td></tr>
-<tr><td><code>flags</code></td><td><code>SYS_SPI_XFER_*</code></td></tr>
+<tr><td><code>flags</code></td><td></td></tr>
 <tr><td><code>tx</code></td><td>Data sent first, NULL: none</td></tr>
 <tr><td><code>tx_len</code></td><td>Bytes of tx</td></tr>
 <tr><td><code>rx</code></td><td>Data read after tx (with <code>SYS_SPI_XFER_DUPLEX</code>: during it), NULL: none</td></tr>
@@ -407,6 +428,21 @@
 <tr><td><code>pre_ctx</code></td><td>Passed to pre</td></tr>
 <tr><td><code>done</code></td><td>ISR, after the transfer ended; NULL: none</td></tr>
 <tr><td><code>ctx</code></td><td>Passed to done</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_spi_xfer_flag_e">
+<h4>sys_spi_xfer_flag_e</h4>
+<pre><code>enum sys_spi_xfer_flag_e : uint8_t {
+  SYS_SPI_XFER_DUPLEX = 1u &lt;&lt; 0,
+};</code></pre>
+<p>The flags of a transfer (<a href="#spi_xfer_t"><code>spi_xfer_t</code></a>.flags). Any other bit is <code>ERR_BAD_ARG</code>.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_SPI_XFER_DUPLEX</code></td><td>rx is read while tx is sent (<code>tx_len</code> == <code>rx_len</code>)</td></tr>
 </tbody>
 </table>
 </div>

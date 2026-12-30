@@ -81,7 +81,7 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Panel</h3>
-<!-- api sys/devices_contracts/sys_display_contract/sys_display_contract.h: sys_display_set_backlight sys_display_set_orientation display_flush_done_f display_window_t sys_display_flush sys_display_health_e -->
+<!-- api sys/devices_contracts/sys_display_contract/sys_display_contract.h: sys_display_set_backlight sys_display_orientation_e sys_display_set_orientation display_flush_done_f display_window_t sys_display_flush sys_display_health_e -->
 <section class="api" id="sys_display_set_backlight">
 <h4>sys_display_set_backlight</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_display_set_backlight(uint8_t device, uint16_t brightness_duty)</code></pre>
@@ -98,16 +98,37 @@
 <h5>Returns</h5>
 <p><code>ERR_RANGE</code> for a duty above 4095, or the error of the device write</p>
 </section>
+<section class="api" id="sys_display_orientation_e">
+<h4>sys_display_orientation_e</h4>
+<pre><code>enum sys_display_orientation_e : uint8_t {
+  SYS_DISPLAY_ORIENTATION_0 = 0,
+  SYS_DISPLAY_ORIENTATION_90 = 1,
+  SYS_DISPLAY_ORIENTATION_180 = 2,
+  SYS_DISPLAY_ORIENTATION_270 = 3,
+};</code></pre>
+<p>Orientation of the picture in the panel.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_DISPLAY_ORIENTATION_0</code></td><td>Native</td></tr>
+<tr><td><code>SYS_DISPLAY_ORIENTATION_90</code></td><td>Rotated 90 deg</td></tr>
+<tr><td><code>SYS_DISPLAY_ORIENTATION_180</code></td><td>Rotated 180 deg</td></tr>
+<tr><td><code>SYS_DISPLAY_ORIENTATION_270</code></td><td>Rotated 270 deg</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <section class="api" id="sys_display_set_orientation">
 <h4>sys_display_set_orientation</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_display_set_orientation(uint8_t device, uint8_t orientation)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_display_set_orientation(uint8_t device, <a href="#sys_display_orientation_e">sys_display_orientation_e</a> orientation)</code></pre>
 <p>Turns the picture (op ORIENTATION, write; local); GEOMETRY then answers the new size. Refused while a FLUSH is in flight (<code>ERR_DISPLAY_FLUSH_BUSY</code>).</p>
 <h5>Parameters</h5>
 <div class="table">
 <table>
 <tbody>
 <tr><td><code>device</code></td><td>Display device id</td></tr>
-<tr><td><code>orientation</code></td><td><code>sys_display_orientation_e</code></td></tr>
+<tr><td><code>orientation</code></td><td><a href="#sys_display_orientation_e"><code>sys_display_orientation_e</code></a></td></tr>
 </tbody>
 </table>
 </div>
@@ -171,7 +192,7 @@
 </section>
 <section class="api" id="sys_display_health_e">
 <h4>sys_display_health_e</h4>
-<pre><code>enum sys_display_health_e {
+<pre><code>enum sys_display_health_e : uint8_t {
   SYS_DISPLAY_HEALTH_UNKNOWN = 0,
   SYS_DISPLAY_HEALTH_OK = 1,
   SYS_DISPLAY_HEALTH_NO_ANSWER = 2,

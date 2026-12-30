@@ -102,10 +102,10 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Port</h3>
-<!-- api sys/devices_contracts/sys_uart_contract/sys_uart_contract.h: sys_uart_mode_e sys_uart_info_t sys_uart_port_t sys_uart_port_subscribe -->
+<!-- api sys/devices_contracts/sys_uart_contract/sys_uart_contract.h: sys_uart_mode_e sys_uart_info_t sys_uart_parity_e sys_uart_port_t sys_uart_port_subscribe -->
 <section class="api" id="sys_uart_mode_e">
 <h4>sys_uart_mode_e</h4>
-<pre><code>enum sys_uart_mode_e {
+<pre><code>enum sys_uart_mode_e : uint8_t {
   SYS_UART_MODE_FRAMED = 0,
   SYS_UART_MODE_RAW = 1,
   SYS_UART_MODE_RAW_LINE = 2,
@@ -125,9 +125,9 @@
 <section class="api" id="sys_uart_info_t">
 <h4>sys_uart_info_t</h4>
 <pre><code>struct sys_uart_info_t {
-  uint8_t mode;
+  <a href="#sys_uart_mode_e">sys_uart_mode_e</a> mode;
   uint32_t baud;
-  uint8_t parity;
+  <a href="#sys_uart_parity_e">sys_uart_parity_e</a> parity;
   uint8_t stop_bits;
 };</code></pre>
 <p>INFO answer.</p>
@@ -135,10 +135,29 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>mode</code></td><td><a href="#sys_uart_mode_e"><code>sys_uart_mode_e</code></a></td></tr>
+<tr><td><code>mode</code></td><td></td></tr>
 <tr><td><code>baud</code></td><td>The rate now</td></tr>
-<tr><td><code>parity</code></td><td><code>sys_uart_parity_e</code></td></tr>
+<tr><td><code>parity</code></td><td></td></tr>
 <tr><td><code>stop_bits</code></td><td>1 or 2; 8 data bits</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="api" id="sys_uart_parity_e">
+<h4>sys_uart_parity_e</h4>
+<pre><code>enum sys_uart_parity_e : uint8_t {
+  SYS_UART_PARITY_NONE = 0,
+  SYS_UART_PARITY_EVEN = 1,
+  SYS_UART_PARITY_ODD = 2,
+};</code></pre>
+<p>The parity bit.</p>
+<h5>Values</h5>
+<div class="table">
+<table>
+<tbody>
+<tr><td><code>SYS_UART_PARITY_NONE</code></td><td>No parity bit</td></tr>
+<tr><td><code>SYS_UART_PARITY_EVEN</code></td><td>Even parity</td></tr>
+<tr><td><code>SYS_UART_PARITY_ODD</code></td><td>Odd parity</td></tr>
 </tbody>
 </table>
 </div>

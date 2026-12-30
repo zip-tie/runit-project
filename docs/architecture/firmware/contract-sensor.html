@@ -90,7 +90,7 @@
 <!-- api sys/devices_contracts/sys_sensor_contract/sys_sensor_contract.h: sys_sensor_state_e sys_sensor_reading_t -->
 <section class="api" id="sys_sensor_state_e">
 <h4>sys_sensor_state_e</h4>
-<pre><code>enum sys_sensor_state_e {
+<pre><code>enum sys_sensor_state_e : uint8_t {
   SYS_SENSOR_NOT_YET,
   SYS_SENSOR_OK,
   SYS_SENSOR_NO_ANSWER,
@@ -102,11 +102,11 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>SYS_SENSOR_NOT_YET</code></td><td></td></tr>
-<tr><td><code>SYS_SENSOR_OK</code></td><td></td></tr>
-<tr><td><code>SYS_SENSOR_NO_ANSWER</code></td><td></td></tr>
-<tr><td><code>SYS_SENSOR_BAD_DATA</code></td><td></td></tr>
-<tr><td><code>SYS_SENSOR_OUT_OF_RANGE</code></td><td></td></tr>
+<tr><td><code>SYS_SENSOR_NOT_YET</code></td><td>Nothing was measured yet: a zeroed reading</td></tr>
+<tr><td><code>SYS_SENSOR_OK</code></td><td><code>value</code> is the last measurement</td></tr>
+<tr><td><code>SYS_SENSOR_NO_ANSWER</code></td><td>The sensor is not there, or stopped answering</td></tr>
+<tr><td><code>SYS_SENSOR_BAD_DATA</code></td><td>The last measurement came damaged</td></tr>
+<tr><td><code>SYS_SENSOR_OUT_OF_RANGE</code></td><td>There is nothing the sensor can measure (no echo)</td></tr>
 </tbody>
 </table>
 </div>
@@ -115,7 +115,7 @@
 <h4>sys_sensor_reading_t</h4>
 <pre><code>struct sys_sensor_reading_t {
   int32_t value;
-  uint8_t state;
+  <a href="#sys_sensor_state_e">sys_sensor_state_e</a> state;
 };</code></pre>
 <p>The last reading of a channel, as a driver keeps it.</p>
 <h5>Fields</h5>
@@ -123,7 +123,7 @@
 <table>
 <tbody>
 <tr><td><code>value</code></td><td>In thousandths of the channel's unit, when <code>state</code> is <code>SYS_SENSOR_OK</code></td></tr>
-<tr><td><code>state</code></td><td><a href="#sys_sensor_state_e"><code>sys_sensor_state_e</code></a></td></tr>
+<tr><td><code>state</code></td><td></td></tr>
 </tbody>
 </table>
 </div>

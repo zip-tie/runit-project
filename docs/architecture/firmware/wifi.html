@@ -99,7 +99,7 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Network</h3>
-<!-- api sys/wireless/sys_wifi/sys_wifi.h: sys_wifi_configure sys_wifi_connect sys_wifi_disconnect sys_wifi_state_t sys_wifi_get_state sys_wifi_is_connected sys_wifi_get_last_error -->
+<!-- api sys/wireless/sys_wifi/sys_wifi.h: sys_wifi_configure sys_wifi_connect sys_wifi_disconnect sys_wifi_state_e sys_wifi_get_state sys_wifi_is_connected sys_wifi_get_last_error -->
 <section class="api" id="sys_wifi_configure">
 <h4>sys_wifi_configure</h4>
 <pre><code><a href="errors.html#err_h">err_h</a> sys_wifi_configure(const char* ssid, const char* password)</code></pre>
@@ -130,9 +130,9 @@
 <h5>Returns</h5>
 <p>NULL; the result of the radio's stop is not reported.</p>
 </section>
-<section class="api" id="sys_wifi_state_t">
-<h4>sys_wifi_state_t</h4>
-<pre><code>enum sys_wifi_state_t {
+<section class="api" id="sys_wifi_state_e">
+<h4>sys_wifi_state_e</h4>
+<pre><code>enum sys_wifi_state_e : uint8_t {
   SYS_WIFI_STATE_OFF = 0,
   SYS_WIFI_STATE_CONNECTING,
   SYS_WIFI_STATE_CONNECTED,
@@ -151,7 +151,7 @@
 </section>
 <section class="api" id="sys_wifi_get_state">
 <h4>sys_wifi_get_state</h4>
-<pre><code><a href="#sys_wifi_state_t">sys_wifi_state_t</a> sys_wifi_get_state(void)</code></pre>
+<pre><code><a href="#sys_wifi_state_e">sys_wifi_state_e</a> sys_wifi_get_state(void)</code></pre>
 <p>The station's state.</p>
 <h5>Returns</h5>
 <p><code>SYS_WIFI_STATE_OFF</code>, <code>SYS_WIFI_STATE_CONNECTING</code> or <code>SYS_WIFI_STATE_CONNECTED</code>.</p>

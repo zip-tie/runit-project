@@ -183,7 +183,7 @@
 </section>
 <section class="api" id="sys_io_mode_e">
 <h4>sys_io_mode_e</h4>
-<pre><code>enum sys_io_mode_e {
+<pre><code>enum sys_io_mode_e : uint8_t {
   SYS_IO_MODE_INPUT = 0,
   SYS_IO_MODE_INPUT_PULLUP = 1,
   SYS_IO_MODE_INPUT_PULLDOWN = 2,
@@ -266,7 +266,7 @@
 <!-- api sys/devices_contracts/sys_io_contract/sys_io_contract.h: sys_io_intr_mode_e sys_io_intr_cfg_t sys_io_adc_window_t -->
 <section class="api" id="sys_io_intr_mode_e">
 <h4>sys_io_intr_mode_e</h4>
-<pre><code>enum sys_io_intr_mode_e {
+<pre><code>enum sys_io_intr_mode_e : uint8_t {
   SYS_IO_INTR_DISABLE = 0,
   SYS_IO_INTR_MODE_RISING_EDGE = 1,
   SYS_IO_INTR_MODE_FALLING_EDGE = 2,
@@ -292,7 +292,7 @@
 <section class="api" id="sys_io_intr_cfg_t">
 <h4>sys_io_intr_cfg_t</h4>
 <pre><code>struct sys_io_intr_cfg_t {
-  uint8_t mode;
+  <a href="#sys_io_intr_mode_e">sys_io_intr_mode_e</a> mode;
   uint8_t debounce;
   <a href="#sys_io_adc_window_t">sys_io_adc_window_t</a> adc;
 };</code></pre>
@@ -301,7 +301,7 @@
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>mode</code></td><td><a href="#sys_io_intr_mode_e"><code>sys_io_intr_mode_e</code></a></td></tr>
+<tr><td><code>mode</code></td><td></td></tr>
 <tr><td><code>debounce</code></td><td>1 = debounce enabled, 0 = disabled</td></tr>
 <tr><td><code>adc</code></td><td>ADC window configuration</td></tr>
 </tbody>

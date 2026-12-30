@@ -94,10 +94,10 @@
 <details class="ref">
 <summary>Functions in C</summary>
 <h3>Safe state</h3>
-<!-- api sys/sys_system/sys_system.h: sys_system_request_safe_state sys_system_enter_safe_state sys_system_leave_safe_state sys_system_safe_state_get sys_safe_reason_e -->
+<!-- api sys/sys_system/sys_system.h: sys_system_request_safe_state sys_system_enter_safe_state sys_system_leave_safe_state sys_system_safe_state_get sys_system_safe_reason_e -->
 <section class="api" id="sys_system_request_safe_state">
 <h4>sys_system_request_safe_state</h4>
-<pre><code>void sys_system_request_safe_state(<a href="#sys_safe_reason_e">sys_safe_reason_e</a> reason, uint8_t device)</code></pre>
+<pre><code>void sys_system_request_safe_state(<a href="#sys_system_safe_reason_e">sys_system_safe_reason_e</a> reason, uint8_t device)</code></pre>
 <p>Latches the safe state now and has the router's urgent task do the rest of <a href="#sys_system_enter_safe_state"><code>sys_system_enter_safe_state</code></a>. Never waits and never gets lost: any task, inside a device's op or with a lock held. While the board is in the safe state it notes the new reason and publishes SAFE, with no new sweep.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -111,7 +111,7 @@
 </section>
 <section class="api" id="sys_system_enter_safe_state">
 <h4>sys_system_enter_safe_state</h4>
-<pre><code><a href="errors.html#err_h">err_h</a> sys_system_enter_safe_state(<a href="#sys_safe_reason_e">sys_safe_reason_e</a> reason, uint8_t device)</code></pre>
+<pre><code><a href="errors.html#err_h">err_h</a> sys_system_enter_safe_state(<a href="#sys_system_safe_reason_e">sys_system_safe_reason_e</a> reason, uint8_t device)</code></pre>
 <p>Enters the safe state for <code>reason</code> and waits until it is done: latched, the reason and the time noted (SYS SAFE) until <a href="#sys_system_leave_safe_state"><code>sys_system_leave_safe_state</code></a>, the event SAFE published inline (its listeners stop what writes to the devices), then every device suspended (<a href="device-registry.html#sys_device_sweep"><code>sys_device_sweep</code></a> SUSPEND; a device's failure does not stop the others', a busy one is tried again until it is suspended). On a router task, outside a device's op and with no lock held: a sweep takes every device's lock. Anyone else: <a href="#sys_system_request_safe_state"><code>sys_system_request_safe_state</code></a>.</p>
 <h5>Parameters</h5>
 <div class="table">
@@ -134,35 +134,35 @@
 </section>
 <section class="api" id="sys_system_safe_state_get">
 <h4>sys_system_safe_state_get</h4>
-<pre><code>void sys_system_safe_state_get(uint8_t* reason, uint32_t* for_ms)</code></pre>
+<pre><code>void sys_system_safe_state_get(<a href="#sys_system_safe_reason_e">sys_system_safe_reason_e</a>* reason, uint32_t* for_ms)</code></pre>
 <p>The safe state as noted: the reason of the last entry (0 = not in it) and how long ago, in ms.</p>
 <h5>Parameters</h5>
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>reason</code></td><td><a href="#sys_safe_reason_e"><code>sys_safe_reason_e</code></a> of the last entry, 0: not in the safe state</td></tr>
+<tr><td><code>reason</code></td><td><a href="#sys_system_safe_reason_e"><code>sys_system_safe_reason_e</code></a> of the last entry, 0: not in the safe state</td></tr>
 <tr><td><code>for_ms</code></td><td>Milliseconds since the entry</td></tr>
 </tbody>
 </table>
 </div>
 </section>
-<section class="api" id="sys_safe_reason_e">
-<h4>sys_safe_reason_e</h4>
-<pre><code>enum sys_safe_reason_e {
-  SYS_SAFE_STOP = 1,
-  SYS_SAFE_DEADMAN = 2,
-  SYS_SAFE_POWER = 3,
-  SYS_SAFE_FAULT = 4,
+<section class="api" id="sys_system_safe_reason_e">
+<h4>sys_system_safe_reason_e</h4>
+<pre><code>enum sys_system_safe_reason_e : uint8_t {
+  SYS_SYSTEM_SAFE_STOP = 1,
+  SYS_SYSTEM_SAFE_DEADMAN = 2,
+  SYS_SYSTEM_SAFE_POWER = 3,
+  SYS_SYSTEM_SAFE_FAULT = 4,
 };</code></pre>
 <p>The board's system commands (<code>MODULE_ID_SYS</code>) and the two things they control: the safe state and the dead-man (<code>sys_system.md</code>). The safe state is one switch for the whole board: latched (<code>sys_device_safe_set</code>: nothing can start an output), then the event SAFE (<code>sys_system_events.h</code>: the VM stops), then every device suspended. Only <a href="#sys_system_leave_safe_state"><code>sys_system_leave_safe_state</code></a> lets it go. Reason why the board entered the safe state.</p>
 <h5>Values</h5>
 <div class="table">
 <table>
 <tbody>
-<tr><td><code>SYS_SAFE_STOP</code></td><td>sys STOP command</td></tr>
-<tr><td><code>SYS_SAFE_DEADMAN</code></td><td>A client's session ended (silence past the dead-man's time, its link lost)</td></tr>
-<tr><td><code>SYS_SAFE_POWER</code></td><td>The power manager's response to a power fault (its response matrix: safe state)</td></tr>
-<tr><td><code>SYS_SAFE_FAULT</code></td><td>A device's critical error (the device error policy)</td></tr>
+<tr><td><code>SYS_SYSTEM_SAFE_STOP</code></td><td>sys STOP command</td></tr>
+<tr><td><code>SYS_SYSTEM_SAFE_DEADMAN</code></td><td>A client's session ended (silence past the dead-man's time, its link lost)</td></tr>
+<tr><td><code>SYS_SYSTEM_SAFE_POWER</code></td><td>The power manager's response to a power fault (its response matrix: safe state)</td></tr>
+<tr><td><code>SYS_SYSTEM_SAFE_FAULT</code></td><td>A device's critical error (the device error policy)</td></tr>
 </tbody>
 </table>
 </div>

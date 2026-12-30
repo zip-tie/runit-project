@@ -159,7 +159,7 @@
 <pre><code>struct vm_obj_head_t {
   uint16_t payload_size;
   struct {
-    uint8_t obj_t;
+    <a href="#vm_obj_t_e">vm_obj_t_e</a> obj_t;
     uint8_t name_size;
   } d;
   struct {
@@ -179,7 +179,7 @@
 <table>
 <tbody>
 <tr><td><code>payload_size</code></td><td>Bytes of the payload: its items, not the tag</td></tr>
-<tr><td><code>obj_t</code></td><td>Type of the items (<a href="#vm_obj_t_e"><code>vm_obj_t_e</code></a>)</td></tr>
+<tr><td><code>obj_t</code></td><td>Type of the items</td></tr>
 <tr><td><code>name_size</code></td><td>Bytes of the tag, 0 for none (<code>VM_OBJ_NAME_MAX</code> at most)</td></tr>
 <tr><td><code>d</code></td><td></td></tr>
 <tr><td><code>__pad0__</code></td><td><code>VM_OBJ_F_MUTABLE</code></td></tr>
@@ -197,7 +197,7 @@
 </section>
 <section class="api" id="vm_obj_t_e">
 <h4>vm_obj_t_e</h4>
-<pre><code>enum vm_obj_t_e {
+<pre><code>enum vm_obj_t_e : uint8_t {
   VM_OBJ_NONE = 0,
   VM_OBJ_PTR = 1,
   VM_OBJ_U8 = 2,
